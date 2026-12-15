@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-/* Plan : nuit d'encre, or pâle en accent, sans clair. Une colonne de lecture, une roue en vedette. */
+/* Plan : nuit d'encre, or pâle en accent, sans clair. Hero 3D immersif, puis atelier en colonne de lecture. */
 :root {
   --bg: #0c1224;
   --panel: #131c33;
@@ -26,10 +26,11 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
-body { font: 17px/1.6 var(--body); padding: 0 16px 64px; }
-main, header, nav { max-width: 1120px; margin: 0 auto; }
-header { padding: 40px 0 16px; }
+body { font: 17px/1.6 var(--body); padding: 0 0 64px; }
+main, nav { max-width: 1120px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+header { max-width: 1120px; margin: 0 auto; padding: 40px 16px 16px; scroll-margin-top: 12px; }
 h1 { font: 600 52px/1.05 var(--display); margin: 0 0 8px; letter-spacing: 0.01em; text-wrap: balance; }
 .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
 .brand-mark { width: 46px; height: 46px; color: var(--gold); flex: none; }
@@ -39,6 +40,20 @@ h3 { font: 600 22px/1.2 var(--display); margin: 0 0 6px; }
 p { margin: 0 0 12px; max-width: 68ch; }
 .lede { color: var(--muted); font-size: 19px; }
 .note { color: var(--muted); font-size: 14.5px; border-left: 2px solid var(--gold); padding: 4px 0 4px 14px; }
+
+/* Hero 3D */
+.hero { position: relative; height: 100vh; min-height: 540px; max-height: 920px; overflow: hidden; background: #05070f; display: flex; align-items: center; justify-content: center; }
+#solar-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.hero-overlay { position: relative; z-index: 1; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 20px; pointer-events: none; }
+.hero-mark { width: 60px; height: 60px; color: var(--gold); }
+.hero-title { font: 600 60px/1 var(--display); letter-spacing: 0.08em; color: var(--text); margin: 0; text-shadow: 0 0 44px rgba(215,178,116,0.28); }
+.hero-tag { color: var(--muted); font-size: 19px; max-width: 46ch; margin: 0; }
+.hero-cta { font: 600 16px var(--body); color: var(--bg); background: var(--gold); border: 0; border-radius: 999px; padding: 12px 26px; cursor: pointer; pointer-events: auto; }
+.hero-cta:hover { filter: brightness(1.08); }
+.hero-hint { color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+.hero.no-3d { background: radial-gradient(ellipse at 50% 30%, #1a2342 0%, #05070f 72%); }
+.hero.no-3d #solar-canvas { display: none; }
+
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px auto 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 .tabs button {
   font: 600 16px var(--body); color: var(--muted); background: none; border: 1px solid transparent;
@@ -70,6 +85,7 @@ form.calc input, form.calc select {
   border-radius: 8px; padding: 8px 10px; min-width: 120px;
 }
 form.calc input[type="number"] { width: 110px; min-width: 0; }
+form.calc input[type="text"] { width: 160px; min-width: 0; }
 button.primary {
   font: 600 16px var(--body); background: var(--gold); color: var(--bg); border: 0; border-radius: 8px;
   padding: 10px 18px; cursor: pointer;
@@ -84,7 +100,7 @@ td.num { text-align: right; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
 .card .big { font: 600 34px/1 var(--display); color: var(--gold); margin-bottom: 6px; }
 .card .meta { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
-.card p { font-size: 15.5px; margin: 0; }
+.card p { font-size: 15.5px; margin: 0 0 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .chip { font-size: 12.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; }
 .chip.el-feu { color: var(--amber); border-color: #5a3d22; }
@@ -110,11 +126,38 @@ td.num { text-align: right; }
 .feedback { min-height: 26px; margin-top: 12px; color: var(--muted); }
 .score { font: 600 26px var(--display); color: var(--gold); margin-top: 16px; }
 .subhead { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 28px 0 10px; }
+.synastry-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 18px; }
+@media (max-width: 860px) { .synastry-forms { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<header>
+
+<section class="hero" id="hero">
+  <canvas id="solar-canvas"></canvas>
+  <div class="hero-overlay">
+    <svg class="hero-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <ellipse cx="32" cy="32" rx="24" ry="11" fill="none" stroke="currentColor" stroke-width="1" opacity="0.55" transform="rotate(-20 32 32)"/>
+      <line x1="58" y1="32" x2="53" y2="32" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="50.38" y1="50.38" x2="46.85" y2="46.85" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="32" y1="58" x2="32" y2="53" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="13.62" y1="50.38" x2="17.15" y2="46.85" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="6" y1="32" x2="11" y2="32" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="13.62" y1="13.62" x2="17.15" y2="17.15" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="32" y1="6" x2="32" y2="11" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="50.38" y1="13.62" x2="46.85" y2="17.15" stroke="currentColor" stroke-width="1.4"/>
+      <circle cx="32" cy="32" r="1.6" fill="currentColor"/>
+      <circle cx="49" cy="22.5" r="2.1" fill="currentColor"/>
+    </svg>
+    <h2 class="hero-title">Almageste</h2>
+    <p class="hero-tag">Astrologie et astronomie, dans le même ciel : un système solaire à explorer, et un atelier pour lire les thèmes qu'il inspire.</p>
+    <button class="hero-cta" type="button" id="hero-enter">Entrer dans l'atelier ↓</button>
+    <p class="hero-hint">Glissez pour tourner autour du système, molette pour zoomer</p>
+  </div>
+</section>
+
+<header id="app">
   <div class="brand">
     <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="1.4"/>
@@ -132,15 +175,17 @@ td.num { text-align: right; }
     </svg>
     <span class="brand-word">Almageste</span>
   </div>
-  <p class="lede">Un atelier pour calculer un thème natal, le lire pas à pas, puis remonter aux traditions qui l’ont façonné.</p>
-  <p class="note">L’astrologie est un système symbolique et culturel, sans valeur scientifique prédictive : cet outil sert à la comprendre. Les positions sont calculées par des formules astronomiques simplifiées : planètes à quelques minutes d’arc près, Lune à environ un demi-degré près, maisons égales à partir de l’Ascendant. Pour l’heure d’été, ajoutez 1 au fuseau.</p>
+  <p class="lede">Un atelier pour calculer un thème natal, le lire pas à pas, comparer deux ciels, et remonter aux mécanismes réels et aux traditions qui les ont pensés.</p>
+  <p class="note">L'astrologie est un système symbolique et culturel, sans valeur scientifique prédictive : cet outil sert à la comprendre. Les positions sont calculées par des formules astronomiques simplifiées : planètes à quelques minutes d'arc près, Lune à environ un demi-degré près, maisons égales à partir de l'Ascendant. Pour l'heure d'été, ajoutez 1 au fuseau.</p>
 </header>
 
 <nav class="tabs" role="tablist" aria-label="Sections">
   <button type="button" role="tab" aria-selected="true" data-tab="natal">Thème natal</button>
   <button type="button" role="tab" aria-selected="false" data-tab="ciel">Ciel du moment</button>
   <button type="button" role="tab" aria-selected="false" data-tab="transits">Transits</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="synastrie">Synastrie</button>
   <button type="button" role="tab" aria-selected="false" data-tab="atlas">Atlas</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="astronomie">Astronomie</button>
   <button type="button" role="tab" aria-selected="false" data-tab="histoire">Histoire</button>
   <button type="button" role="tab" aria-selected="false" data-tab="quiz">Quiz</button>
 </nav>
@@ -215,7 +260,7 @@ td.num { text-align: right; }
   <!-- TRANSITS -->
   <section id="transits" class="tab" role="tabpanel">
     <h2>Les transits du jour</h2>
-    <p>Les transits comparent les planètes d’aujourd’hui à votre thème natal : ce que le ciel actuel active dans votre carte. Calculez d’abord un thème dans l’onglet « Thème natal ».</p>
+    <p>Les transits comparent les planètes d'aujourd'hui à votre thème natal : ce que le ciel actuel active dans votre carte. Calculez d'abord un thème dans l'onglet « Thème natal ».</p>
     <p id="transits-stamp" class="note" style="border:0;padding:0"></p>
     <div class="grid2">
       <figure id="wheel-transits" aria-live="polite"></figure>
@@ -229,10 +274,101 @@ td.num { text-align: right; }
     <div id="transits-readings" class="readings"></div>
   </section>
 
+  <!-- SYNASTRIE -->
+  <section id="synastrie" class="tab" role="tabpanel">
+    <h2>Comparer deux thèmes</h2>
+    <p>La synastrie superpose deux thèmes natals pour lire ce qui se joue entre deux personnes : où leurs ciels se répondent, où ils se frottent.</p>
+    <div class="synastry-forms">
+      <div class="panel">
+        <h3>Personne A</h3>
+        <form class="calc" id="syn-form-a">
+          <label>Nom
+            <input type="text" id="sa-name" placeholder="Personne A">
+          </label>
+          <label>Date
+            <input type="date" id="sa-date" value="1990-06-15" required>
+          </label>
+          <label>Heure locale
+            <input type="time" id="sa-time" value="09:00" required>
+          </label>
+          <label>Ville (préréglage)
+            <select id="sa-city">
+              <option value="48.8566,2.3522,1">Paris</option>
+              <option value="50.8503,4.3517,1">Bruxelles</option>
+              <option value="46.2044,6.1432,1">Genève</option>
+              <option value="45.764,4.8357,1">Lyon</option>
+              <option value="36.7538,3.0588,1">Alger</option>
+              <option value="14.6928,-17.4467,0">Dakar</option>
+              <option value="45.5017,-73.5673,-5">Montréal</option>
+              <option value="custom">Autre…</option>
+            </select>
+          </label>
+          <label>Latitude
+            <input type="number" id="sa-lat" value="48.8566" step="0.0001" min="-90" max="90">
+          </label>
+          <label>Longitude (Est +)
+            <input type="number" id="sa-lon" value="2.3522" step="0.0001" min="-180" max="180">
+          </label>
+          <label>Fuseau (h)
+            <input type="number" id="sa-off" value="1" step="0.5" min="-12" max="14">
+          </label>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Personne B</h3>
+        <form class="calc" id="syn-form-b">
+          <label>Nom
+            <input type="text" id="sb-name" placeholder="Personne B">
+          </label>
+          <label>Date
+            <input type="date" id="sb-date" value="1992-11-03" required>
+          </label>
+          <label>Heure locale
+            <input type="time" id="sb-time" value="14:30" required>
+          </label>
+          <label>Ville (préréglage)
+            <select id="sb-city">
+              <option value="48.8566,2.3522,1">Paris</option>
+              <option value="50.8503,4.3517,1">Bruxelles</option>
+              <option value="46.2044,6.1432,1">Genève</option>
+              <option value="45.764,4.8357,1">Lyon</option>
+              <option value="36.7538,3.0588,1">Alger</option>
+              <option value="14.6928,-17.4467,0">Dakar</option>
+              <option value="45.5017,-73.5673,-5">Montréal</option>
+              <option value="custom">Autre…</option>
+            </select>
+          </label>
+          <label>Latitude
+            <input type="number" id="sb-lat" value="45.764" step="0.0001" min="-90" max="90">
+          </label>
+          <label>Longitude (Est +)
+            <input type="number" id="sb-lon" value="4.8357" step="0.0001" min="-180" max="180">
+          </label>
+          <label>Fuseau (h)
+            <input type="number" id="sb-off" value="1" step="0.5" min="-12" max="14">
+          </label>
+        </form>
+      </div>
+    </div>
+    <button class="primary" type="button" id="syn-compute" style="margin:4px 0 22px">Comparer les deux thèmes</button>
+    <p id="syn-summary" class="note" style="border:0;padding:0"></p>
+
+    <div class="grid2">
+      <figure id="wheel-synastry" aria-live="polite"></figure>
+      <div class="panel">
+        <h3>Aspects entre les deux thèmes</h3>
+        <p class="note" style="font-size:14px;border:0;padding:0;margin-bottom:8px">Orbes de synastrie : conjonction et opposition 6°, carré et trigone 5°, sextile 3°.</p>
+        <div id="syn-table"><p class="note" style="border:0;padding:0">Renseignez les deux personnes ci-dessus puis cliquez sur « Comparer les deux thèmes ».</p></div>
+      </div>
+    </div>
+    <h2 class="section-gap">Lecture des liens actifs</h2>
+    <div id="syn-readings" class="readings"></div>
+  </section>
+
   <!-- ATLAS -->
   <section id="atlas" class="tab" role="tabpanel">
     <h2>Les éléments et les modalités</h2>
-    <p>Les douze signes se répartissent selon deux grilles. La première est celle des <strong>éléments</strong> : feu, terre, air, eau, quatre manières d’être au monde (élan, matière, pensée, sentiment). La seconde est celle des <strong>modalités</strong> : cardinal (commencer), fixe (maintenir), mutable (adapter). Les trois triplets de feu, de terre, d’air et d’eau, croisés aux trois modalités, forment les douze signes.</p>
+    <p>Les douze signes se répartissent selon deux grilles. La première est celle des <strong>éléments</strong> : feu, terre, air, eau, quatre manières d'être au monde (élan, matière, pensée, sentiment). La seconde est celle des <strong>modalités</strong> : cardinal (commencer), fixe (maintenir), mutable (adapter). Les trois triplets de feu, de terre, d'air et d'eau, croisés aux trois modalités, forment les douze signes.</p>
 
     <div class="subhead">Les douze signes</div>
     <div id="atlas-signs" class="readings"></div>
@@ -241,18 +377,25 @@ td.num { text-align: right; }
     <div id="atlas-planets" class="readings"></div>
 
     <div class="subhead">Les maisons</div>
-    <p>La roue est découpée en douze maisons, comme les douze domaines de l’existence, lus en sens antihoraire à partir de l’Ascendant. La maison 1 ouvre le thème, la maison 10 est le sommet, la maison 7 est le miroir de la maison 1.</p>
+    <p>La roue est découpée en douze maisons, comme les douze domaines de l'existence, lus en sens antihoraire à partir de l'Ascendant. La maison 1 ouvre le thème, la maison 10 est le sommet, la maison 7 est le miroir de la maison 1.</p>
     <div id="atlas-houses" class="readings"></div>
 
     <div class="subhead">Les aspects</div>
-    <p>Un aspect est une relation angulaire entre deux planètes. Plus l’angle est exact, plus la relation est forte. Les cinq aspects majeurs sont ci-dessous.</p>
+    <p>Un aspect est une relation angulaire entre deux planètes. Plus l'angle est exact, plus la relation est forte. Les cinq aspects majeurs sont ci-dessous.</p>
     <div id="atlas-aspects" class="readings"></div>
+  </section>
+
+  <!-- ASTRONOMIE -->
+  <section id="astronomie" class="tab" role="tabpanel">
+    <h2>Les faits du ciel</h2>
+    <p>Derrière chaque symbole astrologique, un corps physique réel, mesuré, survolé ou visité par des sondes. Voici ce que l'astronomie sait aujourd'hui de chacun — à lire en contrepoint de l'Atlas.</p>
+    <div id="astro-cards" class="readings"></div>
   </section>
 
   <!-- HISTOIRE -->
   <section id="histoire" class="tab" role="tabpanel">
-    <h2>D’où vient cette tradition</h2>
-    <p>L’astrologie n’est pas née d’un seul esprit ni d’une seule culture. Elle s’est constituée par couches, entre observation du ciel, religion, mathématiques et médecine.</p>
+    <h2>D'où vient cette tradition</h2>
+    <p>L'astrologie n'est pas née d'un seul esprit ni d'une seule culture. Elle s'est constituée par couches, entre observation du ciel, religion, mathématiques et médecine.</p>
     <ol class="timeline" id="timeline"></ol>
   </section>
 
@@ -286,7 +429,7 @@ const SIGNS = [
   { n: "Poissons",   g: "♓", el: "eau",   mod: "mutable",  ruler: "Jupiter",  kw: "intuition, compassion, imaginaire, fusion" }
 ];
 
-/* Clés de calcul et noms d’affichage */
+/* Clés de calcul et noms d'affichage */
 const PLANETS = [
   { k: "Soleil",   name: "Soleil",    g: "☉", kw: "identité, vitalité, volonté" },
   { k: "Lune",     name: "Lune",      g: "☽", kw: "émotions, besoins, habitudes, mémoire" },
@@ -298,13 +441,13 @@ const PLANETS = [
   { k: "Uranus",   name: "Uranus",    g: "♅", kw: "rupture, originalité, liberté" },
   { k: "Neptune",  name: "Neptune",   g: "♆", kw: "rêve, idéal, compassion, flou" },
   { k: "Pluton",   name: "Pluton",    g: "♇", kw: "transformation, pouvoir, profondeur" },
-  { k: "Noeud",    name: "Nœud nord", g: "☊", kw: "direction d’évolution, ce vers quoi l’on tend" }
+  { k: "Noeud",    name: "Nœud nord", g: "☊", kw: "direction d'évolution, ce vers quoi l'on tend" }
 ];
 const BODY_KEYS = PLANETS.map(p => p.k);
 const PLANET_KEYS = BODY_KEYS.filter(k => k !== "Noeud");
 
 const HOUSES = [
-  "le soi, l’apparence, l’élan personnel",
+  "le soi, l'apparence, l'élan personnel",
   "ressources, valeurs, possessions",
   "communication, frères et sœurs, entourage proche",
   "racines, foyer, intimité, famille",
@@ -340,38 +483,52 @@ const EL = {
 };
 
 const TIMELINE = [
-  { t: "Vers 3000–2000 av. J.-C.", h: "Mésopotamie : le ciel comme écriture", p: "Les scribes de Sumer et de Babylone notent les levers, les couchers et les conjonctions des astres. Le ciel est un présage : une éclipse ou l’apparition de Vénus annoncent des événements pour le roi et le royaume. C’est une divination collective, pas encore individuelle." },
+  { t: "Vers 3000–2000 av. J.-C.", h: "Mésopotamie : le ciel comme écriture", p: "Les scribes de Sumer et de Babylone notent les levers, les couchers et les conjonctions des astres. Le ciel est un présage : une éclipse ou l'apparition de Vénus annoncent des événements pour le roi et le royaume. C'est une divination collective, pas encore individuelle." },
   { t: "Vers 500–100 av. J.-C.", h: "Babylone : astronomie mathématique", p: "Les astronomes babyloniens calculent les mouvements planétaires avec des tables numériques précises. Le zodiaque de douze secteurs de trente degrés apparaît, lié aux constellations et au cycle annuel du soleil." },
-  { t: "410 av. J.-C.", h: "Le plus ancien thème natal connu", p: "Une tablette babylonienne fournit la position des planètes pour une naissance précise. C’est le signe d’un passage de la lecture collective du ciel à la lecture de la vie d’une personne." },
-  { t: "Vers 150 apr. J.-C.", h: "Ptolémée et le Tétrabiblos", p: "Claude Ptolémée, astronome et géographe à Alexandrie, rédige la grande synthèse grecque : signes, planètes, maisons, aspects, lecture des tempéraments. Il s’efforce de fonder l’astrologie sur une physique des influences, ce qui fait débat dès l’Antiquité." },
-  { t: "Vers 300–500 apr. J.-C.", h: "L’Inde : jyotisha et zodiaque sidéral", p: "La tradition védique développe son propre système. Elle utilise le zodiaque sidéral, aligné sur les étoiles plutôt que sur les saisons : l’écart avec le zodiaque occidental, appelé tropical, atteint près de vingt-quatre degrés aujourd’hui. Elle ajoute les nakshatras, vingt-sept mansions lunaires, et les périodes planétaires." },
-  { t: "VIIIe–XIIe siècle", h: "Transmission arabe et persane", p: "Des savants comme Abû Maʿshar ou Al-Kindi traduisent et commentent les textes grecs et indiens. Ils affinent les méthodes de calcul, multiplient les traités médicaux liés au ciel, et transmettent l’ensemble vers l’Europe latine." },
-  { t: "XIIe–XVIe siècle", h: "L’Europe médiévale et la Renaissance", p: "Les traductions latines nourrissent les universités. Astrologie et médecine restent liées : on consulte la position de la Lune avant une saignée. À la Renaissance, Marsile Ficin et Pic de la Mirandole la rattachent à la philosophie néoplatonicienne." },
-  { t: "XVIIe siècle", h: "La rupture avec l’astronomie", p: "Kepler, Galilée puis Newton fondent l’astronomie moderne sur l’observation et la physique. Les lois du mouvement ne tiennent plus compte des qualités symboliques des astres. L’astrologie reste une pratique culturelle, mais elle n’est plus une science au sens nouveau." },
-  { t: "XIXe–XXe siècle", h: "Renouveau psychologique", p: "Des auteurs comme Alfred Witt, Dane Rudhyar ou Liz Greene reformulent l’astrologie en langage psychologique : les planètes deviennent des fonctions de la psyché. Carl Jung s’intéresse à la notion de synchronicité, sans en faire une méthode de prédiction." },
-  { t: "Aujourd’hui", h: "Un objet d’étude à plusieurs entrées", p: "On peut l’étudier comme histoire des savoirs, comme langage symbolique, comme pratique réflexive ou comme objet de critique scientifique. Cet atelier vous propose ces trois premiers regards : calculer, lire, situer." }
+  { t: "410 av. J.-C.", h: "Le plus ancien thème natal connu", p: "Une tablette babylonienne fournit la position des planètes pour une naissance précise. C'est le signe d'un passage de la lecture collective du ciel à la lecture de la vie d'une personne." },
+  { t: "Vers 150 apr. J.-C.", h: "Ptolémée et le Tétrabiblos", p: "Claude Ptolémée, astronome et géographe à Alexandrie, rédige la grande synthèse grecque : signes, planètes, maisons, aspects, lecture des tempéraments. Il s'efforce de fonder l'astrologie sur une physique des influences, ce qui fait débat dès l'Antiquité." },
+  { t: "Vers 300–500 apr. J.-C.", h: "L'Inde : jyotisha et zodiaque sidéral", p: "La tradition védique développe son propre système. Elle utilise le zodiaque sidéral, aligné sur les étoiles plutôt que sur les saisons : l'écart avec le zodiaque occidental, appelé tropical, atteint près de vingt-quatre degrés aujourd'hui. Elle ajoute les nakshatras, vingt-sept mansions lunaires, et les périodes planétaires." },
+  { t: "VIIIe–XIIe siècle", h: "Transmission arabe et persane", p: "Des savants comme Abû Maʿshar ou Al-Kindi traduisent et commentent les textes grecs et indiens. Ils affinent les méthodes de calcul, multiplient les traités médicaux liés au ciel, et transmettent l'ensemble vers l'Europe latine." },
+  { t: "XIIe–XVIe siècle", h: "L'Europe médiévale et la Renaissance", p: "Les traductions latines nourrissent les universités. Astrologie et médecine restent liées : on consulte la position de la Lune avant une saignée. À la Renaissance, Marsile Ficin et Pic de la Mirandole la rattachent à la philosophie néoplatonicienne." },
+  { t: "XVIIe siècle", h: "La rupture avec l'astronomie", p: "Kepler, Galilée puis Newton fondent l'astronomie moderne sur l'observation et la physique. Les lois du mouvement ne tiennent plus compte des qualités symboliques des astres. L'astrologie reste une pratique culturelle, mais elle n'est plus une science au sens nouveau." },
+  { t: "XIXe–XXe siècle", h: "Renouveau psychologique", p: "Des auteurs comme Alfred Witt, Dane Rudhyar ou Liz Greene reformulent l'astrologie en langage psychologique : les planètes deviennent des fonctions de la psyché. Carl Jung s'intéresse à la notion de synchronicité, sans en faire une méthode de prédiction." },
+  { t: "Aujourd'hui", h: "Un objet d'étude à plusieurs entrées", p: "On peut l'étudier comme histoire des savoirs, comme langage symbolique, comme pratique réflexive ou comme objet de critique scientifique. Cet atelier vous propose ces regards : calculer, lire, comparer, situer." }
 ];
 
 const QUIZ = [
   { q: "Quel élément regroupe le Bélier, le Lion et le Sagittaire ?", opts: ["Terre", "Feu", "Air", "Eau"], a: 1, why: "Ce sont les trois signes de feu : élan, rayonnement, quête." },
   { q: "Quelle planète gouverne le signe du Taureau dans la tradition classique ?", opts: ["Mars", "Mercure", "Vénus", "Saturne"], a: 2, why: "Vénus régit le Taureau et la Balance : plaisir, valeurs, relation." },
   { q: "Quelle modalité caractérise le Capricorne, le Cancer, la Balance et le Bélier ?", opts: ["Fixe", "Mutable", "Cardinal", "Double"], a: 2, why: "Ce sont les quatre signes cardinaux, qui ouvrent les saisons." },
-  { q: "Quel aspect relie deux planètes à 90° d’écart ?", opts: ["Sextile", "Trigone", "Carré", "Opposition"], a: 2, why: "Le carré est une friction qui pousse à agir ; le trigone est une facilité." },
+  { q: "Quel aspect relie deux planètes à 90° d'écart ?", opts: ["Sextile", "Trigone", "Carré", "Opposition"], a: 2, why: "Le carré est une friction qui pousse à agir ; le trigone est une facilité." },
   { q: "Dans un thème, quelle maison est associée à la carrière et à la vocation ?", opts: ["La 4e", "La 7e", "La 10e", "La 12e"], a: 2, why: "La maison 10 est le sommet du ciel : vocation, réputation, carrière." }
+];
+
+const ASTRO = [
+  { k: "Soleil", type: "Étoile (naine jaune, type G2V)", distance: "Centre du système, à environ 26 000 années-lumière du cœur de la galaxie", diameter: "1 392 700 km (109 × la Terre)", period: "Rotation d'environ 25 jours à l'équateur", moons: "—", fact: "Le Soleil concentre 99,8 % de la masse du système solaire ; sa lumière met 8 minutes et 20 secondes à nous atteindre." },
+  { k: "Lune", type: "Satellite naturel de la Terre", distance: "384 400 km de la Terre, en moyenne", diameter: "3 474 km", period: "27,3 jours, en rotation synchrone avec son orbite", moons: "—", fact: "La Lune s'éloigne de la Terre d'environ 3,8 cm par an ; verrouillée par gravité, elle montre toujours la même face." },
+  { k: "Mercure", type: "Planète tellurique", distance: "57,9 millions de km du Soleil (0,39 UA)", diameter: "4 879 km", period: "88 jours (orbite) · 59 jours (rotation)", moons: "0", fact: "Un jour solaire mercurien dure environ 176 jours terrestres, soit deux années de la planète." },
+  { k: "Venus", type: "Planète tellurique", distance: "108,2 millions de km (0,72 UA)", diameter: "12 104 km", period: "225 jours (orbite) · 243 jours (rotation rétrograde)", moons: "0", fact: "Vénus tourne en sens rétrograde, si lentement qu'un jour vénusien dure plus longtemps qu'une année vénusienne." },
+  { k: "Mars", type: "Planète tellurique", distance: "227,9 millions de km (1,52 UA)", diameter: "6 779 km", period: "687 jours (orbite) · 24 h 37 (rotation)", moons: "2 (Phobos, Deimos)", fact: "Mars abrite Olympus Mons, le plus grand volcan connu du système solaire, culminant à environ 22 km." },
+  { k: "Jupiter", type: "Géante gazeuse", distance: "778,3 millions de km (5,20 UA)", diameter: "139 820 km (11 × la Terre)", period: "11,86 ans (orbite) · 9 h 56 (rotation)", moons: "95 connues, dont Io, Europe, Ganymède, Callisto", fact: "La Grande Tache rouge est une tempête anticyclonique plus large que la Terre, observée depuis au moins 350 ans." },
+  { k: "Saturne", type: "Géante gazeuse", distance: "1,43 milliard de km (9,54 UA)", diameter: "116 460 km", period: "29,5 ans (orbite) · 10 h 33 (rotation)", moons: "146 connues, dont Titan et Encelade", fact: "Ses anneaux, surtout de la glace d'eau, s'étendent sur des centaines de milliers de km pour quelques dizaines de mètres d'épaisseur." },
+  { k: "Uranus", type: "Géante de glace", distance: "2,87 milliards de km (19,2 UA)", diameter: "50 724 km", period: "84 ans (orbite) · 17 h 14 (rotation rétrograde)", moons: "27 connues", fact: "Son axe est incliné à 98° : Uranus semble rouler sur son orbite plutôt que tourner comme les autres planètes." },
+  { k: "Neptune", type: "Géante de glace", distance: "4,50 milliards de km (30,1 UA)", diameter: "49 244 km", period: "165 ans (orbite) · 16 h 06 (rotation)", moons: "14 connues, dont Triton en orbite rétrograde", fact: "Neptune enregistre les vents les plus rapides du système solaire, dépassant 2 000 km/h." },
+  { k: "Pluton", type: "Planète naine (ceinture de Kuiper)", distance: "5,91 milliards de km en moyenne (39,5 UA)", diameter: "2 377 km", period: "248 ans (orbite) · 6,4 jours (rotation)", moons: "5, dont Charon, presque aussi grande qu'elle", fact: "Pluton et Charon orbitent autour d'un centre de gravité commun situé hors de Pluton, tant leurs masses sont proches." }
 ];
 
 let currentNatal = null;
 const TRANSIT_ORBS = { "Conjonction": 3, "Opposition": 3, "Carré": 2, "Trigone": 2, "Sextile": 1.5 };
+const SYNASTRY_ORBS = { "Conjonction": 6, "Opposition": 6, "Carré": 5, "Trigone": 5, "Sextile": 3 };
 
 /* ============ CALCUL CÉLESTE ============ */
 
-/* Jour julien à partir d’une date civile locale et de son fuseau (en heures, Est +). */
+/* Jour julien à partir d'une date civile locale et de son fuseau (en heures, Est +). */
 function julianFromLocal(y, mo, d, h, mi, off) {
   const ms = Date.UTC(y, mo - 1, d, h, mi) - off * 3600000;
   return ms / 86400000 + 2440587.5;
 }
 
-/* Position héliocentrique écliptique (x, y) d’un corps, par résolution de l’équation de Kepler. */
+/* Position héliocentrique écliptique (x, y) d'un corps, par résolution de l'équation de Kepler. */
 function helio(key, T) {
   const p = EL[key];
   const a = p[0] + p[1] * T;
@@ -461,6 +618,25 @@ function aspectsOf(pos) {
   return out;
 }
 
+/* Aspects entre deux ensembles de positions (transit↔natal, ou thème B↔thème A). */
+function aspectsBetween(outerPos, innerPos, orbs) {
+  const out = [];
+  for (const ok of PLANET_KEYS) {
+    for (const ik of PLANET_KEYS) {
+      const diff = norm(outerPos[ok] - innerPos[ik]);
+      const ang = diff > 180 ? 360 - diff : diff;
+      for (const asp of ASPECTS) {
+        const orb = Math.abs(ang - asp.a);
+        if (orb <= orbs[asp.n]) {
+          out.push({ t: ok, n: ik, asp, orb });
+          break;
+        }
+      }
+    }
+  }
+  return out.sort((p, q) => p.orb - q.orb);
+}
+
 /* ============ FORMATAGE ============ */
 const signOf = lon => SIGNS[Math.floor(norm(lon) / 30)];
 const degOf = lon => {
@@ -537,16 +713,28 @@ function legendAspects() {
   return '<div class="legend">' + ASPECTS.map(a => `<span><i style="background:${a.c}"></i>${a.n} ${a.a}°</span>`).join("") + "</div>";
 }
 
-function renderNatal() {
-  const [y, mo, d] = document.getElementById("f-date").value.split("-").map(Number);
-  const [h, mi] = document.getElementById("f-time").value.split(":").map(Number);
-  const off = parseFloat(document.getElementById("f-off").value) || 0;
-  const lat = parseFloat(document.getElementById("f-lat").value);
-  const lon = parseFloat(document.getElementById("f-lon").value);
-  if (!y || isNaN(lat) || isNaN(lon)) return;
+function applyCityPreset(value, prefix) {
+  if (value === "custom") return;
+  const [la, lo, of] = value.split(",").map(Number);
+  document.getElementById(prefix + "-lat").value = la;
+  document.getElementById(prefix + "-lon").value = lo;
+  document.getElementById(prefix + "-off").value = of;
+}
 
+function readPerson(prefix) {
+  const [y, mo, d] = document.getElementById(prefix + "-date").value.split("-").map(Number);
+  const [h, mi] = document.getElementById(prefix + "-time").value.split(":").map(Number);
+  const off = parseFloat(document.getElementById(prefix + "-off").value) || 0;
+  const lat = parseFloat(document.getElementById(prefix + "-lat").value);
+  const lon = parseFloat(document.getElementById(prefix + "-lon").value);
+  if (!y || isNaN(lat) || isNaN(lon)) return null;
   const JD = julianFromLocal(y, mo, d, h, mi, off);
-  const ch = makeChart(JD, lat, lon);
+  return makeChart(JD, lat, lon);
+}
+
+function renderNatal() {
+  const ch = readPerson("f");
+  if (!ch) return;
   const asps = aspectsOf(ch.pos);
   currentNatal = ch;
 
@@ -591,7 +779,7 @@ function renderNatal() {
 function renderSky() {
   const JD = Date.now() / 86400000 + 2440587.5;
   const ch = makeChart(JD, 0, 0);
-  document.getElementById("sky-stamp").textContent = "Positions calculées à l’instant : " + new Date().toLocaleString("fr-FR");
+  document.getElementById("sky-stamp").textContent = "Positions calculées à l'instant : " + new Date().toLocaleString("fr-FR");
   document.getElementById("wheel-now").innerHTML = wheel({ pos: ch.pos, asc: 0, houses: ch.houses }, false, []) + legendAspects().replace(/<div class="legend">/, '<div class="legend" aria-label="Aspects">');
   const rows = BODY_KEYS.map(k => {
     const p = planetOf(k);
@@ -605,31 +793,17 @@ function renderSky() {
 
 /* ============ TRANSITS ============ */
 function transitAspects(transPos, natalPos) {
-  const out = [];
-  for (const tk of PLANET_KEYS) {
-    for (const nk of PLANET_KEYS) {
-      const diff = norm(transPos[tk] - natalPos[nk]);
-      const ang = diff > 180 ? 360 - diff : diff;
-      for (const asp of ASPECTS) {
-        const orb = Math.abs(ang - asp.a);
-        if (orb <= TRANSIT_ORBS[asp.n]) {
-          out.push({ t: tk, n: nk, asp, orb });
-          break;
-        }
-      }
-    }
-  }
-  return out.sort((a, b) => a.orb - b.orb);
+  return aspectsBetween(transPos, natalPos, TRANSIT_ORBS);
 }
 
-function doubleWheel(natalCh, transPos, asps) {
+function doubleWheel(natalCh, outerPos, asps, label) {
   const c = 300;
   const base = natalCh.asc;
   const P = (lon, r) => {
     const th = (180 - (lon - base)) * D;
     return [(c + r * Math.cos(th)).toFixed(1), (c - r * Math.sin(th)).toFixed(1)];
   };
-  let s = '<svg viewBox="0 0 600 600" role="img" aria-label="Roue des transits sur le thème natal">';
+  let s = `<svg viewBox="0 0 600 600" role="img" aria-label="${label || 'Roue des transits sur le thème natal'}">`;
   s += `<circle cx="${c}" cy="${c}" r="292" class="w-ring"/>`;
   s += `<circle cx="${c}" cy="${c}" r="256" class="w-ring"/>`;
   s += `<circle cx="${c}" cy="${c}" r="170" class="w-ring faint"/>`;
@@ -654,7 +828,7 @@ function doubleWheel(natalCh, transPos, asps) {
   }
 
   for (const x of asps) {
-    const [x1, y1] = P(transPos[x.t], 230);
+    const [x1, y1] = P(outerPos[x.t], 230);
     const [x2, y2] = P(natalCh.pos[x.n], 140);
     s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="w-asp" stroke="${x.asp.c}"/>`;
   }
@@ -665,16 +839,16 @@ function doubleWheel(natalCh, transPos, asps) {
   for (const o of natOrdered) {
     const [x, y] = P(o.lon, o.r);
     const p = planetOf(o.k);
-    s += `<text x="${x}" y="${y}" class="w-planet" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)"><title>Natal ${p.name}</title>${p.g}</text>`;
+    s += `<text x="${x}" y="${y}" class="w-planet" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)"><title>${p.name}</title>${p.g}</text>`;
   }
 
-  const trOrdered = PLANET_KEYS.map(k => ({ k, lon: norm(transPos[k]) })).sort((a, b) => a.lon - b.lon);
+  const outOrdered = PLANET_KEYS.map(k => ({ k, lon: norm(outerPos[k]) })).sort((a, b) => a.lon - b.lon);
   lvl = 0; prev = -99;
-  for (const o of trOrdered) { lvl = (o.lon - prev < 8) ? lvl + 1 : 0; prev = o.lon; o.r = 240 - (lvl % 2) * 20; }
-  for (const o of trOrdered) {
+  for (const o of outOrdered) { lvl = (o.lon - prev < 8) ? lvl + 1 : 0; prev = o.lon; o.r = 240 - (lvl % 2) * 20; }
+  for (const o of outOrdered) {
     const [x, y] = P(o.lon, o.r);
     const p = planetOf(o.k);
-    s += `<text x="${x}" y="${y}" class="w-planet" text-anchor="middle" dominant-baseline="central"><title>Transit ${p.name}</title>${p.g}</text>`;
+    s += `<text x="${x}" y="${y}" class="w-planet" text-anchor="middle" dominant-baseline="central"><title>${p.name}</title>${p.g}</text>`;
   }
   s += "</svg>";
   return s;
@@ -686,7 +860,7 @@ function renderTransits() {
   const readBox = document.getElementById("transits-readings");
   if (!currentNatal) {
     wheelBox.innerHTML = "";
-    tableBox.innerHTML = '<p class="note" style="border:0;padding:0">Calculez d’abord un thème dans l’onglet « Thème natal ».</p>';
+    tableBox.innerHTML = '<p class="note" style="border:0;padding:0">Calculez d\'abord un thème dans l\'onglet « Thème natal ».</p>';
     readBox.innerHTML = "";
     document.getElementById("transits-stamp").textContent = "";
     return;
@@ -694,7 +868,7 @@ function renderTransits() {
   const JD = Date.now() / 86400000 + 2440587.5;
   const transPos = positions(JD);
   const asps = transitAspects(transPos, currentNatal.pos);
-  document.getElementById("transits-stamp").textContent = "Transits calculés à l’instant : " + new Date().toLocaleString("fr-FR") + " — anneau extérieur : planètes du jour ; anneau intérieur : thème natal.";
+  document.getElementById("transits-stamp").textContent = "Transits calculés à l'instant : " + new Date().toLocaleString("fr-FR") + " — anneau extérieur : planètes du jour ; anneau intérieur : thème natal.";
   wheelBox.innerHTML = doubleWheel(currentNatal, transPos, asps);
 
   const rows = asps.map(x => {
@@ -710,7 +884,46 @@ function renderTransits() {
     return `<article class="card">
       <div class="big" style="color:${x.asp.c}">${pt.g} → ${pn.g}</div>
       <h3>${pt.name} en ${x.asp.n.toLowerCase()} au ${pn.name} natal</h3>
-      <p>${x.asp.kw.charAt(0).toUpperCase() + x.asp.kw.slice(1)}, entre l’énergie du ciel actuel et le ${pn.name} de votre thème.</p>
+      <p>${x.asp.kw.charAt(0).toUpperCase() + x.asp.kw.slice(1)}, entre l'énergie du ciel actuel et le ${pn.name} de votre thème.</p>
+    </article>`;
+  }).join("");
+}
+
+/* ============ SYNASTRIE ============ */
+function renderSynastry() {
+  const nameA = document.getElementById("sa-name").value.trim() || "Personne A";
+  const nameB = document.getElementById("sb-name").value.trim() || "Personne B";
+  const chA = readPerson("sa");
+  const chB = readPerson("sb");
+  const wheelBox = document.getElementById("wheel-synastry");
+  const tableBox = document.getElementById("syn-table");
+  const readBox = document.getElementById("syn-readings");
+  const summary = document.getElementById("syn-summary");
+  if (!chA || !chB) {
+    summary.textContent = "Complétez les deux dates de naissance pour lancer la comparaison.";
+    return;
+  }
+  const asps = aspectsBetween(chB.pos, chA.pos, SYNASTRY_ORBS);
+  const sunA = signOf(chA.pos.Soleil), moonA = signOf(chA.pos.Lune), ascA = signOf(chA.asc);
+  const sunB = signOf(chB.pos.Soleil), moonB = signOf(chB.pos.Lune), ascB = signOf(chB.asc);
+  summary.textContent = `${nameA} — Soleil ${sunA.n}, Lune ${moonA.n}, Ascendant ${ascA.n}   ·   ${nameB} — Soleil ${sunB.n}, Lune ${moonB.n}, Ascendant ${ascB.n}`;
+
+  wheelBox.innerHTML = doubleWheel(chA, chB.pos, asps, `Comparaison des thèmes de ${nameA} et ${nameB}`) + legendAspects();
+
+  const rows = asps.map(x => {
+    const pb = planetOf(x.t), pa = planetOf(x.n);
+    return `<tr><td>${pb.g} ${pb.name} (${nameB})</td><td style="color:${x.asp.c}">${x.asp.n}</td><td>${pa.g} ${pa.name} (${nameA})</td><td class="num">${x.orb.toFixed(1)}°</td></tr>`;
+  }).join("");
+  tableBox.innerHTML = asps.length
+    ? `<table><thead><tr><th>${nameB}</th><th>Aspect</th><th>${nameA}</th><th class="num">Écart</th></tr></thead><tbody>${rows}</tbody></table>`
+    : "<p>Aucun aspect majeur entre ces deux thèmes dans les orbes retenues.</p>";
+
+  readBox.innerHTML = asps.slice(0, 9).map(x => {
+    const pb = planetOf(x.t), pa = planetOf(x.n);
+    return `<article class="card">
+      <div class="big" style="color:${x.asp.c}">${pb.g} → ${pa.g}</div>
+      <h3>${pb.name} (${nameB}) en ${x.asp.n.toLowerCase()} avec ${pa.name} (${nameA})</h3>
+      <p>${x.asp.kw.charAt(0).toUpperCase() + x.asp.kw.slice(1)}, entre ${pb.kw.split(",")[0]} de ${nameB} et ${pa.kw.split(",")[0]} de ${nameA}.</p>
     </article>`;
   }).join("");
 }
@@ -722,7 +935,7 @@ function renderAtlas() {
       <div class="big"><span class="glyph">${s.g}</span> ${s.n}</div>
       <div class="chips"><span class="chip ${elClass(s.el)}">${s.el}</span><span class="chip">${s.mod}</span><span class="chip">maître : ${s.ruler}</span></div>
       <p>${s.kw.charAt(0).toUpperCase() + s.kw.slice(1)}.</p>
-      <p class="meta" style="margin-top:6px">Degrés ${i * 30}° à ${i * 30 + 30}° de l’écliptique.</p>
+      <p class="meta" style="margin-top:6px">Degrés ${i * 30}° à ${i * 30 + 30}° de l'écliptique.</p>
     </article>`).join("");
 
   document.getElementById("atlas-planets").innerHTML = PLANETS.map(p => `
@@ -745,6 +958,22 @@ function renderAtlas() {
     </article>`).join("");
 }
 
+/* ============ RENDU : ASTRONOMIE ============ */
+function renderAstronomie() {
+  document.getElementById("astro-cards").innerHTML = ASTRO.map(a => {
+    const p = planetOf(a.k);
+    return `<article class="card">
+      <div class="big"><span class="glyph">${p.g}</span> ${p.name}</div>
+      <div class="meta">${a.type}</div>
+      <p><strong>Distance :</strong> ${a.distance}</p>
+      <p><strong>Diamètre :</strong> ${a.diameter}</p>
+      <p><strong>Période :</strong> ${a.period}</p>
+      <p><strong>Lunes :</strong> ${a.moons}</p>
+      <p>${a.fact}</p>
+    </article>`;
+  }).join("");
+}
+
 /* ============ RENDU : HISTOIRE ============ */
 function renderHistory() {
   document.getElementById("timeline").innerHTML = TIMELINE.map(t => `
@@ -757,7 +986,7 @@ function renderQuiz() {
   const box = document.getElementById("quiz-box");
   if (quizIndex >= QUIZ.length) {
     box.innerHTML = `<p class="quiz-q">Terminé</p><div class="score">${quizScore} / ${QUIZ.length}</div>
-      <p>Revenez sur l’Atlas pour revoir les notions manquées.</p>
+      <p>Revenez sur l'Atlas pour revoir les notions manquées.</p>
       <button class="primary" type="button" id="quiz-restart">Recommencer</button>`;
     document.getElementById("quiz-restart").onclick = () => { quizIndex = 0; quizScore = 0; renderQuiz(); };
     return;
@@ -778,7 +1007,7 @@ function renderQuiz() {
       else {
         btn.classList.add("ko");
         box.querySelectorAll("#quiz-opts button")[q.a].classList.add("ok");
-        fb.textContent = "Ce n’est pas celle-ci. " + q.why;
+        fb.textContent = "Ce n'est pas celle-ci. " + q.why;
       }
       const next = document.getElementById("quiz-next");
       next.style.display = "inline-block";
@@ -799,20 +1028,21 @@ document.querySelectorAll(".tabs button").forEach(btn => {
   });
 });
 
-document.getElementById("f-city").addEventListener("change", e => {
-  if (e.target.value === "custom") return;
-  const [la, lo, of] = e.target.value.split(",").map(Number);
-  document.getElementById("f-lat").value = la;
-  document.getElementById("f-lon").value = lo;
-  document.getElementById("f-off").value = of;
-});
+document.getElementById("f-city").addEventListener("change", e => applyCityPreset(e.target.value, "f"));
+document.getElementById("sa-city").addEventListener("change", e => applyCityPreset(e.target.value, "sa"));
+document.getElementById("sb-city").addEventListener("change", e => applyCityPreset(e.target.value, "sb"));
 
 document.getElementById("natal-form").addEventListener("submit", e => {
   e.preventDefault();
   renderNatal();
 });
 
+document.getElementById("syn-compute").addEventListener("click", () => {
+  renderSynastry();
+});
+
 renderAtlas();
+renderAstronomie();
 renderHistory();
 renderQuiz();
 renderNatal();
@@ -821,6 +1051,157 @@ setInterval(() => {
   if (document.getElementById("ciel").classList.contains("active")) renderSky();
   if (document.getElementById("transits").classList.contains("active")) renderTransits();
 }, 60000);
+
+document.getElementById("hero-enter").addEventListener("click", () => {
+  document.getElementById("app").scrollIntoView({ behavior: "smooth" });
+});
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r149/three.min.js"></script>
+<script>
+/* ============ HERO 3D : SYSTÈME SOLAIRE ============ */
+(function () {
+  const hero = document.getElementById("hero");
+  const canvas = document.getElementById("solar-canvas");
+  if (!hero || !canvas || typeof THREE === "undefined") { if (hero) hero.classList.add("no-3d"); return; }
+
+  try {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, hero.clientWidth / Math.max(hero.clientHeight, 1), 0.1, 2000);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(hero.clientWidth, hero.clientHeight);
+    renderer.setClearColor(0x05070f, 1);
+
+    /* Étoiles */
+    const starCount = 2200;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const r = 300 + Math.random() * 480;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      starPos[i * 3 + 2] = r * Math.cos(phi);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xe8e3d4, size: 1.1, sizeAttenuation: true, transparent: true, opacity: 0.8 });
+    scene.add(new THREE.Points(starGeo, starMat));
+
+    /* Soleil */
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(7, 32, 32), new THREE.MeshBasicMaterial({ color: 0xd7b274 }));
+    scene.add(sun);
+    const glowCanvas = document.createElement("canvas");
+    glowCanvas.width = glowCanvas.height = 128;
+    const gctx = glowCanvas.getContext("2d");
+    const grad = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, "rgba(215,178,116,0.9)");
+    grad.addColorStop(1, "rgba(215,178,116,0)");
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, 128, 128);
+    const glowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(glowCanvas), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    glowSprite.scale.set(42, 42, 1);
+    scene.add(glowSprite);
+
+    scene.add(new THREE.PointLight(0xfff3d6, 2.2, 0, 0));
+    scene.add(new THREE.AmbientLight(0x404868, 0.55));
+
+    const PLANET_3D = [
+      { color: 0x9e9a92, size: 0.9, orbit: 12, speed: 4.15, tilt: 0.03 },
+      { color: 0xe3c08a, size: 1.4, orbit: 16, speed: 1.62, tilt: 0.05 },
+      { color: 0x4f86c6, size: 1.5, orbit: 21, speed: 1.00, tilt: 0.41 },
+      { color: 0xc1603f, size: 1.1, orbit: 26, speed: 0.53, tilt: 0.44 },
+      { color: 0xcfa876, size: 3.6, orbit: 36, speed: 0.084, tilt: 0.05 },
+      { color: 0xdcc389, size: 3.1, orbit: 46, speed: 0.034, tilt: 0.47, ring: true },
+      { color: 0x9fd0d6, size: 2.1, orbit: 55, speed: 0.012, tilt: 1.71 },
+      { color: 0x5b7fd6, size: 2.0, orbit: 63, speed: 0.006, tilt: 0.49 }
+    ];
+
+    const pivots = PLANET_3D.map(p => {
+      const pivot = new THREE.Object3D();
+      pivot.rotation.y = Math.random() * Math.PI * 2;
+      scene.add(pivot);
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(p.size, 24, 24),
+        new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.85, metalness: 0.05 })
+      );
+      mesh.position.x = p.orbit;
+      mesh.rotation.z = p.tilt;
+      pivot.add(mesh);
+      if (p.ring) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(p.size * 1.5, p.size * 2.3, 48),
+          new THREE.MeshBasicMaterial({ color: 0xcdbd9a, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+        );
+        ring.rotation.x = Math.PI / 2 - 0.4;
+        ring.position.x = p.orbit;
+        pivot.add(ring);
+      }
+      const orbitPts = [];
+      for (let i = 0; i <= 128; i++) {
+        const a = (i / 128) * Math.PI * 2;
+        orbitPts.push(new THREE.Vector3(Math.cos(a) * p.orbit, 0, Math.sin(a) * p.orbit));
+      }
+      scene.add(new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints(orbitPts),
+        new THREE.LineBasicMaterial({ color: 0x3a4568, transparent: true, opacity: 0.5 })
+      ));
+      return { pivot, speed: p.speed };
+    });
+
+    let radius = 95, theta = 0.9, phi = 1.15;
+    let dragging = false, lastX = 0, lastY = 0;
+    function updateCamera() {
+      camera.position.set(
+        radius * Math.sin(phi) * Math.cos(theta),
+        radius * Math.cos(phi),
+        radius * Math.sin(phi) * Math.sin(theta)
+      );
+      camera.lookAt(0, 0, 0);
+    }
+    updateCamera();
+
+    canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener("pointerup", () => { dragging = false; });
+    window.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      theta -= (e.clientX - lastX) * 0.005;
+      phi = Math.min(Math.max(phi - (e.clientY - lastY) * 0.005, 0.3), Math.PI - 0.3);
+      lastX = e.clientX; lastY = e.clientY;
+      updateCamera();
+    });
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      radius = Math.min(Math.max(radius + e.deltaY * 0.08, 28), 220);
+      updateCamera();
+    }, { passive: false });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = hero.clientWidth / Math.max(hero.clientHeight, 1);
+      camera.updateProjectionMatrix();
+      renderer.setSize(hero.clientWidth, hero.clientHeight);
+    });
+
+    let last = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = (now - last) / 1000;
+      last = now;
+      if (!reduceMotion) {
+        pivots.forEach(p => { p.pivot.rotation.y += dt * p.speed * 0.12; });
+        sun.rotation.y += dt * 0.05;
+      }
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  } catch (err) {
+    hero.classList.add("no-3d");
+  }
+})();
 </script>
 </body>
 </html>

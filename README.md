@@ -4,10 +4,13 @@ Un atelier web en français pour calculer un thème natal, le lire pas à pas, s
 
 ## Sections
 
+- **Hero 3D** — système solaire explorable (Three.js), en préambule du site.
 - **Thème natal** — calcule les positions planétaires, l'Ascendant, le Milieu du ciel, les maisons et les aspects à partir d'une date, d'une heure et d'un lieu.
 - **Ciel du moment** — positions planétaires en temps réel.
 - **Transits** — compare le ciel du jour au thème natal calculé.
+- **Synastrie** — compare les thèmes de deux personnes et leurs aspects croisés.
 - **Atlas** — signes, éléments, modalités, planètes, maisons et aspects.
+- **Astronomie** — faits réels sur chaque corps (distance, taille, lunes), en contrepoint de l'Atlas.
 - **Histoire** — frise chronologique, de la Mésopotamie à aujourd'hui.
 - **Quiz** — cinq questions pour vérifier ce qui est retenu.
 
@@ -19,7 +22,7 @@ Ceci est un outil pédagogique et culturel : l'astrologie est un système symbol
 
 ## Technique
 
-Une seule page HTML, sans dépendance de build. Police Google Fonts (Cormorant Garamond) chargée par lien direct.
+Une seule page HTML, sans dépendance de build. Police Google Fonts (Cormorant Garamond) et Three.js (r149, cdnjs) chargés par lien direct.
 
 ## Déploiement
 
