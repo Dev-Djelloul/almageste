@@ -789,14 +789,14 @@
         const isCraftMoonHidden = b.kind === "spacecraft" && b.parentKey && !moonGroupByPlanet[b.parentKey]?.visible;
         if (isMoonHidden || isCraftMoonHidden) { el.style.display = "none"; return; }
         if (!persistentLabelKeys.has(key) && focusKey !== key) { el.style.display = "none"; return; }
-        b.mesh.getWorldPosition(labelPos);
-        /* Zoomé de près sur un corps ("Proche"), un autre objet très lointain peut se trouver
-           coïncidentellement dans le même axe de vue et projeter au même point à l'écran, sans
-           être réellement proche : son étiquette n'ajoute alors que de la confusion. On la masque
-           dès qu'elle est bien plus loin de la caméra que le rayon de vue actuel. */
-        if (key !== focusKey && radius < 30 && labelPos.distanceTo(camera.position) > radius * 6) {
+        /* Zoomé de près ("Proche") sur une sonde précise, les autres sondes — dispersées à des
+           positions simplifiées, non télémétrées — peuvent se retrouver coïncidentellement dans
+           le même axe de vue et s'afficher au même point écran, sans être réellement proches :
+           ça n'ajoute que de la confusion. On les masque tant que ce n'est pas elles qu'on regarde. */
+        if (b.kind === "spacecraft" && key !== focusKey && cameraMode === "nearby" && allBodies[focusKey]?.kind === "spacecraft") {
           el.style.display = "none"; return;
         }
+        b.mesh.getWorldPosition(labelPos);
         labelPos.project(camera);
         if (labelPos.z > 1 || labelPos.z < -1) { el.style.display = "none"; return; }
         el.style.display = "";
