@@ -4,6 +4,10 @@
   const canvas = document.getElementById("solar-canvas");
   if (!hero || !canvas) return;
 
+  /* La scène ne doit jamais défiler : un focus clavier sur un champ interne (recherche du
+     menu...) peut sinon décaler scrollLeft/scrollTop et désaligner tous les panneaux absolus. */
+  hero.addEventListener("scroll", () => { hero.scrollLeft = 0; hero.scrollTop = 0; });
+
   try {
     const THREE = await import("three");
     const { EffectComposer } = await import("three/addons/postprocessing/EffectComposer.js");
