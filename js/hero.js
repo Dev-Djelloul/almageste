@@ -14,6 +14,7 @@
     const { RenderPass } = await import("three/addons/postprocessing/RenderPass.js");
     const { UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js");
     const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
+    const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
@@ -332,6 +333,21 @@
     const SPACECRAFT_NAIF = { Voyager1: -31, Voyager2: -32, NewHorizons: -98 };
     const AU_KM = 1.495978707e8;
 
+    /* Vrais modèles 3D NASA (CAO, format glTF), vérifiés un par un : existence, et surtout
+       accessibilité CORS réelle depuis notre propre domaine (testé par requête, pas supposé).
+       Lucy (NASA ne publie que ses instruments, pas la sonde entière) et BepiColombo (mission
+       ESA/JAXA, absente du catalogue NASA Science) n'ont pas de source confirmée — elles gardent
+       leur octaèdre stylisé plutôt qu'un modèle de remplacement improvisé. */
+    const SPACECRAFT_MODEL = {
+      Voyager1: "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/v/Voyager.glb",
+      Voyager2: "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/v/Voyager.glb",
+      NewHorizons: "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/n/New_Horizons.glb",
+      Parker: "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/p/s/PSP.glb",
+      EuropaClipper: "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/c/clipper_spacecraft.glb",
+      Juno: "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/j/Juno.glb"
+    };
+    const gltfLoader = new GLTFLoader();
+
     /* Même principe que logOrbits, mais pour convertir une vraie distance héliocentrique (UA)
        en rayon de scène, calé sur les anchors Mercure/Neptune déjà utilisés pour les planètes —
        cohérent avec leur propre échelle compressée plutôt qu'une échelle linéaire séparée. */
@@ -576,6 +592,7 @@
       const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: s.color || 0xd8c08a, roughness: 0.5, metalness: 0.4 }));
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
       hit.add(mesh);
+      s.placeholderMesh = mesh; // remplacé par le vrai modèle NASA si son chargement réussit
       if (s.type === "moon") {
         const parentPivot = planetByKey(s.parent);
         const pivot = new THREE.Object3D();
@@ -623,6 +640,42 @@
           s.trailLine = line; // reconstruite avec l'angle réel une fois la position Horizons reçue
         }
       }
+    });
+
+    /* ===== Vraie apparence 3D des sondes, via les modèles CAO officiels NASA (glTF) =====
+       Un seul relevé par session : ces fichiers ne changent pas, inutile de les recharger.
+       Échec (réseau, fichier déplacé) : la sonde garde silencieusement son octaèdre stylisé,
+       jamais d'erreur visible pour l'utilisateur. La taille d'affichage dans la scène reste
+       volontairement exagérée et uniforme entre sondes (même esprit que les planètes, dont la
+       taille affichée n'est pas non plus à l'échelle de leur distance) ; la vraie dimension
+       mesurée sur le modèle sert, elle, au comparateur de tailles et à la fiche de la sonde. */
+    const DISPLAY_SIZE = 1.1;
+    SPACECRAFT.forEach(s => {
+      const url = SPACECRAFT_MODEL[s.key];
+      if (!url) return;
+      gltfLoader.load(url, (gltf) => {
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const realLengthM = Math.max(size.x, size.y, size.z);
+        if (!realLengthM || !isFinite(realLengthM)) return;
+        model.position.sub(center);
+        const wrapper = new THREE.Group();
+        wrapper.add(model);
+        const scale = DISPLAY_SIZE / realLengthM;
+        wrapper.scale.setScalar(scale);
+
+        const b = allBodies[s.key];
+        if (b && b.mesh) {
+          if (s.placeholderMesh) s.placeholderMesh.visible = false;
+          b.mesh.add(wrapper);
+        }
+        s.realLengthM = realLengthM;
+        s.hasRealModel = true;
+        if (focusKey === s.key) renderInfo(s.key); // affiche la longueur réelle si la fiche est déjà ouverte
+        addSpacecraftToComparator(s);
+      }, undefined, () => { /* échec silencieux : le placeholder reste en place */ });
     });
 
     /* ===== Positions réelles JPL Horizons pour les sondes interstellaires, via le proxy serveur
@@ -776,7 +829,10 @@
         const posNote = c.realPosition ?
           '<p class="hero-info-note">Position réelle récupérée de JPL Horizons au chargement de la page (distance et direction réelles ; la trajectoire au-delà reste une projection illustrative).</p>' :
           '<p class="hero-info-note">Position et trajectoire simplifiées, à titre illustratif — trop elliptiques/inclinées pour qu\'un relevé Horizons ponctuel les rende plus fidèles qu\'une approximation.</p>';
-        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">🛰 Sonde · Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" + posNote;
+        const modelLine = c.hasRealModel ?
+          "<ul><li><span>Longueur (boîte englobante réelle)</span><strong>" + fmtSizeM(c.realLengthM) + "</strong></li></ul>" +
+          '<p class="hero-info-note">Apparence et dimension réelles : modèle 3D officiel NASA (données CAO), chargé au démarrage.</p>' : "";
+        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">🛰 Sonde · Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" + modelLine + posNote;
       }
       infoPanel.innerHTML = html;
       infoPanel.classList.add("visible");
@@ -1088,38 +1144,42 @@
        chacune (antennes, panneaux et mâts déployés dans des directions différentes rendent une
        seule longueur peu significative) ; afficher un chiffre inventé serait moins honnête que
        de laisser cette comparaison aux seuls corps célestes. */
-    const COMPARE_ITEMS = [{ key: "Soleil", label: "Soleil", group: "Soleil", diameterKm: REAL.Soleil.diameterKm }];
+    /* sizeM : dimension de référence en mètres, pour comparer corps célestes et sondes sur une
+       même échelle cohérente. statLabel distingue "Diamètre" (corps célestes) de "Longueur"
+       (sondes, mesurée sur leur vraie boîte englobante 3D une fois leur modèle chargé). */
+    const COMPARE_ITEMS = [{ key: "Soleil", label: "Soleil", group: "Soleil", sizeM: REAL.Soleil.diameterKm * 1000, statLabel: "Diamètre" }];
     planetPivots.forEach(pp => {
       const r = REAL[pp.elKey];
-      COMPARE_ITEMS.push({ key: pp.elKey, label: r.label, group: "Planètes", diameterKm: r.diameterKm });
+      COMPARE_ITEMS.push({ key: pp.elKey, label: r.label, group: "Planètes", sizeM: r.diameterKm * 1000, statLabel: "Diamètre" });
     });
     planetPivots.forEach(pp => {
       if (!MOONS[pp.elKey]) return;
       MOONS[pp.elKey].forEach(m => {
         if (!m.radiusKm) return;
-        COMPARE_ITEMS.push({ key: pp.elKey + ":" + m.name, label: m.name, group: "Lunes", sub: REAL[pp.elKey].label, diameterKm: m.radiusKm * 2 });
+        COMPARE_ITEMS.push({ key: pp.elKey + ":" + m.name, label: m.name, group: "Lunes", sub: REAL[pp.elKey].label, sizeM: m.radiusKm * 2 * 1000, statLabel: "Diamètre" });
       });
     });
     function fmtNum(n, d) { return n.toLocaleString("fr-FR", { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); }
+    function fmtSizeM(m) { return m >= 1000 ? fmtNum(m / 1000) + " km" : fmtNum(m, 1) + " m"; }
 
     const comparePanel = document.createElement("div");
     comparePanel.className = "hero-compare";
-    const compareOptions = (() => {
+    function buildCompareOptions() {
       const groups = {};
       COMPARE_ITEMS.forEach((it, i) => { (groups[it.group] = groups[it.group] || []).push({ ...it, i }); });
       return Object.keys(groups).map(g =>
         "<optgroup label=\"" + g + "\">" +
         groups[g].map(it => '<option value="' + it.i + '">' + it.label + (it.sub ? " (" + it.sub + ")" : "") + "</option>").join("") +
         "</optgroup>").join("");
-    })();
+    }
     comparePanel.innerHTML =
       '<button type="button" class="hero-info-close">✕</button>' +
       '<div class="hero-about-inner">' +
       "<h4>Comparer deux tailles</h4>" +
-      '<p>Diamètre réel du Soleil, des planètes et des lunes majeures mesurées — à l\'échelle l\'un de l\'autre.</p>' +
+      '<p>Dimension réelle du Soleil, des planètes, des lunes majeures mesurées, et des sondes dont le vrai modèle 3D NASA a pu être chargé — à l\'échelle l\'une de l\'autre.</p>' +
       '<div class="hero-compare-selects">' +
-        '<label>Premier objet<select id="hero-cmp-a">' + compareOptions + "</select></label>" +
-        '<label>Second objet<select id="hero-cmp-b">' + compareOptions + "</select></label>" +
+        '<label>Premier objet<select id="hero-cmp-a">' + buildCompareOptions() + "</select></label>" +
+        '<label>Second objet<select id="hero-cmp-b">' + buildCompareOptions() + "</select></label>" +
       "</div>" +
       '<div id="hero-cmp-result"></div>' +
       "</div>";
@@ -1129,26 +1189,42 @@
     function renderHeroCompare() {
       const selA = comparePanel.querySelector("#hero-cmp-a"), selB = comparePanel.querySelector("#hero-cmp-b");
       const a = COMPARE_ITEMS[Number(selA.value)], b = COMPARE_ITEMS[Number(selB.value)];
+      if (!a || !b) return;
       const out = comparePanel.querySelector("#hero-cmp-result");
-      const maxD = Math.max(a.diameterKm, b.diameterKm);
-      const da = Math.max((a.diameterKm / maxD) * 120, 6), db = Math.max((b.diameterKm / maxD) * 120, 6);
-      const ratio = a.diameterKm / b.diameterKm, big = ratio >= 1 ? ratio : 1 / ratio;
+      const maxD = Math.max(a.sizeM, b.sizeM);
+      const da = Math.max((a.sizeM / maxD) * 120, 6), db = Math.max((b.sizeM / maxD) * 120, 6);
+      const ratio = a.sizeM / b.sizeM, big = ratio >= 1 ? ratio : 1 / ratio;
       const winner = ratio >= 1 ? a.label : b.label;
       const body = (x, size) => '<div class="compare-body">' +
         '<div class="compare-circle" style="width:' + size + 'px;height:' + size + 'px"></div>' +
         '<div class="compare-name">' + x.label + "</div></div>";
       out.innerHTML =
         '<div class="hero-compare-visual">' + body(a, da) + body(b, db) + "</div>" +
-        '<div class="compare-headline">' + fmtNum(big, big >= 10 ? 0 : 1) + "×<span class=\"sub\">" + winner + " est plus grand en diamètre</span></div>" +
+        '<div class="compare-headline">' + fmtNum(big, big >= 10 ? 0 : 1) + "×<span class=\"sub\">" + winner + " est plus grand</span></div>" +
         '<ul class="hero-compare-stats">' +
-          "<li><span>" + a.label + "</span><strong>" + fmtNum(a.diameterKm) + " km</strong></li>" +
-          "<li><span>" + b.label + "</span><strong>" + fmtNum(b.diameterKm) + " km</strong></li>" +
+          "<li><span>" + a.label + " — " + a.statLabel + "</span><strong>" + fmtSizeM(a.sizeM) + "</strong></li>" +
+          "<li><span>" + b.label + " — " + b.statLabel + "</span><strong>" + fmtSizeM(b.sizeM) + "</strong></li>" +
         "</ul>";
     }
     comparePanel.querySelector("#hero-cmp-a").value = COMPARE_ITEMS.findIndex(it => it.key === "Terre");
     comparePanel.querySelector("#hero-cmp-b").value = COMPARE_ITEMS.findIndex(it => it.key === "Terre:Lune");
     comparePanel.querySelectorAll("select").forEach(s => s.addEventListener("change", renderHeroCompare));
     renderHeroCompare();
+
+    /* Ajoute une sonde au comparateur une fois son vrai modèle 3D chargé et sa longueur
+       mesurée — les options des deux sélecteurs sont reconstruites, en conservant le choix
+       déjà fait par l'utilisateur. */
+    function addSpacecraftToComparator(s) {
+      COMPARE_ITEMS.push({ key: s.key, label: s.name, group: "Sondes", sizeM: s.realLengthM, statLabel: "Longueur (boîte englobante)" });
+      ["#hero-cmp-a", "#hero-cmp-b"].forEach(id => {
+        const sel = comparePanel.querySelector(id);
+        const prevKey = COMPARE_ITEMS[Number(sel.value)]?.key;
+        sel.innerHTML = buildCompareOptions();
+        const restored = COMPARE_ITEMS.findIndex(it => it.key === prevKey);
+        if (restored !== -1) sel.value = restored;
+      });
+      renderHeroCompare();
+    }
 
     function updateMenuSelection(key) {
       menuPanel.querySelectorAll(".is-active").forEach(el => el.classList.remove("is-active"));
