@@ -852,6 +852,10 @@
         const isCraftMoonHidden = b.kind === "spacecraft" && b.parentKey && !moonGroupByPlanet[b.parentKey]?.visible;
         if (isMoonHidden || isCraftMoonHidden) { el.style.display = "none"; return; }
         if (!persistentLabelKeys.has(key) && focusKey !== key) { el.style.display = "none"; return; }
+        /* Sur petit écran, les 8 étiquettes de sondes affichées en permanence (souvent de longs
+           noms) se chevauchent en permanence faute de place — on ne les garde que si c'est
+           justement la sonde qu'on regarde. Les planètes restent toujours visibles. */
+        if (w < 480 && b.kind === "spacecraft" && key !== focusKey) { el.style.display = "none"; return; }
         /* Zoomé de près ("Proche") sur une sonde précise, les autres sondes — dispersées à des
            positions simplifiées, non télémétrées — peuvent se retrouver coïncidentellement dans
            le même axe de vue et s'afficher au même point écran, sans être réellement proches :
