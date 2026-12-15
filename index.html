@@ -87,6 +87,20 @@ form.calc input, form.calc select {
 }
 form.calc input[type="number"] { width: 110px; min-width: 0; }
 form.calc input[type="text"] { width: 160px; min-width: 0; }
+.city-autocomplete { position: relative; }
+.city-autocomplete input { width: 200px; }
+.city-suggestions {
+  display: none; position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0;
+  margin: 0; padding: 4px; list-style: none; max-height: 240px; overflow-y: auto;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+}
+.city-suggestions.open { display: block; }
+.city-suggestions li { padding: 7px 9px; border-radius: 6px; cursor: pointer; font-size: 14px; color: var(--text); display: flex; justify-content: space-between; gap: 10px; }
+.city-suggestions li .city-country { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.city-suggestions li:hover, .city-suggestions li.active { background: rgba(215,178,116,0.16); }
+.city-suggestions li.empty { color: var(--muted); cursor: default; }
+.city-suggestions li.empty:hover { background: none; }
 button.primary {
   font: 600 16px var(--body); background: var(--gold); color: var(--bg); border: 0; border-radius: 8px;
   padding: 10px 18px; cursor: pointer;
@@ -202,17 +216,11 @@ td.num { text-align: right; }
       <label>Heure locale
         <input type="time" id="f-time" value="12:00" required>
       </label>
-      <label>Ville (préréglage)
-        <select id="f-city">
-          <option value="48.8566,2.3522,1">Paris</option>
-          <option value="50.8503,4.3517,1">Bruxelles</option>
-          <option value="46.2044,6.1432,1">Genève</option>
-          <option value="45.764,4.8357,1">Lyon</option>
-          <option value="36.7538,3.0588,1">Alger</option>
-          <option value="14.6928,-17.4467,0">Dakar</option>
-          <option value="45.5017,-73.5673,-5">Montréal</option>
-          <option value="custom">Autre…</option>
-        </select>
+      <label>Ville
+        <div class="city-autocomplete">
+          <input type="text" id="f-city" autocomplete="off" placeholder="Tapez le nom d'une ville…" value="Paris, France" role="combobox" aria-expanded="false" aria-autocomplete="list">
+          <ul class="city-suggestions" id="f-city-list" role="listbox"></ul>
+        </div>
       </label>
       <label>Latitude
         <input type="number" id="f-lat" value="48.8566" step="0.0001" min="-90" max="90">
@@ -293,17 +301,11 @@ td.num { text-align: right; }
           <label>Heure locale
             <input type="time" id="sa-time" value="09:00" required>
           </label>
-          <label>Ville (préréglage)
-            <select id="sa-city">
-              <option value="48.8566,2.3522,1">Paris</option>
-              <option value="50.8503,4.3517,1">Bruxelles</option>
-              <option value="46.2044,6.1432,1">Genève</option>
-              <option value="45.764,4.8357,1">Lyon</option>
-              <option value="36.7538,3.0588,1">Alger</option>
-              <option value="14.6928,-17.4467,0">Dakar</option>
-              <option value="45.5017,-73.5673,-5">Montréal</option>
-              <option value="custom">Autre…</option>
-            </select>
+          <label>Ville
+            <div class="city-autocomplete">
+              <input type="text" id="sa-city" autocomplete="off" placeholder="Tapez le nom d'une ville…" value="Paris, France" role="combobox" aria-expanded="false" aria-autocomplete="list">
+              <ul class="city-suggestions" id="sa-city-list" role="listbox"></ul>
+            </div>
           </label>
           <label>Latitude
             <input type="number" id="sa-lat" value="48.8566" step="0.0001" min="-90" max="90">
@@ -328,17 +330,11 @@ td.num { text-align: right; }
           <label>Heure locale
             <input type="time" id="sb-time" value="14:30" required>
           </label>
-          <label>Ville (préréglage)
-            <select id="sb-city">
-              <option value="48.8566,2.3522,1">Paris</option>
-              <option value="50.8503,4.3517,1">Bruxelles</option>
-              <option value="46.2044,6.1432,1">Genève</option>
-              <option value="45.764,4.8357,1">Lyon</option>
-              <option value="36.7538,3.0588,1">Alger</option>
-              <option value="14.6928,-17.4467,0">Dakar</option>
-              <option value="45.5017,-73.5673,-5">Montréal</option>
-              <option value="custom">Autre…</option>
-            </select>
+          <label>Ville
+            <div class="city-autocomplete">
+              <input type="text" id="sb-city" autocomplete="off" placeholder="Tapez le nom d'une ville…" value="Lyon, France" role="combobox" aria-expanded="false" aria-autocomplete="list">
+              <ul class="city-suggestions" id="sb-city-list" role="listbox"></ul>
+            </div>
           </label>
           <label>Latitude
             <input type="number" id="sb-lat" value="45.764" step="0.0001" min="-90" max="90">
@@ -715,12 +711,143 @@ function legendAspects() {
   return '<div class="legend">' + ASPECTS.map(a => `<span><i style="background:${a.c}"></i>${a.n} ${a.a}°</span>`).join("") + "</div>";
 }
 
-function applyCityPreset(value, prefix) {
-  if (value === "custom") return;
-  const [la, lo, of] = value.split(",").map(Number);
-  document.getElementById(prefix + "-lat").value = la;
-  document.getElementById(prefix + "-lon").value = lo;
-  document.getElementById(prefix + "-off").value = of;
+const CITIES = [
+  { name: "Paris", country: "France", lat: 48.8566, lon: 2.3522, off: 1 },
+  { name: "Lyon", country: "France", lat: 45.764, lon: 4.8357, off: 1 },
+  { name: "Marseille", country: "France", lat: 43.2965, lon: 5.3698, off: 1 },
+  { name: "Toulouse", country: "France", lat: 43.6047, lon: 1.4442, off: 1 },
+  { name: "Nice", country: "France", lat: 43.7102, lon: 7.2620, off: 1 },
+  { name: "Nantes", country: "France", lat: 47.2184, lon: -1.5536, off: 1 },
+  { name: "Strasbourg", country: "France", lat: 48.5734, lon: 7.7521, off: 1 },
+  { name: "Bordeaux", country: "France", lat: 44.8378, lon: -0.5792, off: 1 },
+  { name: "Lille", country: "France", lat: 50.6292, lon: 3.0573, off: 1 },
+  { name: "Bruxelles", country: "Belgique", lat: 50.8503, lon: 4.3517, off: 1 },
+  { name: "Genève", country: "Suisse", lat: 46.2044, lon: 6.1432, off: 1 },
+  { name: "Zurich", country: "Suisse", lat: 47.3769, lon: 8.5417, off: 1 },
+  { name: "Luxembourg", country: "Luxembourg", lat: 49.6117, lon: 6.1319, off: 1 },
+  { name: "Londres", country: "Royaume-Uni", lat: 51.5074, lon: -0.1278, off: 0 },
+  { name: "Dublin", country: "Irlande", lat: 53.3498, lon: -6.2603, off: 0 },
+  { name: "Madrid", country: "Espagne", lat: 40.4168, lon: -3.7038, off: 1 },
+  { name: "Barcelone", country: "Espagne", lat: 41.3874, lon: 2.1686, off: 1 },
+  { name: "Lisbonne", country: "Portugal", lat: 38.7223, lon: -9.1393, off: 0 },
+  { name: "Rome", country: "Italie", lat: 41.9028, lon: 12.4964, off: 1 },
+  { name: "Milan", country: "Italie", lat: 45.4642, lon: 9.1900, off: 1 },
+  { name: "Berlin", country: "Allemagne", lat: 52.5200, lon: 13.4050, off: 1 },
+  { name: "Munich", country: "Allemagne", lat: 48.1351, lon: 11.5820, off: 1 },
+  { name: "Amsterdam", country: "Pays-Bas", lat: 52.3676, lon: 4.9041, off: 1 },
+  { name: "Vienne", country: "Autriche", lat: 48.2082, lon: 16.3738, off: 1 },
+  { name: "Prague", country: "Tchéquie", lat: 50.0755, lon: 14.4378, off: 1 },
+  { name: "Varsovie", country: "Pologne", lat: 52.2297, lon: 21.0122, off: 1 },
+  { name: "Stockholm", country: "Suède", lat: 59.3293, lon: 18.0686, off: 1 },
+  { name: "Oslo", country: "Norvège", lat: 59.9139, lon: 10.7522, off: 1 },
+  { name: "Copenhague", country: "Danemark", lat: 55.6761, lon: 12.5683, off: 1 },
+  { name: "Athènes", country: "Grèce", lat: 37.9838, lon: 23.7275, off: 2 },
+  { name: "Istanbul", country: "Turquie", lat: 41.0082, lon: 28.9784, off: 3 },
+  { name: "Moscou", country: "Russie", lat: 55.7558, lon: 37.6173, off: 3 },
+  { name: "Le Caire", country: "Égypte", lat: 30.0444, lon: 31.2357, off: 2 },
+  { name: "Alger", country: "Algérie", lat: 36.7538, lon: 3.0588, off: 1 },
+  { name: "Oran", country: "Algérie", lat: 35.6971, lon: -0.6308, off: 1 },
+  { name: "Tunis", country: "Tunisie", lat: 36.8065, lon: 10.1815, off: 1 },
+  { name: "Rabat", country: "Maroc", lat: 34.0209, lon: -6.8416, off: 1 },
+  { name: "Casablanca", country: "Maroc", lat: 33.5731, lon: -7.5898, off: 1 },
+  { name: "Dakar", country: "Sénégal", lat: 14.6928, lon: -17.4467, off: 0 },
+  { name: "Abidjan", country: "Côte d'Ivoire", lat: 5.3600, lon: -4.0083, off: 0 },
+  { name: "Lagos", country: "Nigéria", lat: 6.5244, lon: 3.3792, off: 1 },
+  { name: "Nairobi", country: "Kenya", lat: -1.2921, lon: 36.8219, off: 3 },
+  { name: "Johannesburg", country: "Afrique du Sud", lat: -26.2041, lon: 28.0473, off: 2 },
+  { name: "Beyrouth", country: "Liban", lat: 33.8938, lon: 35.5018, off: 2 },
+  { name: "Dubaï", country: "Émirats arabes unis", lat: 25.2048, lon: 55.2708, off: 4 },
+  { name: "New Delhi", country: "Inde", lat: 28.6139, lon: 77.2090, off: 5.5 },
+  { name: "Bangkok", country: "Thaïlande", lat: 13.7563, lon: 100.5018, off: 7 },
+  { name: "Singapour", country: "Singapour", lat: 1.3521, lon: 103.8198, off: 8 },
+  { name: "Hong Kong", country: "Chine", lat: 22.3193, lon: 114.1694, off: 8 },
+  { name: "Pékin", country: "Chine", lat: 39.9042, lon: 116.4074, off: 8 },
+  { name: "Shanghai", country: "Chine", lat: 31.2304, lon: 121.4737, off: 8 },
+  { name: "Tokyo", country: "Japon", lat: 35.6762, lon: 139.6503, off: 9 },
+  { name: "Séoul", country: "Corée du Sud", lat: 37.5665, lon: 126.9780, off: 9 },
+  { name: "Sydney", country: "Australie", lat: -33.8688, lon: 151.2093, off: 10 },
+  { name: "Melbourne", country: "Australie", lat: -37.8136, lon: 144.9631, off: 10 },
+  { name: "Auckland", country: "Nouvelle-Zélande", lat: -36.8485, lon: 174.7633, off: 12 },
+  { name: "New York", country: "États-Unis", lat: 40.7128, lon: -74.0060, off: -5 },
+  { name: "Los Angeles", country: "États-Unis", lat: 34.0522, lon: -118.2437, off: -8 },
+  { name: "Chicago", country: "États-Unis", lat: 41.8781, lon: -87.6298, off: -6 },
+  { name: "Miami", country: "États-Unis", lat: 25.7617, lon: -80.1918, off: -5 },
+  { name: "Montréal", country: "Canada", lat: 45.5017, lon: -73.5673, off: -5 },
+  { name: "Québec", country: "Canada", lat: 46.8139, lon: -71.2080, off: -5 },
+  { name: "Toronto", country: "Canada", lat: 43.6532, lon: -79.3832, off: -5 },
+  { name: "Mexico", country: "Mexique", lat: 19.4326, lon: -99.1332, off: -6 },
+  { name: "São Paulo", country: "Brésil", lat: -23.5505, lon: -46.6333, off: -3 },
+  { name: "Rio de Janeiro", country: "Brésil", lat: -22.9068, lon: -43.1729, off: -3 },
+  { name: "Buenos Aires", country: "Argentine", lat: -34.6037, lon: -58.3816, off: -3 }
+];
+
+function normalizeCity(s) {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+
+function setupCityAutocomplete(prefix) {
+  const input = document.getElementById(prefix + "-city");
+  const list = document.getElementById(prefix + "-city-list");
+  if (!input || !list) return;
+  let filtered = [];
+  let activeIndex = -1;
+
+  function close() {
+    list.classList.remove("open");
+    list.innerHTML = "";
+    input.setAttribute("aria-expanded", "false");
+    activeIndex = -1;
+  }
+
+  function open(items) {
+    filtered = items;
+    activeIndex = -1;
+    if (!items.length) {
+      list.innerHTML = '<li class="empty">Aucune ville trouvée</li>';
+    } else {
+      list.innerHTML = items.map((c, i) =>
+        `<li role="option" data-i="${i}">${c.name}<span class="city-country">${c.country}</span></li>`
+      ).join("");
+    }
+    list.classList.add("open");
+    input.setAttribute("aria-expanded", "true");
+  }
+
+  function search() {
+    const q = normalizeCity(input.value);
+    if (!q) { close(); return; }
+    const found = CITIES.filter(c => normalizeCity(c.name).includes(q) || normalizeCity(c.country).includes(q)).slice(0, 8);
+    open(found);
+  }
+
+  function choose(c) {
+    input.value = `${c.name}, ${c.country}`;
+    document.getElementById(prefix + "-lat").value = c.lat;
+    document.getElementById(prefix + "-lon").value = c.lon;
+    document.getElementById(prefix + "-off").value = c.off;
+    close();
+  }
+
+  function highlight() {
+    [...list.children].forEach((li, i) => li.classList.toggle("active", i === activeIndex));
+    const el = list.children[activeIndex];
+    if (el) el.scrollIntoView({ block: "nearest" });
+  }
+
+  input.addEventListener("input", search);
+  input.addEventListener("focus", search);
+  input.addEventListener("blur", () => setTimeout(close, 150));
+  input.addEventListener("keydown", e => {
+    if (!list.classList.contains("open")) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); activeIndex = Math.min(activeIndex + 1, filtered.length - 1); highlight(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); activeIndex = Math.max(activeIndex - 1, 0); highlight(); }
+    else if (e.key === "Enter") { if (activeIndex >= 0 && filtered[activeIndex]) { e.preventDefault(); choose(filtered[activeIndex]); } }
+    else if (e.key === "Escape") { close(); }
+  });
+  list.addEventListener("mousedown", e => {
+    const li = e.target.closest("li[data-i]");
+    if (li) choose(filtered[Number(li.dataset.i)]);
+  });
 }
 
 function readPerson(prefix) {
@@ -1030,9 +1157,7 @@ document.querySelectorAll(".tabs button").forEach(btn => {
   });
 });
 
-document.getElementById("f-city").addEventListener("change", e => applyCityPreset(e.target.value, "f"));
-document.getElementById("sa-city").addEventListener("change", e => applyCityPreset(e.target.value, "sa"));
-document.getElementById("sb-city").addEventListener("change", e => applyCityPreset(e.target.value, "sb"));
+["f", "sa", "sb"].forEach(setupCityAutocomplete);
 
 document.getElementById("natal-form").addEventListener("submit", e => {
   e.preventDefault();
