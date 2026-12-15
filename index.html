@@ -117,6 +117,11 @@ td.num { text-align: right; }
 .card .big { font: 600 34px/1 var(--display); color: var(--gold); margin-bottom: 6px; }
 .card .meta { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
 .card p { font-size: 15.5px; margin: 0 0 4px; }
+.fact-stats { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin: 10px 0 12px; }
+.fact-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.fact-stat span { color: var(--muted); flex-shrink: 0; }
+.fact-stat strong { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.fact-insight { font-style: italic; color: var(--muted); font-size: 14.5px; border-left: 2px solid var(--gold); padding-left: 12px; margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .chip { font-size: 12.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; }
 .chip.el-feu { color: var(--amber); border-color: #5a3d22; }
@@ -132,12 +137,29 @@ td.num { text-align: right; }
 .compare-body { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 180px; text-align: center; }
 .compare-circle { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e7cf9e, #a07f49 75%); box-shadow: 0 0 20px rgba(215,178,116,0.3); flex-shrink: 0; }
 .compare-name { font: 600 17px var(--display); }
-#cmp-result .panel p, #cmp-star-result .panel p { margin: 6px 0; font-size: 14.5px; }
 .compare-circle.star { background: radial-gradient(circle at 35% 30%, #fff8e6, var(--sky) 55%, #4a6fa0 85%); box-shadow: 0 0 24px rgba(156,195,234,0.35); }
 .compare-circle.galaxy { background: radial-gradient(circle at 40% 35%, #f3e4ff, var(--rose) 45%, #6a3f6b 85%); box-shadow: 0 0 26px rgba(224,143,143,0.3); }
-#cmp-gal-result .panel p { margin: 6px 0; font-size: 14.5px; }
 .compare-circle.blackhole { background: radial-gradient(circle at 50% 50%, #000 60%, #1a0f05 65%, var(--amber) 68%, #000 72%); box-shadow: 0 0 20px rgba(231,162,90,0.3); }
-#cmp-bh-result .panel p { margin: 6px 0; font-size: 14.5px; }
+.compare-headline { text-align: center; font: 600 clamp(28px,5vw,40px) var(--display); color: var(--gold); margin: 2px 0 20px; font-variant-numeric: tabular-nums; }
+.compare-headline .sub { display: block; font: 15px var(--body); color: var(--muted); margin-top: 2px; }
+.stat-block { margin: 0 0 18px; }
+.stat-block-label { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
+.stat-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 14px; }
+.stat-bar-name { display: flex; align-items: center; gap: 7px; width: 160px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-bar-track { flex: 1; background: var(--panel-2); border-radius: 999px; height: 10px; overflow: hidden; }
+.stat-bar-fill { display: block; height: 100%; border-radius: 999px; }
+.stat-bar-fill.a { background: var(--gold); }
+.stat-bar-fill.b { background: var(--sky); }
+.stat-bar-value { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; width: 130px; text-align: right; flex-shrink: 0; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.dot.a { background: var(--gold); }
+.dot.b { background: var(--sky); }
+@media (max-width: 560px) {
+  .stat-bar-row { flex-wrap: wrap; }
+  .stat-bar-name { width: auto; }
+  .stat-bar-track { flex-basis: 100%; order: 3; }
+  .stat-bar-value { width: auto; margin-left: auto; }
+}
 .legend span i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
 .timeline { list-style: none; padding: 0; margin: 8px 0 0; border-left: 1px solid var(--line); }
 .timeline li { position: relative; padding: 0 0 26px 24px; }
@@ -1164,11 +1186,13 @@ function renderAstronomie() {
     return `<article class="card">
       <div class="big"><span class="glyph">${p ? p.g : "✶"}</span> ${p ? p.name : a.k}</div>
       <div class="meta">${a.type}</div>
-      <p><strong>Distance :</strong> ${a.distance}</p>
-      <p><strong>Diamètre :</strong> ${a.diameter}</p>
-      <p><strong>Période :</strong> ${a.period}</p>
-      <p><strong>Lunes :</strong> ${a.moons}</p>
-      <p>${a.fact}</p>
+      <div class="fact-stats">
+        <div class="fact-stat"><span>Distance</span><strong>${a.distance}</strong></div>
+        <div class="fact-stat"><span>Diamètre</span><strong>${a.diameter}</strong></div>
+        <div class="fact-stat"><span>Période</span><strong>${a.period}</strong></div>
+        <div class="fact-stat"><span>Lunes</span><strong>${a.moons}</strong></div>
+      </div>
+      <p class="fact-insight">${a.fact}</p>
     </article>`;
   }).join("");
 }
@@ -1225,6 +1249,35 @@ function fmtPeriod(days) {
   if (days < 400) return fmtNum(days, 1) + " jours";
   return fmtNum(days / 365.25, 2) + " ans";
 }
+function statBarRow(item, cls, fmt) {
+  if (item.value == null) {
+    return `<div class="stat-bar-row">
+      <span class="stat-bar-name"><i class="dot ${cls}"></i>${item.name}</span>
+      <span class="stat-bar-track"></span>
+      <span class="stat-bar-value">${item.valueLabel || "non disponible"}</span>
+    </div>`;
+  }
+  return `<div class="stat-bar-row">
+    <span class="stat-bar-name"><i class="dot ${cls}"></i>${item.name}</span>
+    <span class="stat-bar-track"><span class="stat-bar-fill ${cls}" style="width:${item.pct}%"></span></span>
+    <span class="stat-bar-value">${item.valueLabel || fmt(item.value)}</span>
+  </div>`;
+}
+function statBar(label, a, b, fmt) {
+  const vals = [a.value, b.value].filter(v => v != null && isFinite(v) && v >= 0);
+  const max = vals.length ? Math.max(...vals) : 0;
+  const withPct = (item) => Object.assign({}, item, { pct: (item.value != null && max > 0) ? Math.max((item.value / max) * 100, 3) : 0 });
+  return `<div class="stat-block">
+    <div class="stat-block-label">${label}</div>
+    ${statBarRow(withPct(a), "a", fmt)}
+    ${statBarRow(withPct(b), "b", fmt)}
+  </div>`;
+}
+function ratioHeadline(ratio, nameIfA, nameIfB, suffix) {
+  const big = ratio >= 1 ? ratio : 1 / ratio;
+  const winner = ratio >= 1 ? nameIfA : nameIfB;
+  return `<div class="compare-headline">${fmtNum(big, big >= 10 ? 0 : 1)}×<span class="sub">${winner} est plus ${suffix}</span></div>`;
+}
 function populateComparator() {
   const opts = ASTRO.map((a, i) => `<option value="${i}">${a.k}</option>`).join("");
   const selA = document.getElementById("cmp-a"), selB = document.getElementById("cmp-b");
@@ -1249,36 +1302,22 @@ function renderComparator() {
       <div class="meta">${x.type}</div>
     </div>`;
 
-  const diameterRatio = a.diameterKm / b.diameterKm;
-  const diameterLine = diameterRatio >= 1
-    ? `${a.k} est ${fmtNum(diameterRatio, 1)}× plus grand que ${b.k}`
-    : `${b.k} est ${fmtNum(1 / diameterRatio, 1)}× plus grand que ${a.k}`;
-
-  let distanceLine;
-  if (a.distanceMkm != null && b.distanceMkm != null) {
-    const ratio = a.distanceMkm / b.distanceMkm;
-    distanceLine = `${a.k} ${fmtNum(a.distanceMkm, 1)} millions de km · ${b.k} ${fmtNum(b.distanceMkm, 1)} millions de km — ` +
-      (ratio >= 1 ? `${a.k} est ${fmtNum(ratio, 1)}× plus loin du Soleil` : `${b.k} est ${fmtNum(1 / ratio, 1)}× plus loin du Soleil`);
-  } else {
-    distanceLine = "comparaison non applicable (l'un de ces deux corps n'a pas de distance au Soleil bien définie).";
-  }
-
-  let periodLine;
-  if (a.periodDays != null && b.periodDays != null) {
-    const ratio = a.periodDays / b.periodDays;
-    periodLine = `${a.k} ${fmtPeriod(a.periodDays)} · ${b.k} ${fmtPeriod(b.periodDays)} — une révolution de ${a.k} dure ${fmtNum(ratio, 2)}× celle de ${b.k}.`;
-  } else {
-    periodLine = "comparaison non applicable (période orbitale non établie pour l'un de ces deux corps).";
-  }
-
-  const moonsLine = `${a.k} : ${a.moonCount != null ? fmtNum(a.moonCount) : "inconnu"} · ${b.k} : ${b.moonCount != null ? fmtNum(b.moonCount) : "inconnu"}`;
+  const distItem = (x) => {
+    if (x.distanceMkm != null) return { name: x.k, value: x.distanceMkm };
+    if (x.k === "Soleil") return { name: x.k, value: null, valueLabel: "centre du système" };
+    if (x.k === "Lune") return { name: x.k, value: null, valueLabel: "en orbite terrestre" };
+    return { name: x.k, value: null, valueLabel: "non établie" };
+  };
+  const periodItem = (x) => x.periodDays != null ? { name: x.k, value: x.periodDays } : { name: x.k, value: null, valueLabel: "à affiner" };
+  const moonItem = (x) => x.moonCount != null ? { name: x.k, value: x.moonCount } : { name: x.k, value: null, valueLabel: "inconnu" };
 
   out.innerHTML = `<div class="panel">
     <div class="compare-visual">${body(a, da)}${body(b, db)}</div>
-    <p><strong>Diamètre :</strong> ${a.k} ${fmtNum(a.diameterKm)} km · ${b.k} ${fmtNum(b.diameterKm)} km — ${diameterLine}</p>
-    <p><strong>Distance au Soleil :</strong> ${distanceLine}</p>
-    <p><strong>Période orbitale :</strong> ${periodLine}</p>
-    <p><strong>Lunes :</strong> ${moonsLine}</p>
+    ${ratioHeadline(a.diameterKm / b.diameterKm, a.k, b.k, "grand en diamètre")}
+    ${statBar("Diamètre", { name: a.k, value: a.diameterKm }, { name: b.k, value: b.diameterKm }, v => fmtNum(v) + " km")}
+    ${statBar("Distance au Soleil", distItem(a), distItem(b), v => fmtNum(v, 1) + " millions de km")}
+    ${statBar("Période orbitale", periodItem(a), periodItem(b), v => fmtPeriod(v))}
+    ${statBar("Lunes", moonItem(a), moonItem(b), v => fmtNum(v))}
   </div>`;
 }
 
@@ -1307,19 +1346,12 @@ function renderStarComparator() {
       <div class="meta">${x.type}</div>
     </div>`;
 
-  const radiusRatio = a.radiusSolar / b.radiusSolar;
-  const radiusLine = radiusRatio >= 1
-    ? `${a.k} est ${fmtNum(radiusRatio, 1)}× plus grand que ${b.k} en rayon`
-    : `${b.k} est ${fmtNum(1 / radiusRatio, 1)}× plus grand que ${a.k} en rayon`;
-
-  const distLine = `${a.k} à ${fmtNum(a.distanceLy, a.distanceLy < 1 ? 5 : 1)} années-lumière · ${b.k} à ${fmtNum(b.distanceLy, b.distanceLy < 1 ? 5 : 1)} années-lumière`;
-  const tempLine = `${a.k} ${fmtNum(a.tempK)} K · ${b.k} ${fmtNum(b.tempK)} K`;
-
   out.innerHTML = `<div class="panel">
     <div class="compare-visual">${body(a, da)}${body(b, db)}</div>
-    <p><strong>Rayon :</strong> ${a.k} ${fmtNum(a.radiusSolar, 2)} rayon solaire · ${b.k} ${fmtNum(b.radiusSolar, 2)} rayons solaires — ${radiusLine}</p>
-    <p><strong>Distance au Soleil :</strong> ${distLine}</p>
-    <p><strong>Température de surface :</strong> ${tempLine}</p>
+    ${ratioHeadline(a.radiusSolar / b.radiusSolar, a.k, b.k, "grand en rayon")}
+    ${statBar("Rayon (en rayons solaires)", { name: a.k, value: a.radiusSolar }, { name: b.k, value: b.radiusSolar }, v => fmtNum(v, 2))}
+    ${statBar("Distance", { name: a.k, value: a.distanceLy }, { name: b.k, value: b.distanceLy }, v => fmtNum(v, v < 1 ? 5 : 1) + " années-lumière")}
+    ${statBar("Température de surface", { name: a.k, value: a.tempK }, { name: b.k, value: b.tempK }, v => fmtNum(v) + " K")}
   </div>`;
 }
 
@@ -1348,18 +1380,13 @@ function renderGalaxyComparator() {
       <div class="meta">${x.type}</div>
     </div>`;
 
-  const diameterRatio = a.diameterLy / b.diameterLy;
-  const diameterLine = diameterRatio >= 1
-    ? `${a.k} est ${fmtNum(diameterRatio, 1)}× plus grande que ${b.k} en diamètre`
-    : `${b.k} est ${fmtNum(1 / diameterRatio, 1)}× plus grande que ${a.k} en diamètre`;
-
-  const fmtDist = (g) => g.distanceLy === 0 ? "nous sommes à l'intérieur" : `${fmtNum(g.distanceLy)} années-lumière`;
-  const distLine = `${a.k} : ${fmtDist(a)} · ${b.k} : ${fmtDist(b)}`;
+  const distItem = (g) => g.distanceLy === 0 ? { name: g.k, value: null, valueLabel: "nous sommes à l'intérieur" } : { name: g.k, value: g.distanceLy };
 
   out.innerHTML = `<div class="panel">
     <div class="compare-visual">${body(a, da)}${body(b, db)}</div>
-    <p><strong>Diamètre :</strong> ${a.k} ${fmtNum(a.diameterLy)} années-lumière · ${b.k} ${fmtNum(b.diameterLy)} années-lumière — ${diameterLine}</p>
-    <p><strong>Distance :</strong> ${distLine}</p>
+    ${ratioHeadline(a.diameterLy / b.diameterLy, a.k, b.k, "grande en diamètre")}
+    ${statBar("Diamètre", { name: a.k, value: a.diameterLy }, { name: b.k, value: b.diameterLy }, v => fmtNum(v) + " années-lumière")}
+    ${statBar("Distance", distItem(a), distItem(b), v => fmtNum(v) + " années-lumière")}
   </div>`;
 }
 
@@ -1388,18 +1415,12 @@ function renderBlackHoleComparator() {
       <div class="meta">${x.type}</div>
     </div>`;
 
-  const massRatio = a.massSolar / b.massSolar;
-  const massLine = massRatio >= 1
-    ? `${a.k} est ${fmtNum(massRatio, 1)}× plus massif que ${b.k}`
-    : `${b.k} est ${fmtNum(1 / massRatio, 1)}× plus massif que ${a.k}`;
-
-  const distLine = `${a.k} à ${fmtNum(a.distanceLy)} années-lumière · ${b.k} à ${fmtNum(b.distanceLy)} années-lumière`;
-
   out.innerHTML = `<div class="panel">
     <div class="compare-visual">${body(a, da)}${body(b, db)}</div>
-    <p><strong>Masse :</strong> ${a.k} ${fmtNum(a.massSolar)} masses solaires · ${b.k} ${fmtNum(b.massSolar)} masses solaires — ${massLine}</p>
-    <p><strong>Rayon de l'horizon des événements :</strong> ${a.k} ${fmtNum(a.radiusKm)} km · ${b.k} ${fmtNum(b.radiusKm)} km</p>
-    <p><strong>Distance :</strong> ${distLine}</p>
+    ${ratioHeadline(a.massSolar / b.massSolar, a.k, b.k, "massif")}
+    ${statBar("Masse (en masses solaires)", { name: a.k, value: a.massSolar }, { name: b.k, value: b.massSolar }, v => fmtNum(v))}
+    ${statBar("Rayon de l'horizon des événements", { name: a.k, value: a.radiusKm }, { name: b.k, value: b.radiusKm }, v => fmtNum(v) + " km")}
+    ${statBar("Distance", { name: a.k, value: a.distanceLy }, { name: b.k, value: b.distanceLy }, v => fmtNum(v) + " années-lumière")}
   </div>`;
 }
 
