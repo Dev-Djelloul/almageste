@@ -667,9 +667,11 @@
         wrapper.scale.setScalar(scale);
 
         const b = allBodies[s.key];
+        console.log("[DEBUG-MODEL]", s.key, "b?", !!b, "b.mesh?", !!(b && b.mesh), "placeholder?", !!s.placeholderMesh, "realLengthM", realLengthM);
         if (b && b.mesh) {
-          if (s.placeholderMesh) s.placeholderMesh.visible = false;
+          if (s.placeholderMesh) { s.placeholderMesh.visible = false; console.log("[DEBUG-MODEL]", s.key, "hid placeholder, visible now:", s.placeholderMesh.visible); }
           b.mesh.add(wrapper);
+          console.log("[DEBUG-MODEL]", s.key, "wrapper added, hit children count:", b.mesh.children.length);
         }
         s.realLengthM = realLengthM;
         s.hasRealModel = true;
