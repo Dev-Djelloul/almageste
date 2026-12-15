@@ -639,8 +639,16 @@
     });
 
     const labelPos = new THREE.Vector3();
+    const labelOffsets = {}; // key -> { dx, dy } : décalage anti-chevauchement, amorti dans le temps
+    function labelBoxSize(key) {
+      const nameLen = (labelEls[key].querySelector(".planet-label-name")?.textContent || "").length;
+      const hasSub = !!labelEls[key].querySelector(".planet-label-dist");
+      const w = Math.max(50, nameLen * 6.6 + 24);
+      return { w, h: hasSub ? 32 : 22 };
+    }
     function updateLabels() {
       const w = hero.clientWidth, h = hero.clientHeight;
+      const visible = [];
       Object.keys(allBodies).forEach(key => {
         const b = allBodies[key], el = labelEls[key];
         const isMoonHidden = b.kind === "moon" && !moonGroupByPlanet[b.parentKey]?.visible;
@@ -652,7 +660,36 @@
         if (labelPos.z > 1 || labelPos.z < -1) { el.style.display = "none"; return; }
         el.style.display = "";
         const x = (labelPos.x * 0.5 + 0.5) * w, y = (1 - (labelPos.y * 0.5 + 0.5)) * h;
-        el.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) translate(-50%, -135%)";
+        const size = labelBoxSize(key);
+        const off = labelOffsets[key] || (labelOffsets[key] = { dx: 0, dy: 0 });
+        visible.push({ key, el, x, y, dx: off.dx, dy: off.dy, w: size.w, h: size.h, off });
+      });
+
+      /* Anti-chevauchement : les étiquettes se repoussent légèrement quand leurs boîtes se
+         recouvrent à l'écran (fréquent près du Soleil, où Mercure/Vénus/Terre/sondes se superposent). */
+      for (let pass = 0; pass < 4; pass++) {
+        for (let i = 0; i < visible.length; i++) {
+          for (let j = i + 1; j < visible.length; j++) {
+            const a = visible[i], c = visible[j];
+            const ax = a.x + a.dx, ay = a.y + a.dy - a.h * 0.75;
+            const cx = c.x + c.dx, cy = c.y + c.dy - c.h * 0.75;
+            const overlapX = (a.w + c.w) / 2 - Math.abs(ax - cx);
+            const overlapY = (a.h + c.h) / 2 - Math.abs(ay - cy);
+            if (overlapX > 0 && overlapY > 0) {
+              const push = Math.min(overlapY, 18) * 0.5 + 1;
+              if (ax <= cx) { a.dx -= push * 0.35; c.dx += push * 0.35; }
+              else { a.dx += push * 0.35; c.dx -= push * 0.35; }
+              a.dy -= push * 0.6; c.dy -= push * 0.6;
+            }
+          }
+        }
+      }
+      visible.forEach(v => {
+        v.dx = Math.max(-70, Math.min(70, v.dx));
+        v.dy = Math.max(-110, Math.min(6, v.dy));
+        v.off.dx += (v.dx - v.off.dx) * 0.35;
+        v.off.dy += (v.dy - v.off.dy) * 0.35;
+        v.el.style.transform = "translate(" + (v.x + v.off.dx).toFixed(1) + "px, " + (v.y + v.off.dy).toFixed(1) + "px) translate(-50%, -135%)";
       });
     }
 
