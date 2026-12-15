@@ -334,8 +334,16 @@
 
     const sun = new THREE.Mesh(new THREE.SphereGeometry(7, 48, 48), new THREE.MeshBasicMaterial({ map: loadTex("2k_sun.jpg", true) }));
     scene.add(sun);
-    scene.add(new THREE.PointLight(0xfff3d6, 2.4, 0, 0));
-    scene.add(new THREE.AmbientLight(0x404868, 0.4));
+    const sunLight = new THREE.PointLight(0xfff3d6, 2.4, 0, 0);
+    scene.add(sunLight);
+    const ambientLight = new THREE.AmbientLight(0x404868, 0.4);
+    scene.add(ambientLight);
+    let brightMode = false;
+    function toggleBrightMode() {
+      brightMode = !brightMode;
+      ambientLight.intensity = brightMode ? 1.4 : 0.4;
+      ambientLight.color.set(brightMode ? 0x9aa4c8 : 0x404868);
+    }
 
     const PLANET_3D = [
       { elKey: "Mercure", tex: "2k_mercury.jpg", size: 0.9, orbit: 12, tilt: 0.03 },
@@ -584,73 +592,36 @@
     aboutPanel.querySelector(".hero-info-close").addEventListener("click", () => aboutPanel.classList.remove("visible"));
 
     const CAM_MODES = [["nearby", "Proche"], ["system", "Système"], ["follow", "Suivre"]];
-    const INFO_TABS = [["info", "Info"], ["toolbox", "Toolbox"], ["view", "View Options"]];
-    let activeInfoTab = "info";
-    function bodyInfoHtml(key) {
+    function renderInfo(key) {
+      if (!key) { infoPanel.classList.remove("visible"); return; }
       const b = allBodies[key];
+      let html = '<div class="hero-info-head"><div class="hero-cam-modes">' +
+        CAM_MODES.map(([m, label]) => '<button type="button" class="cam-btn' + (cameraMode === m ? " is-active" : "") + '" data-cam="' + m + '">' + label + "</button>").join("") +
+        '</div><button type="button" class="hero-info-close" title="Fermer">✕</button></div>';
       if (key === "Soleil") {
-        return "<h4>Soleil</h4><p>Étoile naine jaune (type G2V), centre du système. Rayon d'environ 696 000 km, soit 109 fois celui de la Terre.</p>";
+        html += "<h4>Soleil</h4><p>Étoile naine jaune (type G2V), centre du système. Rayon d'environ 696 000 km, soit 109 fois celui de la Terre.</p>";
       } else if (b.kind === "planet") {
         const r = REAL[key];
-        return "<h4>" + r.label + "</h4><ul>" +
+        html += "<h4>" + r.label + "</h4><ul>" +
           '<li><span>Distance au Soleil</span><strong>' + fmtDist(r.distKm) + " (" + r.au.toString().replace(".", ",") + " UA)</strong></li>" +
           '<li><span>Période orbitale</span><strong>' + fmtPeriod(r.periodDays) + "</strong></li>" +
           '<li><span>Lunes connues</span><strong>' + r.moons + "</strong></li></ul>" +
           (MOONS[key] ? '<p class="hero-info-note">' + MOONS[key].length + " lunes nommées affichées ci-contre, à l'échelle logarithmique.</p>" : "");
       } else if (b.kind === "moon") {
         const parentLabel = REAL[b.parentKey].label, mr = b.real;
-        return "<h4>" + mr.label + "</h4><p class=\"hero-info-sub\">Lune de " + parentLabel + "</p><ul>" +
+        html += "<h4>" + mr.label + "</h4><p class=\"hero-info-sub\">Lune de " + parentLabel + "</p><ul>" +
           '<li><span>Distance à ' + parentLabel + "</span><strong>" + fmtDist(mr.distKm) + "</strong></li>" +
           '<li><span>Période orbitale</span><strong>' + fmtPeriod(mr.periodDays) + (mr.periodDays < 0 ? " (rétrograde)" : "") + "</strong></li>" +
           (mr.radiusKm ? '<li><span>Rayon moyen</span><strong>' + Math.round(mr.radiusKm) + " km</strong></li>" : "") + "</ul>";
       } else if (b.kind === "spacecraft") {
         const c = b.craft;
-        return "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" +
+        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" +
           '<p class="hero-info-note">Position et trajectoire simplifiées, à titre illustratif — aucune télémétrie en direct (JPL Horizons ne permet pas d\'appel depuis un navigateur).</p>';
       }
-      return "";
-    }
-    function renderInfo(key) {
-      if (!key) { infoPanel.classList.remove("visible"); return; }
-      let html = '<div class="hero-info-head"><div class="hero-info-tabs">' +
-        INFO_TABS.map(([t, label]) => '<button type="button" class="hero-tab-btn' + (activeInfoTab === t ? " is-active" : "") + '" data-tab="' + t + '">' + label + "</button>").join("") +
-        '</div><button type="button" class="hero-info-close" title="Fermer">✕</button></div>';
-
-      html += '<div class="hero-tab-panel" data-panel="info"' + (activeInfoTab === "info" ? "" : ' hidden') + '>' +
-        '<div class="hero-cam-modes">' +
-        CAM_MODES.map(([m, label]) => '<button type="button" class="cam-btn' + (cameraMode === m ? " is-active" : "") + '" data-cam="' + m + '">' + label + "</button>").join("") +
-        '</div>' + bodyInfoHtml(key) + '</div>';
-
-      html += '<div class="hero-tab-panel" data-panel="toolbox"' + (activeInfoTab === "toolbox" ? "" : ' hidden') + '>' +
-        '<p class="hero-info-sub">Outils de navigation de la scène</p>' +
-        '<div class="hero-toolbox-grid">' +
-        '<button type="button" class="hero-toolbox-btn" data-act="zoom-in">+ Zoomer</button>' +
-        '<button type="button" class="hero-toolbox-btn" data-act="zoom-out">− Dézoomer</button>' +
-        '<button type="button" class="hero-toolbox-btn" data-act="fullscreen">⛶ Plein écran</button>' +
-        '<button type="button" class="hero-toolbox-btn" data-act="recenter">◎ Revenir à maintenant</button>' +
-        '</div></div>';
-
-      html += '<div class="hero-tab-panel" data-panel="view"' + (activeInfoTab === "view" ? "" : ' hidden') + '>' +
-        '<p class="hero-info-sub">Visibilité des calques</p>' +
-        '<label class="hero-view-toggle"><input type="checkbox" id="view-orbits"' + (orbitsVisible ? " checked" : "") + '> Orbites et trajectoires</label>' +
-        '</div>';
-
       infoPanel.innerHTML = html;
       infoPanel.classList.add("visible");
       infoPanel.querySelector(".hero-info-close").addEventListener("click", () => selectBody(null));
       infoPanel.querySelectorAll(".cam-btn").forEach(btn => btn.addEventListener("click", () => setCameraMode(btn.dataset.cam)));
-      infoPanel.querySelectorAll(".hero-tab-btn").forEach(btn => btn.addEventListener("click", () => {
-        activeInfoTab = btn.dataset.tab;
-        renderInfo(key);
-      }));
-      infoPanel.querySelectorAll(".hero-toolbox-btn").forEach(btn => btn.addEventListener("click", () => {
-        if (btn.dataset.act === "zoom-in") zoomIn();
-        else if (btn.dataset.act === "zoom-out") zoomOut();
-        else if (btn.dataset.act === "fullscreen") toggleFullscreen();
-        else if (btn.dataset.act === "recenter") { simJD = nowJD(); rateIdx = 7; simRunning = true; refreshTimebar(); }
-      }));
-      const viewOrbits = infoPanel.querySelector("#view-orbits");
-      if (viewOrbits) viewOrbits.addEventListener("change", () => toggleOrbits());
     }
 
     let focusKey = null;
@@ -910,15 +881,16 @@
       '<button type="button" class="tool-btn" id="tool-layers" title="Afficher / masquer les orbites">⧉</button>' +
       '<button type="button" class="tool-btn" id="tool-zoom-in" title="Zoomer">+</button>' +
       '<button type="button" class="tool-btn" id="tool-zoom-out" title="Dézoomer">−</button>' +
-      '<button type="button" class="tool-btn" id="tool-fullscreen" title="Plein écran">⛶</button>';
+      '<button type="button" class="tool-btn" id="tool-brightness" title="Éclairage : realiste / lumineux">◐</button>' +
+      '<button type="button" class="tool-btn" id="tool-fullscreen" title="Plein écran">⛶</button>' +
+      '<span class="tool-sep"></span>' +
+      '<button type="button" class="tool-btn" id="tool-collapse" title="Replier la barre d\'outils">↕</button>';
     hero.appendChild(toolbar);
     let orbitsVisible = true;
     function toggleOrbits() {
       orbitsVisible = !orbitsVisible;
       orbitLines.forEach(l => { l.visible = orbitsVisible; });
       toolbar.querySelector("#tool-layers").classList.toggle("is-off", !orbitsVisible);
-      const viewOrbits = infoPanel.querySelector("#view-orbits");
-      if (viewOrbits) viewOrbits.checked = orbitsVisible;
     }
     function zoomIn() {
       const { min, max } = zoomBounds();
@@ -940,6 +912,14 @@
     toolbar.querySelector("#tool-zoom-in").addEventListener("click", zoomIn);
     toolbar.querySelector("#tool-zoom-out").addEventListener("click", zoomOut);
     toolbar.querySelector("#tool-fullscreen").addEventListener("click", toggleFullscreen);
+    toolbar.querySelector("#tool-brightness").addEventListener("click", (e) => {
+      toggleBrightMode();
+      e.currentTarget.classList.toggle("is-active", brightMode);
+    });
+    toolbar.querySelector("#tool-collapse").addEventListener("click", (e) => {
+      toolbar.classList.toggle("is-collapsed");
+      e.currentTarget.textContent = toolbar.classList.contains("is-collapsed") ? "⋮" : "↕";
+    });
 
     updateCamera();
     updatePositions();
