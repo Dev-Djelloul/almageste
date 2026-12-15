@@ -51,8 +51,11 @@
     /* ===== Horloge simulée : pilote toutes les positions, comme le lecteur temporel d'Eyes on the Solar System ===== */
     function nowJD() { return Date.now() / 86400000 + 2440587.5; }
     let simJD = nowJD();
-    const RATE_LADDER = [-20000, -2000, -200, -20, -2, -0.5, 0.5, 2, 20, 200, 2000, 20000]; // jours simulés / seconde réelle
-    let rateIdx = 7; // 2 j/s par défaut
+    /* 0.05 ajouté aux deux extrémités : sans ce palier, Phobos (période 0,3187 jour) ne pouvait
+       jamais être suffisamment ralenti — le palier le plus lent disponible (0,5 j/s) lui faisait
+       encore boucler en 0,64 s réelles, soit plusieurs tours par seconde à l'écran. */
+    const RATE_LADDER = [-20000, -2000, -200, -20, -2, -0.5, -0.05, 0.05, 0.5, 2, 20, 200, 2000, 20000]; // jours simulés / seconde réelle
+    let rateIdx = RATE_LADDER.indexOf(2); // 2 j/s par défaut
     let simRunning = true;
 
     /* ===== Données réelles des corps : distances, périodes, lunes (source JPL/SSD), sondes (sources publiques NASA/ESA) =====
@@ -771,7 +774,7 @@
       if (!period) return;
       const sign = RATE_LADDER[rateIdx] < 0 ? -1 : 1;
       const cap = period * 0.4; // au plus une révolution toutes les 2,5 s
-      const magnitudes = [0.5, 2, 20, 200, 2000, 20000];
+      const magnitudes = [0.05, 0.5, 2, 20, 200, 2000, 20000];
       let chosen = magnitudes[0];
       magnitudes.forEach(m => { if (m <= cap) chosen = m; });
       const newIdx = RATE_LADDER.indexOf(chosen * sign);
@@ -1044,7 +1047,7 @@
     timebar.querySelector("#tb-play").addEventListener("click", () => { simRunning = !simRunning; refreshTimebar(); });
     timebar.querySelector("#tb-rw").addEventListener("click", () => { rateIdx = Math.max(rateIdx - 1, 0); simRunning = true; refreshTimebar(); });
     timebar.querySelector("#tb-ff").addEventListener("click", () => { rateIdx = Math.min(rateIdx + 1, RATE_LADDER.length - 1); simRunning = true; refreshTimebar(); });
-    timebar.querySelector("#tb-now").addEventListener("click", () => { simJD = nowJD(); rateIdx = 7; simRunning = true; refreshTimebar(); });
+    timebar.querySelector("#tb-now").addEventListener("click", () => { simJD = nowJD(); rateIdx = RATE_LADDER.indexOf(2); simRunning = true; refreshTimebar(); });
     refreshTimebar();
 
     /* ===== Barre d'outils latérale façon Eyes on the Solar System ===== */
