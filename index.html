@@ -21,8 +21,8 @@
   --rose: #e08f8f;
   --sky: #9cc3ea;
   --amber: #e7a25a;
-  --display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
-  --body: Charter, "Iowan Old Style", Georgia, serif;
+  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --body: "Literata", "Iowan Old Style", Georgia, serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -990,7 +990,7 @@ function renderNatal() {
       <div class="big"><span class="glyph">${p.g}</span></div>
       <h3>${p.name} en ${sg.n}</h3>
       <div class="chips"><span class="chip ${elClass(sg.el)}">${sg.el}</span><span class="chip">${sg.mod}</span><span class="chip">maison ${hn}</span></div>
-      <p>${p.kw[0].toUpperCase() + p.kw.slice(1)}, teinté de ${sg.kw.split(",")[0]}. Cette énergie se déploie dans le domaine de la maison ${hn} : ${HOUSES[hn - 1]}.</p>
+      <p class="fact-insight">${p.kw[0].toUpperCase() + p.kw.slice(1)}, teinté de ${sg.kw.split(",")[0]}. Cette énergie se déploie dans le domaine de la maison ${hn} : ${HOUSES[hn - 1]}.</p>
     </article>`;
   }).join("");
   document.getElementById("readings").innerHTML = reads;
@@ -1105,7 +1105,7 @@ function renderTransits() {
     return `<article class="card">
       <div class="big" style="color:${x.asp.c}">${pt.g} → ${pn.g}</div>
       <h3>${pt.name} en ${x.asp.n.toLowerCase()} au ${pn.name} natal</h3>
-      <p>${x.asp.kw.charAt(0).toUpperCase() + x.asp.kw.slice(1)}, entre l'énergie du ciel actuel et le ${pn.name} de votre thème.</p>
+      <p class="fact-insight">${x.asp.kw.charAt(0).toUpperCase() + x.asp.kw.slice(1)}, entre l'énergie du ciel actuel et le ${pn.name} de votre thème.</p>
     </article>`;
   }).join("");
 }
@@ -1144,7 +1144,7 @@ function renderSynastry() {
     return `<article class="card">
       <div class="big" style="color:${x.asp.c}">${pb.g} → ${pa.g}</div>
       <h3>${pb.name} (${nameB}) en ${x.asp.n.toLowerCase()} avec ${pa.name} (${nameA})</h3>
-      <p>${x.asp.kw.charAt(0).toUpperCase() + x.asp.kw.slice(1)}, entre ${pb.kw.split(",")[0]} de ${nameB} et ${pa.kw.split(",")[0]} de ${nameA}.</p>
+      <p class="fact-insight">${x.asp.kw.charAt(0).toUpperCase() + x.asp.kw.slice(1)}, entre ${pb.kw.split(",")[0]} de ${nameB} et ${pa.kw.split(",")[0]} de ${nameA}.</p>
     </article>`;
   }).join("");
 }
@@ -1155,27 +1155,27 @@ function renderAtlas() {
     <article class="card">
       <div class="big"><span class="glyph">${s.g}</span> ${s.n}</div>
       <div class="chips"><span class="chip ${elClass(s.el)}">${s.el}</span><span class="chip">${s.mod}</span><span class="chip">maître : ${s.ruler}</span></div>
-      <p>${s.kw.charAt(0).toUpperCase() + s.kw.slice(1)}.</p>
-      <p class="meta" style="margin-top:6px">Degrés ${i * 30}° à ${i * 30 + 30}° de l'écliptique.</p>
+      <div class="fact-stats"><div class="fact-stat"><span>Étendue écliptique</span><strong>${i * 30}° à ${i * 30 + 30}°</strong></div></div>
+      <p class="fact-insight">${s.kw.charAt(0).toUpperCase() + s.kw.slice(1)}.</p>
     </article>`).join("");
 
   document.getElementById("atlas-planets").innerHTML = PLANETS.map(p => `
     <article class="card">
       <div class="big"><span class="glyph">${p.g}</span> ${p.name}</div>
-      <p>${p.kw.charAt(0).toUpperCase() + p.kw.slice(1)}.</p>
+      <p class="fact-insight">${p.kw.charAt(0).toUpperCase() + p.kw.slice(1)}.</p>
     </article>`).join("");
 
   document.getElementById("atlas-houses").innerHTML = HOUSES.map((h, i) => `
     <article class="card">
       <div class="big">Maison ${i + 1}</div>
-      <p>${h.charAt(0).toUpperCase() + h.slice(1)}.</p>
+      <p class="fact-insight">${h.charAt(0).toUpperCase() + h.slice(1)}.</p>
     </article>`).join("");
 
   document.getElementById("atlas-aspects").innerHTML = ASPECTS.map(a => `
     <article class="card">
       <div class="big" style="color:${a.c}">${a.n}</div>
-      <div class="meta">${a.a}° · orbe ${a.orb}°</div>
-      <p>${a.kw.charAt(0).toUpperCase() + a.kw.slice(1)}.</p>
+      <div class="fact-stats"><div class="fact-stat"><span>Angle</span><strong>${a.a}°</strong></div><div class="fact-stat"><span>Orbe retenu</span><strong>${a.orb}°</strong></div></div>
+      <p class="fact-insight">${a.kw.charAt(0).toUpperCase() + a.kw.slice(1)}.</p>
     </article>`).join("");
 }
 
@@ -1427,7 +1427,7 @@ function renderBlackHoleComparator() {
 /* ============ RENDU : HISTOIRE ============ */
 function renderHistory() {
   document.getElementById("timeline").innerHTML = TIMELINE.map(t => `
-    <li><div class="when">${t.t}</div><h3>${t.h}</h3><p>${t.p}</p></li>`).join("");
+    <li><div class="when">${t.t}</div><h3>${t.h}</h3><p class="fact-insight">${t.p}</p></li>`).join("");
 }
 
 /* ============ QUIZ ============ */
