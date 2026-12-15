@@ -496,6 +496,18 @@
         allBodies[key] = { mesh: hit, kind: "moon", size: visSize, parentKey: planetKey,
           real: { label: m.name, distKm: m.aKm / 1e6, periodDays: m.periodDays, radiusKm: m.radiusKm, major: isMajor },
           pivot: moonPivot, periodDays: m.periodDays };
+
+        /* Tracé d'orbite de la lune, coloré comme son disque — absent jusqu'ici : seules les
+           sondes avaient une trajectoire visible. Chaque lune a la sienne, autour de sa planète. */
+        const orbitPts = [];
+        for (let i = 0; i <= 64; i++) {
+          const a = (i / 64) * Math.PI * 2;
+          orbitPts.push(new THREE.Vector3(Math.cos(a) * m.orbit, 0, Math.sin(a) * m.orbit));
+        }
+        const moonOrbitLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(orbitPts),
+          new THREE.LineBasicMaterial({ color: moonColor(m.name), transparent: true, opacity: isMajor ? 0.4 : 0.22 }));
+        group.add(moonOrbitLine);
+        orbitLines.push(moonOrbitLine);
       });
     });
 
@@ -628,15 +640,17 @@
     aboutPanel.className = "hero-about";
     aboutPanel.innerHTML =
       '<button type="button" class="hero-info-close">✕</button>' +
+      '<div class="hero-about-inner">' +
       '<h4>Système solaire 3D</h4>' +
       '<p>Positions réelles du jour (éphémérides képlériennes), textures NASA / Solar System Scope. Cliquez une planète, une lune ou une sonde pour ses détails ; la barre du bas pilote le temps simulé.</p>' +
       '<ul class="hero-about-legend">' +
         '<li><span class="hero-about-swatch" style="color:var(--gold)"></span>Planètes et lunes</li>' +
         '<li><span class="hero-about-swatch" style="color:var(--amber)"></span>Sondes spatiales</li>' +
-        '<li><span class="hero-about-swatch line" style="color:var(--line)"></span>Orbites des planètes</li>' +
+        '<li><span class="hero-about-swatch line" style="color:var(--line)"></span>Orbites des planètes et des lunes</li>' +
         '<li><span class="hero-about-swatch line" style="color:var(--amber)"></span>Trajectoires des sondes (illustratives)</li>' +
       '</ul>' +
-      '<p class="hero-info-note">Trajectoires des sondes simplifiées, à titre illustratif : non télémétrées en direct.</p>';
+      '<p class="hero-info-note">Trajectoires des sondes simplifiées, à titre illustratif : non télémétrées en direct.</p>' +
+      '</div>';
     hero.appendChild(aboutPanel);
     aboutPanel.querySelector(".hero-info-close").addEventListener("click", () => aboutPanel.classList.remove("visible"));
 
@@ -729,7 +743,11 @@
        jamais plus qu'il ne faut, et n'accélère jamais. */
     function stabilizeRateFor(key) {
       const b = allBodies[key];
-      let period = b && b.periodDays ? Math.abs(b.periodDays) : null;
+      /* Pour une lune, la période réelle vit dans b.real.periodDays, pas b.periodDays : une
+         sélection directe d'une lune rapide (Métis, Phobos...) ne déclenchait donc jamais ce
+         ralentissement, contrairement à la sélection de sa planète — le vrai bug qui restait. */
+      let period = b && b.kind === "moon" && b.real && b.real.periodDays ? Math.abs(b.real.periodDays) :
+        (b && b.periodDays ? Math.abs(b.periodDays) : null);
       /* Sélectionner une planète révèle ses lunes nommées juste à côté d'elle : si l'une d'elles
          a une période bien plus courte que la planète (Phobos autour de Mars, Métis autour de
          Jupiter...), c'est elle qui tournoiera visiblement très vite si on ne la prend pas en
@@ -756,6 +774,7 @@
         const stillRelevant = key && allBodies[key] && (allBodies[key].parentKey === activeMoonGroupKey || key === activeMoonGroupKey);
         if (!stillRelevant) { setMoonGroupVisible(activeMoonGroupKey, false); activeMoonGroupKey = null; }
       }
+      const previousKey = focusKey;
       focusKey = key;
       renderInfo(key);
       updateMenuSelection(key);
@@ -765,6 +784,12 @@
         if (b.kind === "planet" && moonGroupByPlanet[key]) { setMoonGroupVisible(key, true); activeMoonGroupKey = key; }
         else if (b.kind === "moon" && b.parentKey !== activeMoonGroupKey) { setMoonGroupVisible(b.parentKey, true); activeMoonGroupKey = b.parentKey; }
       }
+      /* Choisir un nouveau corps doit toujours en offrir une vue rapprochée : si le mode caméra
+         restait sur "Système" (ou "Suivre") d'une sélection précédente, le prochain corps —
+         une petite lune, par exemple — s'affichait minuscule et impossible à zoomer dessus
+         (zoomBounds restait calé sur l'échelle du système entier). Seul un re-clic sur le corps
+         déjà sélectionné garde le mode choisi. */
+      if (key !== previousKey) cameraMode = "nearby";
       stabilizeRateFor(key);
       applyCameraMode();
     }
