@@ -516,7 +516,7 @@
       planetPivots.forEach(pp => { pp.pivot.rotation.y = angleAt(pp.elKey, simJD); });
       Object.values(allBodies).forEach(b => {
         if ((b.kind === "moon" || b.kind === "spacecraft") && b.pivot && b.periodDays) {
-          b.pivot.rotation.y = (simJD / b.periodDays) * Math.PI * 2;
+          b.pivot.rotation.y = ((simJD / b.periodDays) % 1) * Math.PI * 2;
         }
       });
       SPACECRAFT.forEach(s => {
@@ -661,6 +661,24 @@
       applyCameraMode();
       if (focusKey) renderInfo(focusKey);
     }
+    /* Ralentit l'horloge si nécessaire pour qu'un corps à période très courte (lunes internes,
+       Phobos...) ne fasse pas tourner la caméra sur elle-même à pleine vitesse. Ne ralentit
+       jamais plus qu'il ne faut, et n'accélère jamais. */
+    function stabilizeRateFor(key) {
+      const b = allBodies[key];
+      const period = b && b.periodDays ? Math.abs(b.periodDays) : null;
+      if (!period) return;
+      const sign = RATE_LADDER[rateIdx] < 0 ? -1 : 1;
+      const cap = period * 0.4; // au plus une révolution toutes les 2,5 s
+      const magnitudes = [0.5, 2, 20, 200, 2000, 20000];
+      let chosen = magnitudes[0];
+      magnitudes.forEach(m => { if (m <= cap) chosen = m; });
+      const newIdx = RATE_LADDER.indexOf(chosen * sign);
+      if (newIdx !== -1 && Math.abs(RATE_LADDER[newIdx]) < Math.abs(RATE_LADDER[rateIdx])) {
+        rateIdx = newIdx;
+        refreshTimebar();
+      }
+    }
     function selectBody(key) {
       if (activeMoonGroupKey && activeMoonGroupKey !== key) {
         const stillRelevant = key && allBodies[key] && (allBodies[key].parentKey === activeMoonGroupKey || key === activeMoonGroupKey);
@@ -675,6 +693,7 @@
         if (b.kind === "planet" && moonGroupByPlanet[key]) { setMoonGroupVisible(key, true); activeMoonGroupKey = key; }
         else if (b.kind === "moon" && b.parentKey !== activeMoonGroupKey) { setMoonGroupVisible(b.parentKey, true); activeMoonGroupKey = b.parentKey; }
       }
+      stabilizeRateFor(key);
       applyCameraMode();
     }
 
@@ -799,31 +818,52 @@
       });
     }
 
-    /* ===== Menu de navigation façon Eyes on the Solar System ===== */
+    /* ===== Menu plein écran façon "Menu" de NASA Eyes on the Solar System ===== */
+    function foldAccents(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+
     const menuToggle = document.createElement("button");
     menuToggle.type = "button";
     menuToggle.className = "hero-menu-toggle";
     menuToggle.innerHTML = "☰ Explorer";
     hero.appendChild(menuToggle);
 
-    const menuPanel = document.createElement("nav");
+    const menuPanel = document.createElement("div");
     menuPanel.className = "hero-menu";
-    let menuHtml = '<div class="hero-menu-head"><span>Explorer</span><button type="button" class="hero-menu-close">«</button></div><div class="hero-menu-list">';
-    menuHtml += '<button type="button" class="hero-menu-item" data-select="Soleil">☉ Soleil</button>';
-    menuHtml += '<div class="hero-menu-group-title">Planètes</div>';
+
+    const systemItems = ['<button type="button" class="hero-menu-item" data-select="Soleil">☉ Soleil</button>'];
     planetPivots.forEach(pp => {
-      menuHtml += '<button type="button" class="hero-menu-item" data-select="' + pp.elKey + '">' + REAL[pp.elKey].label + "</button>";
-      if (MOONS[pp.elKey]) {
-        menuHtml += '<button type="button" class="hero-menu-subtoggle" data-moons="' + pp.elKey + '">Lunes (' + MOONS[pp.elKey].length + ") ▾</button>";
-        menuHtml += '<div class="hero-menu-sub" data-moonlist="' + pp.elKey + '">';
-        MOONS[pp.elKey].forEach(m => { menuHtml += '<button type="button" class="hero-menu-subitem" data-select="' + pp.elKey + ":" + m.name + '">' + m.name + "</button>"; });
-        menuHtml += "</div>";
-      }
+      systemItems.push('<button type="button" class="hero-menu-item" data-select="' + pp.elKey + '">' + REAL[pp.elKey].label + "</button>");
     });
-    menuHtml += '<div class="hero-menu-group-title">Sondes</div>';
-    SPACECRAFT.forEach(s => { menuHtml += '<button type="button" class="hero-menu-item" data-select="' + s.key + '">' + s.name + "</button>"; });
-    menuHtml += "</div>";
-    menuPanel.innerHTML = menuHtml;
+
+    const moonItems = [];
+    planetPivots.forEach(pp => {
+      if (!MOONS[pp.elKey]) return;
+      MOONS[pp.elKey].forEach(m => {
+        moonItems.push('<button type="button" class="hero-menu-item" data-select="' + pp.elKey + ":" + m.name + '">' + m.name +
+          '<span class="hero-menu-item-sub">' + REAL[pp.elKey].label + "</span></button>");
+      });
+    });
+
+    const craftItems = SPACECRAFT.map(s =>
+      '<button type="button" class="hero-menu-item" data-select="' + s.key + '">' + s.name + "</button>");
+
+    function col(title, items, countLabel) {
+      return '<div class="hero-menu-col">' +
+        "<h3>" + title + "</h3>" +
+        '<div class="hero-menu-col-list">' + items.join("") + "</div>" +
+        '<div class="hero-menu-col-footer">' + countLabel + "</div></div>";
+    }
+    menuPanel.innerHTML =
+      '<div class="hero-menu-overlay-head">' +
+        '<div class="hero-menu-brand">☉ Almageste — Explorer</div>' +
+        '<div class="hero-menu-search"><input type="search" id="menu-search" placeholder="Rechercher une planète, une lune, une sonde…" autocomplete="off"></div>' +
+        '<button type="button" class="hero-menu-close" title="Fermer">✕</button>' +
+      "</div>" +
+      '<div class="hero-menu-columns">' +
+        col("Système solaire", systemItems, systemItems.length + " corps") +
+        col("Lunes", moonItems, moonItems.length + " lunes nommées") +
+        col("Sondes spatiales", craftItems, craftItems.length + " sondes") +
+      "</div>";
     hero.appendChild(menuPanel);
 
     function updateMenuSelection(key) {
@@ -831,18 +871,18 @@
       if (key) { const el = menuPanel.querySelector('[data-select="' + key.replace(/"/g, '\\"') + '"]'); if (el) el.classList.add("is-active"); }
     }
     menuPanel.addEventListener("click", (e) => {
-      const subBtn = e.target.closest("[data-moons]");
-      if (subBtn) {
-        const list = menuPanel.querySelector('[data-moonlist="' + subBtn.dataset.moons + '"]');
-        list.classList.toggle("open");
-        subBtn.classList.toggle("open");
-        return;
-      }
+      if (e.target.closest(".hero-menu-close")) { menuPanel.classList.remove("open"); return; }
       const selBtn = e.target.closest("[data-select]");
-      if (selBtn) selectBody(selBtn.dataset.select);
+      if (selBtn) { selectBody(selBtn.dataset.select); menuPanel.classList.remove("open"); }
     });
     menuToggle.addEventListener("click", () => menuPanel.classList.toggle("open"));
-    menuPanel.querySelector(".hero-menu-close").addEventListener("click", () => menuPanel.classList.remove("open"));
+    const menuSearch = menuPanel.querySelector("#menu-search");
+    menuSearch.addEventListener("input", () => {
+      const q = foldAccents(menuSearch.value.trim());
+      menuPanel.querySelectorAll(".hero-menu-item").forEach(item => {
+        item.style.display = !q || foldAccents(item.textContent).includes(q) ? "" : "none";
+      });
+    });
 
     /* ===== Lecteur temporel façon Eyes on the Solar System ===== */
     const timebar = document.createElement("div");
