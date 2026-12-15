@@ -249,21 +249,21 @@
        depuis un navigateur — aucune API publique ne permet un vrai suivi temps réel sans serveur intermédiaire).
        Distances données à titre indicatif, approximatives à la date de construction (déc. 2026). */
     const SPACECRAFT = [
-      { key: "Voyager1", name: "Voyager 1", type: "escaping", launch: "5 sept. 1977", distAU: 167, auPerYear: 3.58, angleDeg: 35,
+      { key: "Voyager1", name: "Voyager 1", type: "escaping", launch: "5 sept. 1977", distAU: 167, auPerYear: 3.58, angleDeg: 35, incl: 35, color: 0x8fb3ff,
         desc: "L'objet le plus lointain jamais envoyé par l'humanité. Sorti de l'héliopause en 2012, elle vole aujourd'hui dans l'espace interstellaire." },
-      { key: "Voyager2", name: "Voyager 2", type: "escaping", launch: "20 août 1977", distAU: 140, auPerYear: 3.3, angleDeg: -50,
+      { key: "Voyager2", name: "Voyager 2", type: "escaping", launch: "20 août 1977", distAU: 140, auPerYear: 3.3, angleDeg: -50, incl: -48, color: 0x7ad6c7,
         desc: "Seule sonde à avoir survolé les quatre géantes gazeuses. Dans l'espace interstellaire depuis 2018." },
-      { key: "NewHorizons", name: "New Horizons", type: "escaping", launch: "19 janv. 2006", distAU: 62, auPerYear: 3.0, angleDeg: 100,
+      { key: "NewHorizons", name: "New Horizons", type: "escaping", launch: "19 janv. 2006", distAU: 62, auPerYear: 3.0, angleDeg: 100, incl: -15, color: 0xe6a05a,
         desc: "A survolé Pluton en 2015 puis l'objet de la ceinture de Kuiper Arrokoth en 2019. Poursuit sa route dans la ceinture de Kuiper." },
-      { key: "Parker", name: "Parker Solar Probe", type: "orbiting", launch: "12 août 2018", orbit: 8, periodDays: 90,
+      { key: "Parker", name: "Parker Solar Probe", type: "orbiting", launch: "12 août 2018", orbit: 8, periodDays: 90, incl: 4, color: 0xd87a7a,
         desc: "L'objet qui s'est approché le plus près du Soleil (environ 6,1 millions de km de sa surface). Étudie la couronne solaire." },
-      { key: "BepiColombo", name: "BepiColombo", type: "orbiting", launch: "20 oct. 2018", orbit: 11, periodDays: 120,
+      { key: "BepiColombo", name: "BepiColombo", type: "orbiting", launch: "20 oct. 2018", orbit: 11, periodDays: 120, incl: 9, color: 0xc9a6e8,
         desc: "Mission conjointe ESA/JAXA en approche de Mercure, orbite prévue en 2026." },
-      { key: "EuropaClipper", name: "Europa Clipper", type: "orbiting", launch: "14 oct. 2024", orbit: 28, periodDays: 420,
+      { key: "EuropaClipper", name: "Europa Clipper", type: "orbiting", launch: "14 oct. 2024", orbit: 28, periodDays: 420, incl: 16, color: 0x7ac9e8,
         desc: "En croisière vers Jupiter, pour étudier l'océan sous la glace d'Europe. Arrivée prévue vers 2030." },
-      { key: "Lucy", name: "Lucy", type: "trojan", launch: "16 oct. 2021",
+      { key: "Lucy", name: "Lucy", type: "trojan", launch: "16 oct. 2021", incl: 10, color: 0xe8d27a,
         desc: "En tournée des astéroïdes troyens de Jupiter — des corps piégés sur son orbite, 60° en avance ou en retard." },
-      { key: "Juno", name: "Juno", type: "moon", parent: "Jupiter", orbit: 5.2, periodDays: 53,
+      { key: "Juno", name: "Juno", type: "moon", parent: "Jupiter", orbit: 5.2, periodDays: 53, color: 0xd8c08a,
         desc: "En orbite polaire autour de Jupiter depuis 2016, elle sonde son atmosphère et son champ magnétique." }
     ];
 
@@ -443,10 +443,16 @@
     });
 
     /* ===== Sondes spatiales : trajectoires simplifiées, non télémétrées en direct ===== */
+    // Les inclinaisons ci-dessous sont choisies pour une lecture visuelle claire (plans croisés,
+    // façon Eyes on the Solar System), pas recopiées d'éphémérides réelles — déjà signalé à l'écran.
+    function tiltXZ(x, z, inclDeg) {
+      const rad = inclDeg * D;
+      return { x, y: z * Math.sin(rad), z: z * Math.cos(rad) };
+    }
     const spacecraftGroup = new THREE.Group();
     scene.add(spacecraftGroup);
     SPACECRAFT.forEach(s => {
-      const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: 0xd8c08a, roughness: 0.5, metalness: 0.4 }));
+      const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: s.color || 0xd8c08a, roughness: 0.5, metalness: 0.4 }));
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
       hit.add(mesh);
       if (s.type === "moon") {
@@ -460,6 +466,40 @@
       } else {
         spacecraftGroup.add(hit);
         allBodies[s.key] = { mesh: hit, kind: "spacecraft", size: 0.6, craft: s };
+        // Tracé de trajectoire, incliné comme le déplacement réel de la sonde (voir plus haut).
+        if (s.type === "orbiting") {
+          const pts = [];
+          for (let i = 0; i <= 96; i++) {
+            const a = (i / 96) * Math.PI * 2;
+            const p = tiltXZ(Math.cos(a) * s.orbit, Math.sin(a) * s.orbit, s.incl);
+            pts.push(new THREE.Vector3(p.x, p.y, p.z));
+          }
+          const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
+            new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.45 }));
+          scene.add(line);
+          orbitLines.push(line);
+        } else if (s.type === "trojan") {
+          const orbit = planetByKey("Jupiter").mesh.position.x;
+          const pts = [];
+          for (let i = 0; i <= 96; i++) {
+            const a = (i / 96) * Math.PI * 2;
+            const p = tiltXZ(Math.cos(a) * orbit, Math.sin(a) * orbit, s.incl);
+            pts.push(new THREE.Vector3(p.x, p.y, p.z));
+          }
+          const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
+            new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.4 }));
+          scene.add(line);
+          orbitLines.push(line);
+        } else if (s.type === "escaping") {
+          const a = s.angleDeg * D;
+          const near = tiltXZ(Math.cos(a) * 5, Math.sin(a) * 5, s.incl);
+          const far = tiltXZ(Math.cos(a) * 95, Math.sin(a) * 95, s.incl);
+          const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(near.x, near.y, near.z), new THREE.Vector3(far.x, far.y, far.z)
+          ]), new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.35 }));
+          scene.add(line);
+          orbitLines.push(line);
+        }
       }
     });
 
@@ -478,14 +518,17 @@
           const dist = Math.max(s.distAU + s.auPerYear * years, 5);
           const r = 66 + Math.min(Math.max(dist - 30, 0) * 0.12, 24);
           const a = s.angleDeg * D;
-          b.mesh.parent.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+          const p = tiltXZ(Math.cos(a) * r, Math.sin(a) * r, s.incl);
+          b.mesh.parent.position.set(p.x, p.y, p.z);
         } else if (s.type === "orbiting") {
           const a = (simJD / s.periodDays) * Math.PI * 2;
-          b.mesh.parent.position.set(Math.cos(a) * s.orbit, 0, Math.sin(a) * s.orbit);
+          const p = tiltXZ(Math.cos(a) * s.orbit, Math.sin(a) * s.orbit, s.incl);
+          b.mesh.parent.position.set(p.x, p.y, p.z);
         } else if (s.type === "trojan") {
           const a = angleAt("Jupiter", simJD) + 60 * D;
           const orbit = planetByKey("Jupiter").mesh.position.x;
-          b.mesh.parent.position.set(Math.cos(a) * orbit, 0, Math.sin(a) * orbit);
+          const p = tiltXZ(Math.cos(a) * orbit, Math.sin(a) * orbit, s.incl);
+          b.mesh.parent.position.set(p.x, p.y, p.z);
         }
       });
     }
@@ -523,10 +566,13 @@
     infoPanel.className = "hero-info";
     hero.appendChild(infoPanel);
 
+    const CAM_MODES = [["nearby", "Proche"], ["system", "Système"], ["follow", "Suivre"]];
     function renderInfo(key) {
       if (!key) { infoPanel.classList.remove("visible"); return; }
       const b = allBodies[key];
-      let html = '<button type="button" class="hero-info-back">← Vue d\'ensemble</button>';
+      let html = '<div class="hero-info-head"><div class="hero-cam-modes">' +
+        CAM_MODES.map(([m, label]) => '<button type="button" class="cam-btn' + (cameraMode === m ? " is-active" : "") + '" data-cam="' + m + '">' + label + "</button>").join("") +
+        '</div><button type="button" class="hero-info-close" title="Fermer">✕</button></div>';
       if (key === "Soleil") {
         html += "<h4>Soleil</h4><p>Étoile naine jaune (type G2V), centre du système. Rayon d'environ 696 000 km, soit 109 fois celui de la Terre.</p>";
       } else if (b.kind === "planet") {
@@ -549,14 +595,46 @@
       }
       infoPanel.innerHTML = html;
       infoPanel.classList.add("visible");
-      infoPanel.querySelector(".hero-info-back").addEventListener("click", () => selectBody(null));
+      infoPanel.querySelector(".hero-info-close").addEventListener("click", () => selectBody(null));
+      infoPanel.querySelectorAll(".cam-btn").forEach(btn => btn.addEventListener("click", () => setCameraMode(btn.dataset.cam)));
     }
 
     let focusKey = null;
     let activeMoonGroupKey = null;
+    let cameraMode = "nearby"; // "nearby" | "system" | "follow" — façon Eyes on the Solar System
     function setMoonGroupVisible(planetKey, visible) {
       const g = moonGroupByPlanet[planetKey];
       if (g) g.visible = visible;
+    }
+    /* Rayon de caméra par défaut selon le mode courant et le corps visé. */
+    function nearbyRadiusFor(key) {
+      if (key === "Soleil") return 20;
+      const b = allBodies[key];
+      if (!b) return 95;
+      if (b.kind === "planet") return Math.max(b.size * 8, 12);
+      if (b.kind === "moon") return Math.max(b.size * 10, 2.5);
+      if (b.kind === "spacecraft") return 4;
+      return 20;
+    }
+    function followRadiusFor(key) {
+      if (key === "Soleil") return 55;
+      const b = allBodies[key];
+      if (!b) return 95;
+      if (b.kind === "planet") return Math.max(b.size * 20, 30);
+      if (b.kind === "moon") return Math.max(b.size * 40, 15);
+      if (b.kind === "spacecraft") return 20;
+      return 60;
+    }
+    function applyCameraMode() {
+      if (!focusKey) { radius = 95; return; }
+      if (cameraMode === "system") radius = 95;
+      else if (cameraMode === "follow") radius = followRadiusFor(focusKey);
+      else radius = nearbyRadiusFor(focusKey);
+    }
+    function setCameraMode(mode) {
+      cameraMode = mode;
+      applyCameraMode();
+      if (focusKey) renderInfo(focusKey);
     }
     function selectBody(key) {
       if (activeMoonGroupKey && activeMoonGroupKey !== key) {
@@ -566,29 +644,33 @@
       focusKey = key;
       renderInfo(key);
       updateMenuSelection(key);
-      if (key === null) { radius = 95; return; }
-      if (key === "Soleil") { radius = 20; return; }
+      if (key === null) { cameraMode = "nearby"; radius = 95; return; }
       const b = allBodies[key];
-      if (!b) return;
-      if (b.kind === "planet") {
-        radius = Math.max(b.size * 8, 12);
-        if (moonGroupByPlanet[key]) { setMoonGroupVisible(key, true); activeMoonGroupKey = key; }
-      } else if (b.kind === "moon") {
-        radius = Math.max(b.size * 10, 2.5);
-        if (b.parentKey !== activeMoonGroupKey) { setMoonGroupVisible(b.parentKey, true); activeMoonGroupKey = b.parentKey; }
-      } else if (b.kind === "spacecraft") {
-        radius = 4;
+      if (key !== "Soleil" && b) {
+        if (b.kind === "planet" && moonGroupByPlanet[key]) { setMoonGroupVisible(key, true); activeMoonGroupKey = key; }
+        else if (b.kind === "moon" && b.parentKey !== activeMoonGroupKey) { setMoonGroupVisible(b.parentKey, true); activeMoonGroupKey = b.parentKey; }
       }
+      applyCameraMode();
     }
 
     let radius = 95, theta = 0.9, phi = 1.15;
     let dragging = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
     const focusTarget = new THREE.Vector3();
     function currentTarget() {
-      if (!focusKey || focusKey === "Soleil") return focusTarget.set(0, 0, 0);
+      if (cameraMode === "system" || !focusKey || focusKey === "Soleil") return focusTarget.set(0, 0, 0);
       const b = allBodies[focusKey];
       if (b) b.mesh.getWorldPosition(focusTarget); else focusTarget.set(0, 0, 0);
       return focusTarget;
+    }
+    function zoomBounds() {
+      if (cameraMode === "system" || !focusKey) return { min: 28, max: 220 };
+      if (focusKey === "Soleil") return { min: 10, max: 120 };
+      const b = allBodies[focusKey];
+      if (!b) return { min: 28, max: 220 };
+      if (cameraMode === "follow") return { min: Math.max(b.size * 6, 18), max: Math.max(b.size * 80, 100) };
+      if (b.kind === "moon") return { min: 2.2, max: Math.max(b.size * 60, 20) };
+      if (b.kind === "spacecraft") return { min: 2, max: 30 };
+      return { min: Math.max(b.size * 1.8, 2), max: Math.max(b.size * 45, 20) };
     }
     function updateCamera() {
       const t = currentTarget();
@@ -626,12 +708,7 @@
     canvas.addEventListener("wheel", e => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      let min = 28, max = 220;
-      if (focusKey === "Soleil") { min = 10; max = 120; }
-      else if (focusKey) {
-        const b = allBodies[focusKey];
-        if (b) { min = b.size * 1.8; max = Math.max(b.size * 45, 20); }
-      }
+      const { min, max } = zoomBounds();
       radius = Math.min(Math.max(radius + e.deltaY * 0.08, min), max);
     }, { passive: false });
     window.addEventListener("resize", () => {
@@ -645,9 +722,10 @@
     const labelOffsets = {}; // key -> { dx, dy } : décalage anti-chevauchement, amorti dans le temps
     function labelBoxSize(key) {
       const nameLen = (labelEls[key].querySelector(".planet-label-name")?.textContent || "").length;
-      const hasSub = !!labelEls[key].querySelector(".planet-label-dist");
-      const w = Math.max(50, nameLen * 6.6 + 24);
-      return { w, h: hasSub ? 32 : 22 };
+      const distEl = labelEls[key].querySelector(".planet-label-dist");
+      const distLen = distEl ? distEl.textContent.length + 2 : 0;
+      const w = Math.max(36, (nameLen + distLen) * 5.6 + 18);
+      return { w, h: 15 };
     }
     function updateLabels() {
       const w = hero.clientWidth, h = hero.clientHeight;
@@ -792,15 +870,11 @@
       e.currentTarget.classList.toggle("is-off", infoHidden);
     });
     toolbar.querySelector("#tool-zoom-in").addEventListener("click", () => {
-      let min = 28, max = 220;
-      if (focusKey === "Soleil") { min = 10; max = 120; }
-      else if (focusKey) { const b = allBodies[focusKey]; if (b) { min = b.size * 1.8; max = Math.max(b.size * 45, 20); } }
+      const { min, max } = zoomBounds();
       radius = Math.min(Math.max(radius - (max - min) * 0.12, min), max);
     });
     toolbar.querySelector("#tool-zoom-out").addEventListener("click", () => {
-      let min = 28, max = 220;
-      if (focusKey === "Soleil") { min = 10; max = 120; }
-      else if (focusKey) { const b = allBodies[focusKey]; if (b) { min = b.size * 1.8; max = Math.max(b.size * 45, 20); } }
+      const { min, max } = zoomBounds();
       radius = Math.min(Math.max(radius + (max - min) * 0.12, min), max);
     });
     toolbar.querySelector("#tool-fullscreen").addEventListener("click", (e) => {
