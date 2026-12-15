@@ -1,4 +1,4 @@
-# Carte du ciel
+# Almageste
 
 Un atelier web en français pour calculer un thème natal, le lire pas à pas, suivre les transits du jour, et remonter à l'histoire de l'astrologie.
 
@@ -24,5 +24,5 @@ Une seule page HTML, sans dépendance de build. Police Google Fonts (Cormorant G
 ## Déploiement
 
 ```bash
-wrangler pages deploy . --project-name=carte-du-ciel
+wrangler pages deploy . --project-name=almageste
 ```
