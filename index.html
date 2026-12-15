@@ -124,6 +124,15 @@ td.num { text-align: right; }
 .chip.el-air { color: var(--sky); border-color: #2f4a66; }
 .chip.el-eau { color: var(--teal); border-color: #2c5450; }
 .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 6px 0 14px; font-size: 14px; color: var(--muted); }
+.compare-picker { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 20px; margin-bottom: 20px; }
+.compare-picker label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+.compare-picker select { font: 16px var(--body); color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 170px; }
+.compare-vs { font: 600 20px var(--display); color: var(--gold); padding-bottom: 9px; }
+.compare-visual { display: flex; align-items: flex-end; justify-content: center; gap: 40px; min-height: 150px; padding: 16px 0 10px; flex-wrap: wrap; }
+.compare-body { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 180px; text-align: center; }
+.compare-circle { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e7cf9e, #a07f49 75%); box-shadow: 0 0 20px rgba(215,178,116,0.3); flex-shrink: 0; }
+.compare-name { font: 600 17px var(--display); }
+#cmp-result .panel p { margin: 6px 0; font-size: 14.5px; }
 .legend span i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
 .timeline { list-style: none; padding: 0; margin: 8px 0 0; border-left: 1px solid var(--line); }
 .timeline li { position: relative; padding: 0 0 26px 24px; }
@@ -390,6 +399,19 @@ td.num { text-align: right; }
     <h2>Les faits du ciel</h2>
     <p>Derrière chaque symbole astrologique, un corps physique réel, mesuré, survolé ou visité par des sondes. Voici ce que l'astronomie sait aujourd'hui de chacun — à lire en contrepoint de l'Atlas.</p>
     <div id="astro-cards" class="readings"></div>
+
+    <h3 class="section-gap">Comparer deux corps</h3>
+    <p class="note">Choisissez deux corps du système pour comparer leur taille réelle, leur distance au Soleil et leur période orbitale.</p>
+    <div class="compare-picker">
+      <label>Premier corps
+        <select id="cmp-a"></select>
+      </label>
+      <span class="compare-vs">vs</span>
+      <label>Second corps
+        <select id="cmp-b"></select>
+      </label>
+    </div>
+    <div id="cmp-result"></div>
   </section>
 
   <!-- HISTOIRE -->
@@ -504,17 +526,18 @@ const QUIZ = [
 ];
 
 const ASTRO = [
-  { k: "Soleil", type: "Étoile (naine jaune, type G2V)", distance: "Centre du système, à environ 26 000 années-lumière du cœur de la galaxie", diameter: "1 392 700 km (109 × la Terre)", period: "Rotation d'environ 25 jours à l'équateur", moons: "—", fact: "Le Soleil concentre 99,8 % de la masse du système solaire ; sa lumière met 8 minutes et 20 secondes à nous atteindre." },
-  { k: "Lune", type: "Satellite naturel de la Terre", distance: "384 400 km de la Terre, en moyenne", diameter: "3 474 km", period: "27,3 jours, en rotation synchrone avec son orbite", moons: "—", fact: "La Lune s'éloigne de la Terre d'environ 3,8 cm par an ; verrouillée par gravité, elle montre toujours la même face." },
-  { k: "Mercure", type: "Planète tellurique", distance: "57,9 millions de km du Soleil (0,39 UA)", diameter: "4 879 km", period: "88 jours (orbite) · 59 jours (rotation)", moons: "0", fact: "Un jour solaire mercurien dure environ 176 jours terrestres, soit deux années de la planète." },
-  { k: "Venus", type: "Planète tellurique", distance: "108,2 millions de km (0,72 UA)", diameter: "12 104 km", period: "225 jours (orbite) · 243 jours (rotation rétrograde)", moons: "0", fact: "Vénus tourne en sens rétrograde, si lentement qu'un jour vénusien dure plus longtemps qu'une année vénusienne." },
-  { k: "Mars", type: "Planète tellurique", distance: "227,9 millions de km (1,52 UA)", diameter: "6 779 km", period: "687 jours (orbite) · 24 h 37 (rotation)", moons: "2 (Phobos, Deimos)", fact: "Mars abrite Olympus Mons, le plus grand volcan connu du système solaire, culminant à environ 22 km." },
-  { k: "Jupiter", type: "Géante gazeuse", distance: "778,3 millions de km (5,20 UA)", diameter: "139 820 km (11 × la Terre)", period: "11,86 ans (orbite) · 9 h 56 (rotation)", moons: "95 connues, dont Io, Europe, Ganymède, Callisto", fact: "La Grande Tache rouge est une tempête anticyclonique plus large que la Terre, observée depuis au moins 350 ans." },
-  { k: "Saturne", type: "Géante gazeuse", distance: "1,43 milliard de km (9,54 UA)", diameter: "116 460 km", period: "29,5 ans (orbite) · 10 h 33 (rotation)", moons: "146 connues, dont Titan et Encelade", fact: "Ses anneaux, surtout de la glace d'eau, s'étendent sur des centaines de milliers de km pour quelques dizaines de mètres d'épaisseur." },
-  { k: "Uranus", type: "Géante de glace", distance: "2,87 milliards de km (19,2 UA)", diameter: "50 724 km", period: "84 ans (orbite) · 17 h 14 (rotation rétrograde)", moons: "27 connues", fact: "Son axe est incliné à 98° : Uranus semble rouler sur son orbite plutôt que tourner comme les autres planètes." },
-  { k: "Neptune", type: "Géante de glace", distance: "4,50 milliards de km (30,1 UA)", diameter: "49 244 km", period: "165 ans (orbite) · 16 h 06 (rotation)", moons: "14 connues, dont Triton en orbite rétrograde", fact: "Neptune enregistre les vents les plus rapides du système solaire, dépassant 2 000 km/h." },
-  { k: "Pluton", type: "Planète naine (ceinture de Kuiper)", distance: "5,91 milliards de km en moyenne (39,5 UA)", diameter: "2 377 km", period: "248 ans (orbite) · 6,4 jours (rotation)", moons: "5, dont Charon, presque aussi grande qu'elle", fact: "Pluton et Charon orbitent autour d'un centre de gravité commun situé hors de Pluton, tant leurs masses sont proches." },
-  { k: "TESS TNO-2", type: "Objet trans-neptunien, candidat planète naine (statut non confirmé)", distance: "Au-delà de Neptune, dans le disque épars", diameter: "Estimé entre 700 et 900 km", period: "Orbite encore à affiner par de nouvelles observations", moons: "Inconnu", fact: "Repéré en 2025 dans des images TESS de la NASA par un doctorant de l'Université de Toronto assisté de Claude, qui cherchait en réalité la très hypothétique « Planète 9 » ; confirmé indépendamment par une équipe du MIT parmi onze nouveaux objets trans-neptuniens. Ce n'est pas la Planète 9, qui reste non observée." }
+  { k: "Soleil", type: "Étoile (naine jaune, type G2V)", distance: "Centre du système, à environ 26 000 années-lumière du cœur de la galaxie", diameter: "1 392 700 km (109 × la Terre)", period: "Rotation d'environ 25 jours à l'équateur", moons: "—", fact: "Le Soleil concentre 99,8 % de la masse du système solaire ; sa lumière met 8 minutes et 20 secondes à nous atteindre.", diameterKm: 1392700, distanceMkm: null, periodDays: 25, moonCount: 0 },
+  { k: "Mercure", type: "Planète tellurique", distance: "57,9 millions de km du Soleil (0,39 UA)", diameter: "4 879 km", period: "88 jours (orbite) · 59 jours (rotation)", moons: "0", fact: "Un jour solaire mercurien dure environ 176 jours terrestres, soit deux années de la planète.", diameterKm: 4879, distanceMkm: 57.9, periodDays: 88, moonCount: 0 },
+  { k: "Venus", type: "Planète tellurique", distance: "108,2 millions de km (0,72 UA)", diameter: "12 104 km", period: "225 jours (orbite) · 243 jours (rotation rétrograde)", moons: "0", fact: "Vénus tourne en sens rétrograde, si lentement qu'un jour vénusien dure plus longtemps qu'une année vénusienne.", diameterKm: 12104, distanceMkm: 108.2, periodDays: 225, moonCount: 0 },
+  { k: "Terre", type: "Planète tellurique", distance: "149,6 millions de km du Soleil (1 UA)", diameter: "12 742 km", period: "365,25 jours (orbite) · 23 h 56 (rotation)", moons: "1 (la Lune)", fact: "La Terre est la seule planète connue à abriter une vie confirmée, et la seule dont la surface est en grande partie recouverte d'eau liquide.", diameterKm: 12742, distanceMkm: 149.6, periodDays: 365.25, moonCount: 1 },
+  { k: "Lune", type: "Satellite naturel de la Terre", distance: "384 400 km de la Terre, en moyenne", diameter: "3 474 km", period: "27,3 jours, en rotation synchrone avec son orbite", moons: "—", fact: "La Lune s'éloigne de la Terre d'environ 3,8 cm par an ; verrouillée par gravité, elle montre toujours la même face.", diameterKm: 3474, distanceMkm: null, periodDays: 27.3, moonCount: 0 },
+  { k: "Mars", type: "Planète tellurique", distance: "227,9 millions de km (1,52 UA)", diameter: "6 779 km", period: "687 jours (orbite) · 24 h 37 (rotation)", moons: "2 (Phobos, Deimos)", fact: "Mars abrite Olympus Mons, le plus grand volcan connu du système solaire, culminant à environ 22 km.", diameterKm: 6779, distanceMkm: 227.9, periodDays: 687, moonCount: 2 },
+  { k: "Jupiter", type: "Géante gazeuse", distance: "778,3 millions de km (5,20 UA)", diameter: "139 820 km (11 × la Terre)", period: "11,86 ans (orbite) · 9 h 56 (rotation)", moons: "95 connues, dont Io, Europe, Ganymède, Callisto", fact: "La Grande Tache rouge est une tempête anticyclonique plus large que la Terre, observée depuis au moins 350 ans.", diameterKm: 139820, distanceMkm: 778.3, periodDays: 4333, moonCount: 95 },
+  { k: "Saturne", type: "Géante gazeuse", distance: "1,43 milliard de km (9,54 UA)", diameter: "116 460 km", period: "29,5 ans (orbite) · 10 h 33 (rotation)", moons: "146 connues, dont Titan et Encelade", fact: "Ses anneaux, surtout de la glace d'eau, s'étendent sur des centaines de milliers de km pour quelques dizaines de mètres d'épaisseur.", diameterKm: 116460, distanceMkm: 1433.5, periodDays: 10767, moonCount: 146 },
+  { k: "Uranus", type: "Géante de glace", distance: "2,87 milliards de km (19,2 UA)", diameter: "50 724 km", period: "84 ans (orbite) · 17 h 14 (rotation rétrograde)", moons: "27 connues", fact: "Son axe est incliné à 98° : Uranus semble rouler sur son orbite plutôt que tourner comme les autres planètes.", diameterKm: 50724, distanceMkm: 2870.9, periodDays: 30660, moonCount: 27 },
+  { k: "Neptune", type: "Géante de glace", distance: "4,50 milliards de km (30,1 UA)", diameter: "49 244 km", period: "165 ans (orbite) · 16 h 06 (rotation)", moons: "14 connues, dont Triton en orbite rétrograde", fact: "Neptune enregistre les vents les plus rapides du système solaire, dépassant 2 000 km/h.", diameterKm: 49244, distanceMkm: 4495.1, periodDays: 60225, moonCount: 14 },
+  { k: "Pluton", type: "Planète naine (ceinture de Kuiper)", distance: "5,91 milliards de km en moyenne (39,5 UA)", diameter: "2 377 km", period: "248 ans (orbite) · 6,4 jours (rotation)", moons: "5, dont Charon, presque aussi grande qu'elle", fact: "Pluton et Charon orbitent autour d'un centre de gravité commun situé hors de Pluton, tant leurs masses sont proches.", diameterKm: 2377, distanceMkm: 5906.4, periodDays: 90560, moonCount: 5 },
+  { k: "TESS TNO-2", type: "Objet trans-neptunien, candidat planète naine (statut non confirmé)", distance: "Au-delà de Neptune, dans le disque épars", diameter: "Estimé entre 700 et 900 km", period: "Orbite encore à affiner par de nouvelles observations", moons: "Inconnu", fact: "Repéré en 2025 dans des images TESS de la NASA par un doctorant de l'Université de Toronto assisté de Claude, qui cherchait en réalité la très hypothétique « Planète 9 » ; confirmé indépendamment par une équipe du MIT parmi onze nouveaux objets trans-neptuniens. Ce n'est pas la Planète 9, qui reste non observée.", diameterKm: 800, distanceMkm: null, periodDays: null, moonCount: null }
 ];
 
 let currentNatal = null;
@@ -1106,6 +1129,74 @@ function renderAstronomie() {
   }).join("");
 }
 
+/* ============ COMPARATEUR DE CORPS ============ */
+function fmtNum(n, digits) {
+  if (n == null || isNaN(n)) return "—";
+  return n.toLocaleString("fr-FR", { maximumFractionDigits: digits || 0 });
+}
+function fmtPeriod(days) {
+  if (days == null) return "—";
+  if (days < 1) return fmtNum(days * 24, 1) + " h";
+  if (days < 400) return fmtNum(days, 1) + " jours";
+  return fmtNum(days / 365.25, 2) + " ans";
+}
+function populateComparator() {
+  const opts = ASTRO.map((a, i) => `<option value="${i}">${a.k}</option>`).join("");
+  const selA = document.getElementById("cmp-a"), selB = document.getElementById("cmp-b");
+  if (!selA || !selB) return;
+  selA.innerHTML = opts;
+  selB.innerHTML = opts;
+  selA.value = ASTRO.findIndex(a => a.k === "Terre");
+  selB.value = ASTRO.findIndex(a => a.k === "Jupiter");
+}
+function renderComparator() {
+  const out = document.getElementById("cmp-result");
+  const selA = document.getElementById("cmp-a"), selB = document.getElementById("cmp-b");
+  if (!out || !selA || !selB || !selA.value || !selB.value) return;
+  const a = ASTRO[Number(selA.value)], b = ASTRO[Number(selB.value)];
+
+  const maxD = Math.max(a.diameterKm, b.diameterKm);
+  const da = Math.max((a.diameterKm / maxD) * 130, 6);
+  const db = Math.max((b.diameterKm / maxD) * 130, 6);
+  const body = (x, size) => `<div class="compare-body">
+      <div class="compare-circle" style="width:${size}px;height:${size}px"></div>
+      <div class="compare-name">${x.k}</div>
+      <div class="meta">${x.type}</div>
+    </div>`;
+
+  const diameterRatio = a.diameterKm / b.diameterKm;
+  const diameterLine = diameterRatio >= 1
+    ? `${a.k} est ${fmtNum(diameterRatio, 1)}× plus grand que ${b.k}`
+    : `${b.k} est ${fmtNum(1 / diameterRatio, 1)}× plus grand que ${a.k}`;
+
+  let distanceLine;
+  if (a.distanceMkm != null && b.distanceMkm != null) {
+    const ratio = a.distanceMkm / b.distanceMkm;
+    distanceLine = `${a.k} ${fmtNum(a.distanceMkm, 1)} millions de km · ${b.k} ${fmtNum(b.distanceMkm, 1)} millions de km — ` +
+      (ratio >= 1 ? `${a.k} est ${fmtNum(ratio, 1)}× plus loin du Soleil` : `${b.k} est ${fmtNum(1 / ratio, 1)}× plus loin du Soleil`);
+  } else {
+    distanceLine = "comparaison non applicable (l'un de ces deux corps n'a pas de distance au Soleil bien définie).";
+  }
+
+  let periodLine;
+  if (a.periodDays != null && b.periodDays != null) {
+    const ratio = a.periodDays / b.periodDays;
+    periodLine = `${a.k} ${fmtPeriod(a.periodDays)} · ${b.k} ${fmtPeriod(b.periodDays)} — une révolution de ${a.k} dure ${fmtNum(ratio, 2)}× celle de ${b.k}.`;
+  } else {
+    periodLine = "comparaison non applicable (période orbitale non établie pour l'un de ces deux corps).";
+  }
+
+  const moonsLine = `${a.k} : ${a.moonCount != null ? fmtNum(a.moonCount) : "inconnu"} · ${b.k} : ${b.moonCount != null ? fmtNum(b.moonCount) : "inconnu"}`;
+
+  out.innerHTML = `<div class="panel">
+    <div class="compare-visual">${body(a, da)}${body(b, db)}</div>
+    <p><strong>Diamètre :</strong> ${a.k} ${fmtNum(a.diameterKm)} km · ${b.k} ${fmtNum(b.diameterKm)} km — ${diameterLine}</p>
+    <p><strong>Distance au Soleil :</strong> ${distanceLine}</p>
+    <p><strong>Période orbitale :</strong> ${periodLine}</p>
+    <p><strong>Lunes :</strong> ${moonsLine}</p>
+  </div>`;
+}
+
 /* ============ RENDU : HISTOIRE ============ */
 function renderHistory() {
   document.getElementById("timeline").innerHTML = TIMELINE.map(t => `
@@ -1173,6 +1264,10 @@ document.getElementById("syn-compute").addEventListener("click", () => {
 
 renderAtlas();
 renderAstronomie();
+populateComparator();
+renderComparator();
+document.getElementById("cmp-a").addEventListener("change", renderComparator);
+document.getElementById("cmp-b").addEventListener("change", renderComparator);
 renderHistory();
 renderQuiz();
 renderNatal();
