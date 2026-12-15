@@ -514,8 +514,10 @@
         const a = (i / 128) * Math.PI * 2;
         orbitPts.push(new THREE.Vector3(Math.cos(a) * p.orbit, 0, Math.sin(a) * p.orbit));
       }
+      /* Couleur relevée (gris-bleu sombre → or du site) : à opacité égale avec les lunes et les
+         sondes, elle se fondait presque dans le fond étoilé et restait la moins visible des trois. */
       const orbitLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(orbitPts),
-        new THREE.LineBasicMaterial({ color: 0x3a4568, transparent: true, opacity: 0.5 }));
+        new THREE.LineBasicMaterial({ color: 0xd7b274, transparent: true, opacity: 0.55 }));
       inclineGroup.add(orbitLine);
       planetOrbitLines.push(orbitLine);
 
