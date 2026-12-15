@@ -863,8 +863,14 @@
       phi = Math.min(Math.max(phi - (e.clientY - lastY) * 0.005, 0.3), Math.PI - 0.3);
       lastX = e.clientX; lastY = e.clientY;
     });
-    /* Zoom à la molette/trackpad retiré à la demande : il entrait en conflit avec le défilement
-       de la page. Le zoom se fait désormais uniquement par les boutons +/- de la barre d'outils. */
+    /* Molette/trackpad pour zoomer, sans modificateur : la page d'accueil est fixée à 100vh sans
+       rien en dessous à faire défiler (depuis la séparation accueil/atelier), donc rien n'entre
+       plus en conflit avec ce geste — l'exigence Ctrl/Cmd n'avait plus de raison d'être. */
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      const { min, max } = zoomBounds();
+      radius = Math.min(Math.max(radius + e.deltaY * 0.08, min), max);
+    }, { passive: false });
     window.addEventListener("resize", () => {
       camera.aspect = hero.clientWidth / Math.max(hero.clientHeight, 1);
       camera.updateProjectionMatrix();
