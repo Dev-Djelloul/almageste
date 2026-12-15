@@ -18,8 +18,9 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
-body { font: 17px/1.6 var(--body); padding: 0 0 64px; }
+body { font: 17px/1.6 var(--body); }
 main, nav { max-width: 1120px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+main { padding-bottom: 64px; }
 header { max-width: 1120px; margin: 0 auto; padding: 40px 16px 16px; scroll-margin-top: 12px; }
 h1 { font: 600 52px/1.05 var(--display); margin: 0 0 8px; letter-spacing: 0.01em; text-wrap: balance; }
 .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
@@ -92,7 +93,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .tab { display: none; padding-top: 24px; }
 .tab.active { display: block; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
 figure { margin: 0; }
 figure svg { width: 100%; height: auto; max-width: 560px; display: block; margin: 0 auto; }
@@ -204,5 +205,5 @@ td.num { text-align: right; }
 .score { font: 600 26px var(--display); color: var(--gold); margin-top: 16px; }
 .subhead { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 28px 0 10px; }
 .synastry-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 18px; }
-@media (max-width: 860px) { .synastry-forms { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .synastry-forms { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
