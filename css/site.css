@@ -93,9 +93,10 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .tab { display: none; padding-top: 24px; }
 .tab.active { display: block; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.grid2 > * { min-width: 0; }
 @media (max-width: 860px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
-figure { margin: 0; }
+figure { margin: 0; min-width: 0; }
 figure svg { width: 100%; height: auto; max-width: 560px; display: block; margin: 0 auto; }
 .w-ring { fill: none; stroke: var(--line); stroke-width: 1; }
 .w-ring.faint { stroke-dasharray: 2 4; }
@@ -205,5 +206,6 @@ td.num { text-align: right; }
 .score { font: 600 26px var(--display); color: var(--gold); margin-top: 16px; }
 .subhead { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 28px 0 10px; }
 .synastry-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 18px; }
+.synastry-forms > * { min-width: 0; }
 @media (max-width: 860px) { .synastry-forms { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
