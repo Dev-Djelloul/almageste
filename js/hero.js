@@ -406,7 +406,11 @@
     ];
 
     const planetPivots = []; // { elKey, pivot, mesh, size }
-    const orbitLines = []; // tracés d'orbite, pour le bouton "calques" de la barre d'outils
+    /* Tracés de trajectoire, groupés par type pour le panneau "Calques" (chacun se masque
+       indépendamment, comme les cases de NASA Eyes : Orbits, Trails...). */
+    const planetOrbitLines = [];
+    const moonOrbitLines = [];
+    const spacecraftTrailLines = [];
     PLANET_3D.forEach(p => {
       const inclDeg = (EL3D[p.elKey] && EL3D[p.elKey][4]) || 0;
       const inclineGroup = new THREE.Object3D();
@@ -456,16 +460,23 @@
       const orbitLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(orbitPts),
         new THREE.LineBasicMaterial({ color: 0x3a4568, transparent: true, opacity: 0.5 }));
       inclineGroup.add(orbitLine);
-      orbitLines.push(orbitLine);
+      planetOrbitLines.push(orbitLine);
 
-      planetPivots.push({ elKey: p.elKey, pivot, mesh, size: p.size });
+      /* Zone de clic agrandie et invisible : la planète seule (surtout les petites, Mercure,
+         Mars...) est trop fine à viser précisément une fois dézoomée — un clic qui la manque
+         de quelques pixels ne sélectionnait jamais rien. */
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(Math.max(p.size * 1.8, p.size + 0.8), 10, 10),
+        new THREE.MeshBasicMaterial({ visible: false }));
+      mesh.add(hit);
+
+      planetPivots.push({ elKey: p.elKey, pivot, mesh, hit, size: p.size });
     });
     function planetByKey(k) { return planetPivots.find(p => p.elKey === k); }
 
     /* ===== Registre unique de tout corps sélectionnable : Soleil, planètes, lunes, sondes ===== */
     const allBodies = {}; // key -> { mesh, kind, size, parentKey, real, moonGroup? }
     allBodies.Soleil = { mesh: sun, kind: "sun", size: 7 };
-    planetPivots.forEach(pp => { allBodies[pp.elKey] = { mesh: pp.mesh, kind: "planet", size: pp.size }; });
+    planetPivots.forEach(pp => { allBodies[pp.elKey] = { mesh: pp.hit, kind: "planet", size: pp.size }; });
 
     /* ===== Systèmes de lunes : construits pour chaque planète qui en a, masqués par défaut ===== */
     const moonGroupByPlanet = {};
@@ -507,7 +518,7 @@
         const moonOrbitLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(orbitPts),
           new THREE.LineBasicMaterial({ color: moonColor(m.name), transparent: true, opacity: isMajor ? 0.4 : 0.22 }));
         group.add(moonOrbitLine);
-        orbitLines.push(moonOrbitLine);
+        moonOrbitLines.push(moonOrbitLine);
       });
     });
 
@@ -546,7 +557,7 @@
           const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
             new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.45 }));
           scene.add(line);
-          orbitLines.push(line);
+          spacecraftTrailLines.push(line);
         } else if (s.type === "trojan") {
           const orbit = planetByKey("Jupiter").mesh.position.x;
           const pts = [];
@@ -558,7 +569,7 @@
           const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
             new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.4 }));
           scene.add(line);
-          orbitLines.push(line);
+          spacecraftTrailLines.push(line);
         } else if (s.type === "escaping") {
           const a = s.angleDeg * D;
           const near = tiltXZ(Math.cos(a) * 5, Math.sin(a) * 5, s.incl);
@@ -567,7 +578,7 @@
             new THREE.Vector3(near.x, near.y, near.z), new THREE.Vector3(far.x, far.y, far.z)
           ]), new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.35 }));
           scene.add(line);
-          orbitLines.push(line);
+          spacecraftTrailLines.push(line);
         }
       }
     });
@@ -654,13 +665,13 @@
     hero.appendChild(aboutPanel);
     aboutPanel.querySelector(".hero-info-close").addEventListener("click", () => aboutPanel.classList.remove("visible"));
 
-    const CAM_MODES = [["nearby", "Proche"], ["system", "Système"], ["follow", "Suivre"]];
+    const CAM_MODES = [["nearby", "◎", "Proche"], ["system", "○", "Système"], ["follow", "⟳", "Suivre"]];
     function renderInfo(key) {
       if (!key) { infoPanel.classList.remove("visible"); return; }
       const b = allBodies[key];
       const collapsed = infoPanel.classList.contains("is-collapsed");
       let html = '<div class="hero-info-head"><button type="button" class="hero-info-collapse" title="Replier / déplier">' + (collapsed ? "»" : "«") + '</button><div class="hero-cam-modes">' +
-        CAM_MODES.map(([m, label]) => '<button type="button" class="cam-btn' + (cameraMode === m ? " is-active" : "") + '" data-cam="' + m + '">' + label + "</button>").join("") +
+        CAM_MODES.map(([m, icon, label]) => '<button type="button" class="cam-btn' + (cameraMode === m ? " is-active" : "") + '" data-cam="' + m + '" title="' + label + '"><span class="cam-btn-icon">' + icon + '</span><span class="cam-btn-label">' + label + "</span></button>").join("") +
         '</div><button type="button" class="hero-info-close" title="Fermer">✕</button></div>';
       if (key === "Soleil") {
         const r = REAL.Soleil;
@@ -837,7 +848,10 @@
     }
     canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; downX = e.clientX; downY = e.clientY; });
     window.addEventListener("pointerup", e => {
-      if (dragging && Math.hypot(e.clientX - downX, e.clientY - downY) < 6 && hero.classList.contains("revealed")) pickAt(e.clientX, e.clientY);
+      /* Un vrai clic bouge rarement de 0px, surtout au trackpad : un seuil de 6px traitait la
+         plupart des clics comme des glissés de rotation, et un clic direct sur une planète ou
+         une lune (par opposition à un clic sur son étiquette) ne sélectionnait jamais rien. */
+      if (dragging && Math.hypot(e.clientX - downX, e.clientY - downY) < 14 && hero.classList.contains("revealed")) pickAt(e.clientX, e.clientY);
       dragging = false;
     });
     window.addEventListener("pointermove", e => {
@@ -1038,7 +1052,7 @@
     toolbar.className = "hero-toolbar";
     toolbar.innerHTML =
       '<button type="button" class="tool-btn" id="tool-info" title="À propos du système solaire 3D">ⓘ</button>' +
-      '<button type="button" class="tool-btn" id="tool-layers" title="Afficher / masquer les orbites">⧉</button>' +
+      '<button type="button" class="tool-btn" id="tool-layers" title="Calques (orbites, trajectoires)">⧉</button>' +
       '<button type="button" class="tool-btn" id="tool-zoom-in" title="Zoomer">+</button>' +
       '<button type="button" class="tool-btn" id="tool-zoom-out" title="Dézoomer">−</button>' +
       '<button type="button" class="tool-btn" id="tool-brightness" title="Éclairage : realiste / lumineux">◐</button>' +
@@ -1046,11 +1060,30 @@
       '<span class="tool-sep"></span>' +
       '<button type="button" class="tool-btn" id="tool-collapse" title="Replier la barre d\'outils">↕</button>';
     hero.appendChild(toolbar);
-    let orbitsVisible = true;
-    function toggleOrbits() {
-      orbitsVisible = !orbitsVisible;
-      orbitLines.forEach(l => { l.visible = orbitsVisible; });
-      toolbar.querySelector("#tool-layers").classList.toggle("is-off", !orbitsVisible);
+
+    /* Panneau "Calques" : choisir indépendamment quelle courbe de trajectoire afficher,
+       comme la case "Layers" de NASA Eyes (Orbits / Trails séparés). */
+    const layersPanel = document.createElement("div");
+    layersPanel.className = "hero-layers";
+    layersPanel.innerHTML =
+      '<h4>Calques</h4>' +
+      '<label><input type="checkbox" id="layer-planet-orbits" checked> Orbites des planètes</label>' +
+      '<label><input type="checkbox" id="layer-moon-orbits" checked> Orbites des lunes</label>' +
+      '<label><input type="checkbox" id="layer-spacecraft-trails" checked> Trajectoires des sondes</label>';
+    hero.appendChild(layersPanel);
+    const layerGroups = {
+      "layer-planet-orbits": planetOrbitLines,
+      "layer-moon-orbits": moonOrbitLines,
+      "layer-spacecraft-trails": spacecraftTrailLines
+    };
+    Object.keys(layerGroups).forEach(id => {
+      layersPanel.querySelector("#" + id).addEventListener("change", (e) => {
+        layerGroups[id].forEach(l => { l.visible = e.target.checked; });
+      });
+    });
+    function toggleLayersPanel() {
+      layersPanel.classList.toggle("visible");
+      toolbar.querySelector("#tool-layers").classList.toggle("is-active", layersPanel.classList.contains("visible"));
     }
     function zoomIn() {
       const { min, max } = zoomBounds();
@@ -1064,7 +1097,7 @@
       if (!document.fullscreenElement) { hero.requestFullscreen?.(); toolbar.querySelector("#tool-fullscreen").classList.add("is-active"); }
       else { document.exitFullscreen?.(); toolbar.querySelector("#tool-fullscreen").classList.remove("is-active"); }
     }
-    toolbar.querySelector("#tool-layers").addEventListener("click", toggleOrbits);
+    toolbar.querySelector("#tool-layers").addEventListener("click", toggleLayersPanel);
     toolbar.querySelector("#tool-info").addEventListener("click", (e) => {
       aboutPanel.classList.toggle("visible");
       e.currentTarget.classList.toggle("is-active", aboutPanel.classList.contains("visible"));
