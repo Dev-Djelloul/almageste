@@ -4,7 +4,7 @@ Un atelier web en français pour calculer un thème natal, le lire pas à pas, s
 
 ## Sections
 
-- **Hero 3D** — système solaire explorable (Three.js), en préambule du site.
+- **Hero 3D** — système solaire explorable (Three.js), textures réelles, en préambule du site : les planètes démarrent à leur longitude héliocentrique du jour, calculée par le même moteur d'éphémérides que le reste du site, et leurs orbites reprennent l'inclinaison réelle de chacune.
 - **Thème natal** — calcule les positions planétaires, l'Ascendant, le Milieu du ciel, les maisons et les aspects à partir d'une date, d'une heure et d'un lieu.
 - **Ciel du moment** — positions planétaires en temps réel.
 - **Transits** — compare le ciel du jour au thème natal calculé.
@@ -22,7 +22,11 @@ Ceci est un outil pédagogique et culturel : l'astrologie est un système symbol
 
 ## Technique
 
-Une seule page HTML, sans dépendance de build. Police Google Fonts (Cormorant Garamond) et Three.js (r149, cdnjs) chargés par lien direct.
+Une seule page HTML, sans dépendance de build. Police Google Fonts (Cormorant Garamond) et Three.js (0.159.0, cdnjs) chargés par lien direct.
+
+## Crédits des textures
+
+Les textures planétaires (`textures/`) proviennent de [Solar System Scope](https://www.solarsystemscope.com/textures/), basées sur des images NASA, distribuées sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Redimensionnées à 1024 px pour alléger le chargement.
 
 ## Déploiement
 
