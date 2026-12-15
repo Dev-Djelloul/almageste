@@ -319,6 +319,44 @@
         desc: "En orbite polaire autour de Jupiter depuis 2016, elle sonde son atmosphère et son champ magnétique." }
     ];
 
+    /* Identifiants NAIF JPL Horizons de chaque sonde, vérifiés un par un contre l'API elle-même
+       (OBJ_DATA) plutôt que recopiés d'une source tierce. Seules les sondes "escaping"
+       (interstellaires, loin du Soleil) reçoivent une vraie position Horizons au chargement :
+       leur mouvement angulaire est assez lent pour qu'un seul relevé par session soit fidèle.
+       Les sondes en croisière ou en orbite proche (Parker, BepiColombo, Europa Clipper, Juno,
+       Lucy) suivent des trajectoires réelles trop elliptiques/inclinées pour qu'une simple
+       position instantanée les rende plus fidèles que l'approximation circulaire déjà en place —
+       elles restent explicitement illustratives.
+       Artemis I n'est pas incluse : mission achevée, capsule revenue sur Terre fin 2022, donc
+       sans position actuelle à suivre dans un système solaire "en direct". */
+    const SPACECRAFT_NAIF = { Voyager1: -31, Voyager2: -32, NewHorizons: -98 };
+    const AU_KM = 1.495978707e8;
+
+    /* Même principe que logOrbits, mais pour convertir une vraie distance héliocentrique (UA)
+       en rayon de scène, calé sur les anchors Mercure/Neptune déjà utilisés pour les planètes —
+       cohérent avec leur propre échelle compressée plutôt qu'une échelle linéaire séparée. */
+    function auToSceneRadius(au) {
+      const loAU = 0.387, hiAU = 30.069, loR = 12, hiR = 63;
+      const t = (Math.log(Math.max(au, 0.05)) - Math.log(loAU)) / (Math.log(hiAU) - Math.log(loAU));
+      return Math.min(Math.max(loR + t * (hiR - loR), 4), 92);
+    }
+
+    async function fetchHeliocentricKm(naifId) {
+      const today = new Date().toISOString().slice(0, 10);
+      const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      const url = "/api/horizons?COMMAND='" + naifId + "'&EPHEM_TYPE='VECTORS'&CENTER='500@10'" +
+        "&REF_PLANE='ECLIPTIC'&OUT_UNITS='KM-D'&START_TIME='" + today + "'&STOP_TIME='" + tomorrow + "'&STEP_SIZE='1d'&VEC_TABLE='1'";
+      try {
+        const r = await fetch(url);
+        const j = await r.json();
+        const m = /X\s*=\s*([\-0-9.Ee+]+)\s*Y\s*=\s*([\-0-9.Ee+]+)\s*Z\s*=\s*([\-0-9.Ee+]+)/.exec(j.result || "");
+        if (!m) return null;
+        return { x: parseFloat(m[1]), y: parseFloat(m[2]), z: parseFloat(m[3]) };
+      } catch {
+        return null;
+      }
+    }
+
     const MOON_PALETTE = {
       Lune: 0xcfc9bd, Phobos: 0x8a7d6e, Deimos: 0x8a7d6e,
       Io: 0xdccb6a, Europe: 0xd8cfc0, Ganymède: 0x9a8f7e, Callisto: 0x5e5346,
@@ -582,8 +620,41 @@
           ]), new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.35 }));
           scene.add(line);
           spacecraftTrailLines.push(line);
+          s.trailLine = line; // reconstruite avec l'angle réel une fois la position Horizons reçue
         }
       }
+    });
+
+    /* ===== Positions réelles JPL Horizons pour les sondes interstellaires, via le proxy serveur
+       (functions/api/horizons.js) qui contourne le blocage CORS. Un seul relevé par chargement :
+       sur des distances de dizaines d'UA, le déplacement en quelques minutes de session est
+       imperceptible, donc une position figée au chargement reste fidèle. En cas d'échec (réseau,
+       Horizons indisponible), la sonde garde silencieusement son estimation illustrative
+       précédente — jamais d'erreur visible pour l'utilisateur. */
+    SPACECRAFT.forEach(s => {
+      const naifId = SPACECRAFT_NAIF[s.key];
+      if (!naifId) return;
+      fetchHeliocentricKm(naifId).then(v => {
+        if (!v) return;
+        const auDist = Math.hypot(v.x, v.y, v.z) / AU_KM;
+        const angleDeg = Math.atan2(v.y, v.x) / D;
+        const inclDeg = Math.atan2(v.z, Math.hypot(v.x, v.y)) / D;
+        const yearsSinceRef = (nowJD() - JD_REF) / 365.25;
+        s.distAU = auDist - s.auPerYear * yearsSinceRef;
+        s.angleDeg = angleDeg;
+        s.incl = inclDeg;
+        s.realPosition = true;
+        if (s.trailLine) {
+          const a = s.angleDeg * D;
+          const near = tiltXZ(Math.cos(a) * 5, Math.sin(a) * 5, s.incl);
+          const far = tiltXZ(Math.cos(a) * 95, Math.sin(a) * 95, s.incl);
+          s.trailLine.geometry.dispose();
+          s.trailLine.geometry = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(near.x, near.y, near.z), new THREE.Vector3(far.x, far.y, far.z)
+          ]);
+        }
+        if (focusKey === s.key) renderInfo(s.key); // rafraîchit la mention "position réelle" si déjà affichée
+      });
     });
 
     /* ===== Mise à jour des positions, pilotée par l'horloge simulée ===== */
@@ -599,7 +670,7 @@
         if (s.type === "escaping") {
           const years = (simJD - JD_REF) / 365.25;
           const dist = Math.max(s.distAU + s.auPerYear * years, 5);
-          const r = 66 + Math.min(Math.max(dist - 30, 0) * 0.12, 24);
+          const r = auToSceneRadius(dist);
           const a = s.angleDeg * D;
           const p = tiltXZ(Math.cos(a) * r, Math.sin(a) * r, s.incl);
           b.mesh.parent.position.set(p.x, p.y, p.z);
@@ -702,8 +773,10 @@
           sizeLine + "</ul>";
       } else if (b.kind === "spacecraft") {
         const c = b.craft;
-        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">🛰 Sonde · Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" +
-          '<p class="hero-info-note">Position et trajectoire simplifiées, à titre illustratif — aucune télémétrie en direct (JPL Horizons ne permet pas d\'appel depuis un navigateur).</p>';
+        const posNote = c.realPosition ?
+          '<p class="hero-info-note">Position réelle récupérée de JPL Horizons au chargement de la page (distance et direction réelles ; la trajectoire au-delà reste une projection illustrative).</p>' :
+          '<p class="hero-info-note">Position et trajectoire simplifiées, à titre illustratif — trop elliptiques/inclinées pour qu\'un relevé Horizons ponctuel les rende plus fidèles qu\'une approximation.</p>';
+        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">🛰 Sonde · Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" + posNote;
       }
       infoPanel.innerHTML = html;
       infoPanel.classList.add("visible");
