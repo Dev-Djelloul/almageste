@@ -136,6 +136,8 @@ td.num { text-align: right; }
 .compare-circle.star { background: radial-gradient(circle at 35% 30%, #fff8e6, var(--sky) 55%, #4a6fa0 85%); box-shadow: 0 0 24px rgba(156,195,234,0.35); }
 .compare-circle.galaxy { background: radial-gradient(circle at 40% 35%, #f3e4ff, var(--rose) 45%, #6a3f6b 85%); box-shadow: 0 0 26px rgba(224,143,143,0.3); }
 #cmp-gal-result .panel p { margin: 6px 0; font-size: 14.5px; }
+.compare-circle.blackhole { background: radial-gradient(circle at 50% 50%, #000 60%, #1a0f05 65%, var(--amber) 68%, #000 72%); box-shadow: 0 0 20px rgba(231,162,90,0.3); }
+#cmp-bh-result .panel p { margin: 6px 0; font-size: 14.5px; }
 .legend span i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
 .timeline { list-style: none; padding: 0; margin: 8px 0 0; border-left: 1px solid var(--line); }
 .timeline li { position: relative; padding: 0 0 26px 24px; }
@@ -441,6 +443,19 @@ td.num { text-align: right; }
       </label>
     </div>
     <div id="cmp-gal-result"></div>
+
+    <h3 class="section-gap">Comparer deux trous noirs</h3>
+    <p class="note">Des trous noirs stellaires aux géants supermassifs : comparez la masse et le rayon de l'horizon des événements de quelques trous noirs connus.</p>
+    <div class="compare-picker">
+      <label>Premier trou noir
+        <select id="cmp-bh-a"></select>
+      </label>
+      <span class="compare-vs">vs</span>
+      <label>Second trou noir
+        <select id="cmp-bh-b"></select>
+      </label>
+    </div>
+    <div id="cmp-bh-result"></div>
   </section>
 
   <!-- HISTOIRE -->
@@ -1186,6 +1201,19 @@ const GALAXIES = [
   { k: "IC 1101", type: "Elliptique supergéante", diameterLy: 4000000, distanceLy: 1045000000, fact: "Longtemps citée comme l'une des plus grandes galaxies connues ; sa taille exacte reste débattue, des réanalyses récentes suggérant une extension bien plus modeste que les premières estimations." }
 ];
 
+const BLACKHOLES = [
+  { k: "Gaia BH1", type: "Trou noir stellaire", massSolar: 9.8, radiusKm: 28.9, distanceLy: 1560, fact: "Le trou noir connu le plus proche de nous, découvert en 2022 grâce aux légères oscillations qu'il impose à l'étoile qui l'orbite." },
+  { k: "V616 Monocerotis", type: "Trou noir stellaire", massSolar: 6.6, radiusKm: 19.5, distanceLy: 3000, fact: "Longtemps considéré comme le trou noir le plus proche connu, avant la découverte de candidats plus proches comme Gaia BH1." },
+  { k: "Cygnus X-1", type: "Trou noir stellaire", massSolar: 21, radiusKm: 62, distanceLy: 7200, fact: "L'un des tout premiers candidats sérieux à trou noir, identifié dès les années 1960-1970 par son rayonnement X intense." },
+  { k: "GRO J1655-40", type: "Trou noir stellaire", massSolar: 5.4, radiusKm: 15.9, distanceLy: 11000, fact: "Un microquasar qui éjecte de la matière à des vitesses proches de celle de la lumière, sous forme de jets relativistes." },
+  { k: "Sagittaire A*", type: "Trou noir supermassif", massSolar: 4300000, radiusKm: 12685000, distanceLy: 26000, fact: "Le trou noir au centre de notre propre galaxie, dont l'ombre a été photographiée en 2022 par le réseau de radiotélescopes Event Horizon Telescope." },
+  { k: "M87*", type: "Trou noir supermassif", massSolar: 6500000000, radiusKm: 19175000000, distanceLy: 53000000, fact: "Le tout premier trou noir jamais photographié directement, en 2019, au centre de la galaxie elliptique M87." },
+  { k: "Trou noir de NGC 1277", type: "Trou noir supermassif", massSolar: 17000000000, radiusKm: 50150000000, distanceLy: 220000000, fact: "D'une masse démesurée pour la taille relativement modeste de sa galaxie hôte, un déséquilibre encore mal expliqué." },
+  { k: "OJ 287 (primaire)", type: "Trou noir ultramassif", massSolar: 18000000000, radiusKm: 53100000000, distanceLy: 5000000000, fact: "Au cœur d'un système binaire de trous noirs supermassifs, dont les collisions périodiques produisent des éruptions de lumière observées depuis plus d'un siècle sur des plaques photographiques." },
+  { k: "TON 618", type: "Trou noir ultramassif", massSolar: 66000000000, radiusKm: 194700000000, distanceLy: 10400000000, fact: "L'un des trous noirs les plus massifs jamais estimés ; son horizon des événements dépasserait la taille de notre Système solaire tout entier." },
+  { k: "Phoenix A*", type: "Trou noir ultramassif (candidat)", massSolar: 100000000000, radiusKm: 295000000000, distanceLy: 5800000000, fact: "Candidat parmi les plus massifs jamais proposés, au cœur de l'amas de galaxies Phoenix ; cette estimation reste très incertaine et débattue." }
+];
+
 /* ============ COMPARATEUR DE CORPS ============ */
 function fmtNum(n, digits) {
   if (n == null || isNaN(n)) return "—";
@@ -1335,6 +1363,46 @@ function renderGalaxyComparator() {
   </div>`;
 }
 
+/* ============ COMPARATEUR DE TROUS NOIRS ============ */
+function populateBlackHoleComparator() {
+  const opts = BLACKHOLES.map((h, i) => `<option value="${i}">${h.k}</option>`).join("");
+  const selA = document.getElementById("cmp-bh-a"), selB = document.getElementById("cmp-bh-b");
+  if (!selA || !selB) return;
+  selA.innerHTML = opts;
+  selB.innerHTML = opts;
+  selA.value = BLACKHOLES.findIndex(h => h.k === "Sagittaire A*");
+  selB.value = BLACKHOLES.findIndex(h => h.k === "M87*");
+}
+function renderBlackHoleComparator() {
+  const out = document.getElementById("cmp-bh-result");
+  const selA = document.getElementById("cmp-bh-a"), selB = document.getElementById("cmp-bh-b");
+  if (!out || !selA || !selB || !selA.value || !selB.value) return;
+  const a = BLACKHOLES[Number(selA.value)], b = BLACKHOLES[Number(selB.value)];
+
+  const maxR = Math.max(a.radiusKm, b.radiusKm);
+  const da = Math.max((a.radiusKm / maxR) * 130, 6);
+  const db = Math.max((b.radiusKm / maxR) * 130, 6);
+  const body = (x, size) => `<div class="compare-body">
+      <div class="compare-circle blackhole" style="width:${size}px;height:${size}px"></div>
+      <div class="compare-name">${x.k}</div>
+      <div class="meta">${x.type}</div>
+    </div>`;
+
+  const massRatio = a.massSolar / b.massSolar;
+  const massLine = massRatio >= 1
+    ? `${a.k} est ${fmtNum(massRatio, 1)}× plus massif que ${b.k}`
+    : `${b.k} est ${fmtNum(1 / massRatio, 1)}× plus massif que ${a.k}`;
+
+  const distLine = `${a.k} à ${fmtNum(a.distanceLy)} années-lumière · ${b.k} à ${fmtNum(b.distanceLy)} années-lumière`;
+
+  out.innerHTML = `<div class="panel">
+    <div class="compare-visual">${body(a, da)}${body(b, db)}</div>
+    <p><strong>Masse :</strong> ${a.k} ${fmtNum(a.massSolar)} masses solaires · ${b.k} ${fmtNum(b.massSolar)} masses solaires — ${massLine}</p>
+    <p><strong>Rayon de l'horizon des événements :</strong> ${a.k} ${fmtNum(a.radiusKm)} km · ${b.k} ${fmtNum(b.radiusKm)} km</p>
+    <p><strong>Distance :</strong> ${distLine}</p>
+  </div>`;
+}
+
 /* ============ RENDU : HISTOIRE ============ */
 function renderHistory() {
   document.getElementById("timeline").innerHTML = TIMELINE.map(t => `
@@ -1414,6 +1482,10 @@ populateGalaxyComparator();
 renderGalaxyComparator();
 document.getElementById("cmp-gal-a").addEventListener("change", renderGalaxyComparator);
 document.getElementById("cmp-gal-b").addEventListener("change", renderGalaxyComparator);
+populateBlackHoleComparator();
+renderBlackHoleComparator();
+document.getElementById("cmp-bh-a").addEventListener("change", renderBlackHoleComparator);
+document.getElementById("cmp-bh-b").addEventListener("change", renderBlackHoleComparator);
 renderHistory();
 renderQuiz();
 renderNatal();

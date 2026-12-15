@@ -10,7 +10,7 @@ Un atelier web en français pour calculer un thème natal, le lire pas à pas, s
 - **Transits** — compare le ciel du jour au thème natal calculé.
 - **Synastrie** — compare les thèmes de deux personnes et leurs aspects croisés.
 - **Atlas** — signes, éléments, modalités, planètes, maisons et aspects.
-- **Astronomie** — faits réels sur chaque corps (distance, taille, lunes), en contrepoint de l'Atlas ; trois comparateurs deux-par-deux, visuels et chiffrés : planètes/corps du système (diamètre, distance au Soleil, période orbitale), étoiles connues (rayon solaire, distance, température de surface) et galaxies connues (diamètre, distance).
+- **Astronomie** — faits réels sur chaque corps (distance, taille, lunes), en contrepoint de l'Atlas ; quatre comparateurs deux-par-deux, visuels et chiffrés : planètes/corps du système (diamètre, distance au Soleil, période orbitale), étoiles connues (rayon solaire, distance, température de surface), galaxies connues (diamètre, distance) et trous noirs connus (masse, rayon de l'horizon des événements, distance).
 - **Histoire** — frise chronologique, de la Mésopotamie à aujourd'hui.
 - **Quiz** — cinq questions pour vérifier ce qui est retenu.
 
