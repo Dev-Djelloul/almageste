@@ -1,4 +1,4 @@
-/* ============ HERO 3D : SYSTÈME SOLAIRE (avec bloom) ============ */
+/* ============ HERO 3D : SYSTÈME SOLAIRE (bloom, lunes réelles, sondes, horloge simulée) ============ */
 (async function () {
   const hero = document.getElementById("hero");
   const canvas = document.getElementById("solar-canvas");
@@ -11,10 +11,9 @@
     const { UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js");
     const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
 
-    /* Copie locale, isolée dans ce module, des éléments orbitaux et de la résolution de Kepler
-       déjà utilisés par le moteur d'éphémérides du site (voir plus haut « CALCUL CÉLESTE ») :
-       mêmes données, même formule, aucune incidence sur les calculs du thème natal. */
+    /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
+    const JD_REF = 2461000.5; // référence proche de la construction du site (15 déc. 2026)
     const EL3D = {
       Terre:   [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
       Mercure: [0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
@@ -39,10 +38,23 @@
       const y = (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp;
       return [x, y];
     }
+    function angleAt(elKey, JD) {
+      const T = (JD - 2451545) / 36525;
+      const [x, y] = helio3D(elKey, T);
+      return Math.atan2(y, x);
+    }
 
-    /* Données réelles affichées sur les étiquettes et le panneau d'information :
-       distances moyennes au Soleil (millions de km et UA), période orbitale, lunes connues.
-       Copie locale, cohérente avec l'onglet Astronomie mais indépendante de lui. */
+    /* ===== Horloge simulée : pilote toutes les positions, comme le lecteur temporel d'Eyes on the Solar System ===== */
+    function nowJD() { return Date.now() / 86400000 + 2440587.5; }
+    let simJD = nowJD();
+    const RATE_LADDER = [-20000, -2000, -200, -20, -2, -0.5, 0.5, 2, 20, 200, 2000, 20000]; // jours simulés / seconde réelle
+    let rateIdx = 7; // 2 j/s par défaut
+    let simRunning = true;
+
+    /* ===== Données réelles des corps : distances, périodes, lunes (source JPL/SSD), sondes (sources publiques NASA/ESA) =====
+       Lunes : Terre, Mars et Jupiter/Saturne transcrites verbatim depuis ssd.jpl.nasa.gov/sats/elem (JPL).
+       Uranus/Neptune : extraites de la même source, non recoupées ligne à ligne — à confirmer si une rigueur
+       absolue est requise. Rayons manquants (lunes irrégulières, non mesurées précisément) : non affichés plutôt qu'estimés. */
     const REAL = {
       Soleil:  { label: "Soleil" },
       Mercure: { label: "Mercure", distKm: 57.9,   au: 0.39,  periodDays: 88,    moons: 0 },
@@ -54,19 +66,233 @@
       Uranus:  { label: "Uranus",  distKm: 2871,   au: 19.19, periodDays: 30687, moons: 28 },
       Neptune: { label: "Neptune", distKm: 4497,   au: 30.07, periodDays: 60190, moons: 16 }
     };
+
+    const MOONS = {
+      Terre: [{ name: "Lune", aKm: 384400, periodDays: 27.322, radiusKm: 1737.4 }],
+      Mars: [
+        { name: "Phobos", aKm: 9375, periodDays: 0.3187, radiusKm: 11.08 },
+        { name: "Deimos", aKm: 23457, periodDays: 1.2625, radiusKm: 6.2 }
+      ],
+      Jupiter: [
+        { name: "Io", aKm: 421800, periodDays: 1.762732, radiusKm: 1821.49 },
+        { name: "Europe", aKm: 671100, periodDays: 3.525463, radiusKm: 1560.80 },
+        { name: "Ganymède", aKm: 1070400, periodDays: 7.155588, radiusKm: 2631.20 },
+        { name: "Callisto", aKm: 1882700, periodDays: 16.690440, radiusKm: 2410.30 },
+        { name: "Amalthée", aKm: 181400, periodDays: 0.499918, radiusKm: 83.50 },
+        { name: "Thébé", aKm: 221900, periodDays: 0.676105, radiusKm: 49.30 },
+        { name: "Adrastée", aKm: 129000, periodDays: 0.298260, radiusKm: 8.20 },
+        { name: "Métis", aKm: 128000, periodDays: 0.294779, radiusKm: 21.50 },
+        { name: "Himalia", aKm: 11439000, periodDays: 249.9090, radiusKm: 85.00 },
+        { name: "Elara", aKm: 11710700, periodDays: 258.8861 },
+        { name: "Pasiphaé", aKm: 23463200, periodDays: 734.4215 },
+        { name: "Sinopé", aKm: 23679300, periodDays: 744.5951 },
+        { name: "Lysithée", aKm: 11699100, periodDays: 258.5035 },
+        { name: "Carmé", aKm: 23139200, periodDays: 719.2806 },
+        { name: "Ananké", aKm: 21029500, periodDays: 623.1097 },
+        { name: "Léda", aKm: 11145200, periodDays: 240.3264 },
+        { name: "Callirrhoé", aKm: 23789400, periodDays: 749.7910 },
+        { name: "Themisto", aKm: 7397000, periodDays: 129.9681 },
+        { name: "Magaclite", aKm: 23640100, periodDays: 742.7715 },
+        { name: "Taygète", aKm: 23103400, periodDays: 717.5917 },
+        { name: "Chaldène", aKm: 22926300, periodDays: 709.3625 },
+        { name: "Harpalyké", aKm: 20887500, periodDays: 616.7833 },
+        { name: "Kalyké", aKm: 23298000, periodDays: 726.7007 },
+        { name: "Iocaste", aKm: 21062300, periodDays: 624.5479 },
+        { name: "Érinomé", aKm: 23027200, periodDays: 714.0542 },
+        { name: "Isonoé", aKm: 22976300, periodDays: 711.6604 },
+        { name: "Praxidiké", aKm: 20931100, periodDays: 618.7229 },
+        { name: "Autonoé", aKm: 23785200, periodDays: 749.6097 },
+        { name: "Thyoné", aKm: 20972700, periodDays: 620.5875 },
+        { name: "Hermippé", aKm: 21103600, periodDays: 626.3799 },
+        { name: "Aitné", aKm: 23059400, periodDays: 715.5396 },
+        { name: "Eurydomé", aKm: 22894500, periodDays: 707.8569 },
+        { name: "Euanthé", aKm: 20822900, periodDays: 613.9278 },
+        { name: "Euporie", aKm: 19261900, periodDays: 546.1778 },
+        { name: "Orthosie", aKm: 20897800, periodDays: 617.2347 },
+        { name: "Sponde", aKm: 23538700, periodDays: 737.9542 },
+        { name: "Kalé", aKm: 23047800, periodDays: 715.0160 },
+        { name: "Pasithée", aKm: 22840800, periodDays: 705.4090 },
+        { name: "Hégémone", aKm: 23342600, periodDays: 728.7743 },
+        { name: "Mnémé", aKm: 20815800, periodDays: 613.6104 },
+        { name: "Aédée", aKm: 23773100, periodDays: 749.0708 },
+        { name: "Thelxinoé", aKm: 20972300, periodDays: 620.5458 },
+        { name: "Arché", aKm: 23093200, periodDays: 717.1056 },
+        { name: "Kallichore", aKm: 23017100, periodDays: 713.5931 },
+        { name: "Hélické", aKm: 20911400, periodDays: 617.8625 },
+        { name: "Carpo", aKm: 17039500, periodDays: 454.4000 },
+        { name: "Eukeladé", aKm: 23062400, periodDays: 715.6868 },
+        { name: "Cyllène", aKm: 23650000, periodDays: 743.2062 },
+        { name: "Korè", aKm: 24203300, periodDays: 769.4229 },
+        { name: "Hersé", aKm: 23146700, periodDays: 719.6264 },
+        { name: "Dia", aKm: 12257900, periodDays: 277.2472 },
+        { name: "Eirèné", aKm: 23051300, periodDays: 715.1910 },
+        { name: "Philophrosyne", aKm: 22600200, periodDays: 694.2042 },
+        { name: "Euphème", aKm: 20763400, periodDays: 611.3160 },
+        { name: "Valetudo", aKm: 18690100, periodDays: 522.0743 },
+        { name: "Pandia", aKm: 11479600, periodDays: 251.2319 },
+        { name: "Ersa", aKm: 11399400, periodDays: 248.6153 }
+      ],
+      Saturne: [
+        { name: "Mimas", aKm: 186000, periodDays: 0.942422, radiusKm: 198.20 },
+        { name: "Encelade", aKm: 238400, periodDays: 1.370218, radiusKm: 252.10 },
+        { name: "Téthys", aKm: 295000, periodDays: 1.887802, radiusKm: 531.10 },
+        { name: "Dioné", aKm: 377700, periodDays: 2.736916, radiusKm: 561.40 },
+        { name: "Rhéa", aKm: 527200, periodDays: 4.517503, radiusKm: 763.50 },
+        { name: "Titan", aKm: 1221900, periodDays: 15.945448, radiusKm: 2574.76 },
+        { name: "Hypérion", aKm: 1481500, periodDays: 21.276658, radiusKm: 135.00 },
+        { name: "Japet", aKm: 3561700, periodDays: 79.331002, radiusKm: 734.30 },
+        { name: "Phoebé", aKm: 12929400, periodDays: 550.303910, radiusKm: 106.50 },
+        { name: "Hélène", aKm: 377600, periodDays: 2.736916, radiusKm: 18.00 },
+        { name: "Télesto", aKm: 295000, periodDays: 1.887802 },
+        { name: "Calypso", aKm: 295000, periodDays: 1.887803 },
+        { name: "Méthone", aKm: 194700, periodDays: 1.009549 },
+        { name: "Pollux", aKm: 377600, periodDays: 2.736916 },
+        { name: "Janus", aKm: 151500, periodDays: 0.697353, radiusKm: 89.2 },
+        { name: "Épiméthée", aKm: 151400, periodDays: 0.697012, radiusKm: 58.2 },
+        { name: "Atlas", aKm: 137700, periodDays: 0.604602, radiusKm: 15.1 },
+        { name: "Prométhée", aKm: 139400, periodDays: 0.615878, radiusKm: 43.1 },
+        { name: "Pandore", aKm: 141700, periodDays: 0.631369, radiusKm: 40.6 },
+        { name: "Pan", aKm: 133600, periodDays: 0.575051, radiusKm: 14.0 },
+        { name: "Pallène", aKm: 212300, periodDays: 1.156059 },
+        { name: "Daphnis", aKm: 136500, periodDays: 0.594080 },
+        { name: "Anthé", aKm: 198100, periodDays: 1.038898 },
+        { name: "Égéon", aKm: 167500, periodDays: 0.808115 },
+        { name: "Ymir", aKm: 22955600, periodDays: 1298.6819 },
+        { name: "Paaliaq", aKm: 14997700, periodDays: 685.7153 },
+        { name: "Tarvos", aKm: 18216600, periodDays: 917.9840 },
+        { name: "Ijiraq", aKm: 11344700, periodDays: 451.1201 },
+        { name: "Suttungr", aKm: 19391900, periodDays: 1008.2451 },
+        { name: "Kiviuq", aKm: 11307400, periodDays: 448.9076 },
+        { name: "Mundilfari", aKm: 18588200, periodDays: 946.2903 },
+        { name: "Albiorix", aKm: 16329200, periodDays: 779.0701 },
+        { name: "Skathi", aKm: 15575400, periodDays: 725.7313 },
+        { name: "Erriapus", aKm: 17506900, periodDays: 864.9236 },
+        { name: "Siarnaq", aKm: 17881100, periodDays: 892.6799 },
+        { name: "Thrymr", aKm: 20330500, periodDays: 1082.2292 },
+        { name: "Narvi", aKm: 19285000, periodDays: 999.9417 },
+        { name: "Aegir", aKm: 20664400, periodDays: 1109.1278 },
+        { name: "Bebhionn", aKm: 17027300, periodDays: 829.6437 },
+        { name: "Bergelmir", aKm: 19268100, periodDays: 998.6187 },
+        { name: "Bestla", aKm: 20337800, periodDays: 1082.9444 },
+        { name: "Farbauti", aKm: 20290700, periodDays: 1079.1243 },
+        { name: "Fenrir", aKm: 22330800, periodDays: 1245.9215 },
+        { name: "Fornjot", aKm: 24936800, periodDays: 1470.3618 },
+        { name: "Hati", aKm: 19695000, periodDays: 1032.0236 },
+        { name: "Hyrrokkin", aKm: 18340900, periodDays: 927.4569 },
+        { name: "Kari", aKm: 22032100, periodDays: 1220.9757 },
+        { name: "Loge", aKm: 22919200, periodDays: 1295.5243 },
+        { name: "Skoll", aKm: 17623400, periodDays: 873.5736 },
+        { name: "Surtur", aKm: 22748000, periodDays: 1281.1396 },
+        { name: "Jarnsaxa", aKm: 19273500, periodDays: 999.1271 },
+        { name: "Greip", aKm: 18380000, periodDays: 930.4389 },
+        { name: "Tarqeq", aKm: 17751000, periodDays: 882.8514 },
+        { name: "Gridr", aKm: 19250600, periodDays: 997.3319 },
+        { name: "Angrboda", aKm: 20591500, periodDays: 1103.1986 },
+        { name: "Skrymir", aKm: 21447400, periodDays: 1172.7215 },
+        { name: "Gerd", aKm: 20947500, periodDays: 1131.9062 },
+        { name: "Eggther", aKm: 19844600, periodDays: 1043.8035 },
+        { name: "Beli", aKm: 20703700, periodDays: 1112.2687 },
+        { name: "Gunnlod", aKm: 21141800, periodDays: 1147.7354 },
+        { name: "Thiazzi", aKm: 23577500, periodDays: 1351.8319 },
+        { name: "Alvaldi", aKm: 21993800, periodDays: 1217.8042 },
+        { name: "Geirrod", aKm: 22259400, periodDays: 1240.0465 }
+      ],
+      Uranus: [
+        { name: "Miranda", aKm: 129846, periodDays: 1.413479, radiusKm: 235.8 },
+        { name: "Ariel", aKm: 190929, periodDays: 2.520379, radiusKm: 578.9 },
+        { name: "Umbriel", aKm: 265986, periodDays: 4.144177, radiusKm: 584.7 },
+        { name: "Titania", aKm: 436298, periodDays: 8.705869, radiusKm: 788.9 },
+        { name: "Obéron", aKm: 583511, periodDays: 13.463237, radiusKm: 761.4 },
+        { name: "Puck", aKm: 86004, periodDays: 0.761833 },
+        { name: "Cordélia", aKm: 49755, periodDays: 0.3347 },
+        { name: "Ophélie", aKm: 53765, periodDays: 0.3764 },
+        { name: "Bianca", aKm: 59170, periodDays: 0.4347 },
+        { name: "Cressida", aKm: 61770, periodDays: 0.4639 },
+        { name: "Desdémone", aKm: 62663, periodDays: 0.4736 },
+        { name: "Juliette", aKm: 64362, periodDays: 0.4931 },
+        { name: "Portia", aKm: 66101, periodDays: 0.5132 },
+        { name: "Rosalinde", aKm: 69930, periodDays: 0.5583 },
+        { name: "Bélinda", aKm: 75258, periodDays: 0.6236 },
+        { name: "Perdita", aKm: 76418, periodDays: 0.6382 },
+        { name: "Mab", aKm: 97737, periodDays: 0.9229 },
+        { name: "Cupidon", aKm: 74396, periodDays: 0.6125 },
+        { name: "Caliban", aKm: 7167000, periodDays: 580 },
+        { name: "Sycorax", aKm: 12193200, periodDays: 1286 },
+        { name: "Prospero", aKm: 16221000, periodDays: 1974 },
+        { name: "Setebos", aKm: 17519800, periodDays: 2215 },
+        { name: "Stephano", aKm: 7951400, periodDays: 677 },
+        { name: "Trinculo", aKm: 8502600, periodDays: 749 },
+        { name: "Francisco", aKm: 4275700, periodDays: 267 },
+        { name: "Margaret", aKm: 14425000, periodDays: 1655 },
+        { name: "Ferdinand", aKm: 20421400, periodDays: 2788 }
+      ],
+      Neptune: [
+        { name: "Naïade", aKm: 48300, periodDays: 0.2951, radiusKm: 29.00 },
+        { name: "Thalassa", aKm: 50100, periodDays: 0.3118, radiusKm: 40.00 },
+        { name: "Despina", aKm: 52600, periodDays: 0.3347, radiusKm: 74.00 },
+        { name: "Galatée", aKm: 62000, periodDays: 0.4292, radiusKm: 79.00 },
+        { name: "Larissa", aKm: 73600, periodDays: 0.5549, radiusKm: 96.00 },
+        { name: "Hippocampe", aKm: 105300, periodDays: 0.9507 },
+        { name: "Protée", aKm: 117700, periodDays: 1.1229, radiusKm: 208.00 },
+        { name: "Triton", aKm: 354800, periodDays: 5.8792, radiusKm: 1352.60 },
+        { name: "Néréide", aKm: 5513900, periodDays: 360.133039, radiusKm: 170.00 },
+        { name: "Halimède", aKm: 16590500, periodDays: 1879 },
+        { name: "Psamathée", aKm: 47646600, periodDays: 9149 },
+        { name: "Sao", aKm: 22239900, periodDays: 2919 },
+        { name: "Laomédie", aKm: 23499900, periodDays: 3168 },
+        { name: "Néso", aKm: 49897800, periodDays: 9805 }
+      ]
+    };
+
+    /* Sondes : sélection raisonnée de missions interplanétaires majeures, pas un registre exhaustif.
+       Position et trajectoire simplifiées (non télémétrées en direct : JPL Horizons ne répond pas aux requêtes
+       depuis un navigateur — aucune API publique ne permet un vrai suivi temps réel sans serveur intermédiaire).
+       Distances données à titre indicatif, approximatives à la date de construction (déc. 2026). */
+    const SPACECRAFT = [
+      { key: "Voyager1", name: "Voyager 1", type: "escaping", launch: "5 sept. 1977", distAU: 167, auPerYear: 3.58, angleDeg: 35,
+        desc: "L'objet le plus lointain jamais envoyé par l'humanité. Sorti de l'héliopause en 2012, elle vole aujourd'hui dans l'espace interstellaire." },
+      { key: "Voyager2", name: "Voyager 2", type: "escaping", launch: "20 août 1977", distAU: 140, auPerYear: 3.3, angleDeg: -50,
+        desc: "Seule sonde à avoir survolé les quatre géantes gazeuses. Dans l'espace interstellaire depuis 2018." },
+      { key: "NewHorizons", name: "New Horizons", type: "escaping", launch: "19 janv. 2006", distAU: 62, auPerYear: 3.0, angleDeg: 100,
+        desc: "A survolé Pluton en 2015 puis l'objet de la ceinture de Kuiper Arrokoth en 2019. Poursuit sa route dans la ceinture de Kuiper." },
+      { key: "Parker", name: "Parker Solar Probe", type: "orbiting", launch: "12 août 2018", orbit: 8, periodDays: 90,
+        desc: "L'objet qui s'est approché le plus près du Soleil (environ 6,1 millions de km de sa surface). Étudie la couronne solaire." },
+      { key: "BepiColombo", name: "BepiColombo", type: "orbiting", launch: "20 oct. 2018", orbit: 11, periodDays: 120,
+        desc: "Mission conjointe ESA/JAXA en approche de Mercure, orbite prévue en 2026." },
+      { key: "EuropaClipper", name: "Europa Clipper", type: "orbiting", launch: "14 oct. 2024", orbit: 28, periodDays: 420,
+        desc: "En croisière vers Jupiter, pour étudier l'océan sous la glace d'Europe. Arrivée prévue vers 2030." },
+      { key: "Lucy", name: "Lucy", type: "trojan", launch: "16 oct. 2021",
+        desc: "En tournée des astéroïdes troyens de Jupiter — des corps piégés sur son orbite, 60° en avance ou en retard." },
+      { key: "Juno", name: "Juno", type: "moon", parent: "Jupiter", orbit: 5.2, periodDays: 53,
+        desc: "En orbite polaire autour de Jupiter depuis 2016, elle sonde son atmosphère et son champ magnétique." }
+    ];
+
+    const MOON_PALETTE = {
+      Lune: 0xcfc9bd, Phobos: 0x8a7d6e, Deimos: 0x8a7d6e,
+      Io: 0xdccb6a, Europe: 0xd8cfc0, Ganymède: 0x9a8f7e, Callisto: 0x5e5346,
+      Titan: 0xd9a86c, Encelade: 0xe8eef2, Mimas: 0xbcbcbc, Rhéa: 0xc9c9c9, Japet: 0x8f8070, Téthys: 0xcfcfcf, Dioné: 0xc3c3c3,
+      Miranda: 0xa8a8a8, Ariel: 0xc7c7c7, Umbriel: 0x6b6b6b, Titania: 0x9c9c9c, Obéron: 0x8c8c8c,
+      Triton: 0xd7e3ea
+    };
+    function moonColor(name) { return MOON_PALETTE[name] || 0x7a7a7a; }
+    function logOrbits(list, rMin, rMax) {
+      const ks = list.map(m => m.aKm);
+      const lo = Math.log(Math.min(...ks)), hi = Math.log(Math.max(...ks));
+      return list.map(m => ({ ...m, orbit: hi > lo ? rMin + (Math.log(m.aKm) - lo) / (hi - lo) * (rMax - rMin) : (rMin + rMax) / 2 }));
+    }
     function fmtDist(km) {
       const s = km < 1000 ? km.toFixed(1).replace(".", ",") : Math.round(km).toLocaleString("fr-FR");
       return s + " M km";
     }
     function fmtPeriod(days) {
-      if (days < 1000) return Math.round(days) + " jours";
-      const years = days / 365.25;
+      if (Math.abs(days) < 1000) return Math.round(Math.abs(days)) + " jours";
+      const years = Math.abs(days) / 365.25;
       return (years >= 10 ? Math.round(years) : years.toFixed(1)).toString().replace(".", ",") + " ans";
     }
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(50, hero.clientWidth / Math.max(hero.clientHeight, 1), 0.1, 2000);
+    const camera = new THREE.PerspectiveCamera(50, hero.clientWidth / Math.max(hero.clientHeight, 1), 0.05, 4000);
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(hero.clientWidth, hero.clientHeight);
@@ -89,7 +315,6 @@
       return t;
     }
 
-    /* Fond : voie lactée réelle (Solar System Scope) + étoiles proches en points */
     const milky = loadTex("2k_stars_milky_way.jpg", true);
     if ("mapping" in milky) milky.mapping = THREE.EquirectangularReflectionMapping;
     scene.background = milky;
@@ -98,54 +323,39 @@
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       const r = 300 + Math.random() * 480;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      starPos[i * 3 + 2] = r * Math.cos(phi);
+      const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+      starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+      starPos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th);
+      starPos[i * 3 + 2] = r * Math.cos(ph);
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
-    const starMat = new THREE.PointsMaterial({ color: 0xe8e3d4, size: 1.1, sizeAttenuation: true, transparent: true, opacity: 0.7 });
-    scene.add(new THREE.Points(starGeo, starMat));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe8e3d4, size: 1.1, sizeAttenuation: true, transparent: true, opacity: 0.7 })));
 
-    /* Soleil, texture réelle ; le halo est désormais le bloom (post-traitement), plus de sprite peint à la main. */
     const sun = new THREE.Mesh(new THREE.SphereGeometry(7, 48, 48), new THREE.MeshBasicMaterial({ map: loadTex("2k_sun.jpg", true) }));
     scene.add(sun);
-
     scene.add(new THREE.PointLight(0xfff3d6, 2.4, 0, 0));
     scene.add(new THREE.AmbientLight(0x404868, 0.4));
 
-    /* Position de départ réelle : longitude héliocentrique du jour, via la copie locale du moteur d'éphémérides. */
-    function heliocentricAngleNow(elKey) {
-      try {
-        const JD = Date.now() / 86400000 + 2440587.5;
-        const T = (JD - 2451545) / 36525;
-        const [x, y] = helio3D(elKey, T);
-        return Math.atan2(y, x);
-      } catch (e) { return Math.random() * Math.PI * 2; }
-    }
-
     const PLANET_3D = [
-      { elKey: "Mercure", tex: "2k_mercury.jpg", size: 0.9, orbit: 12, speed: 4.15, tilt: 0.03 },
-      { elKey: "Venus", tex: "2k_venus_surface.jpg", atmosTex: "2k_venus_atmosphere.jpg", size: 1.4, orbit: 16, speed: 1.62, tilt: 0.05 },
-      { elKey: "Terre", tex: "2k_earth_daymap.jpg", cloudsTex: "2k_earth_clouds.jpg", moon: true, size: 1.5, orbit: 21, speed: 1.00, tilt: 0.41 },
-      { elKey: "Mars", tex: "2k_mars.jpg", size: 1.1, orbit: 26, speed: 0.53, tilt: 0.44 },
-      { elKey: "Jupiter", tex: "2k_jupiter.jpg", size: 3.6, orbit: 36, speed: 0.084, tilt: 0.05 },
-      { elKey: "Saturne", tex: "2k_saturn.jpg", ringTex: "2k_saturn_ring_alpha.png", size: 3.1, orbit: 46, speed: 0.034, tilt: 0.47, ring: true },
-      { elKey: "Uranus", tex: "2k_uranus.jpg", size: 2.1, orbit: 55, speed: 0.012, tilt: 1.71 },
-      { elKey: "Neptune", tex: "2k_neptune.jpg", size: 2.0, orbit: 63, speed: 0.006, tilt: 0.49 }
+      { elKey: "Mercure", tex: "2k_mercury.jpg", size: 0.9, orbit: 12, tilt: 0.03 },
+      { elKey: "Venus", tex: "2k_venus_surface.jpg", atmosTex: "2k_venus_atmosphere.jpg", size: 1.4, orbit: 16, tilt: 0.05 },
+      { elKey: "Terre", tex: "2k_earth_daymap.jpg", cloudsTex: "2k_earth_clouds.jpg", size: 1.5, orbit: 21, tilt: 0.41 },
+      { elKey: "Mars", tex: "2k_mars.jpg", size: 1.1, orbit: 26, tilt: 0.44 },
+      { elKey: "Jupiter", tex: "2k_jupiter.jpg", size: 3.6, orbit: 36, tilt: 0.05 },
+      { elKey: "Saturne", tex: "2k_saturn.jpg", ringTex: "2k_saturn_ring_alpha.png", size: 3.1, orbit: 46, tilt: 0.47, ring: true },
+      { elKey: "Uranus", tex: "2k_uranus.jpg", size: 2.1, orbit: 55, tilt: 1.71 },
+      { elKey: "Neptune", tex: "2k_neptune.jpg", size: 2.0, orbit: 63, tilt: 0.49 }
     ];
 
-    const moonPivots = [];
-    const pivots = PLANET_3D.map(p => {
+    const planetPivots = []; // { elKey, pivot, mesh, size }
+    PLANET_3D.forEach(p => {
       const inclDeg = (EL3D[p.elKey] && EL3D[p.elKey][4]) || 0;
       const inclineGroup = new THREE.Object3D();
       inclineGroup.rotation.x = inclDeg * D;
       scene.add(inclineGroup);
 
       const pivot = new THREE.Object3D();
-      pivot.rotation.y = heliocentricAngleNow(p.elKey);
       inclineGroup.add(pivot);
 
       const mesh = new THREE.Mesh(
@@ -157,29 +367,14 @@
       pivot.add(mesh);
 
       if (p.cloudsTex) {
-        const clouds = new THREE.Mesh(
-          new THREE.SphereGeometry(p.size * 1.015, 48, 48),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: loadTex(p.cloudsTex, false), transparent: true, depthWrite: false, roughness: 1 })
-        );
+        const clouds = new THREE.Mesh(new THREE.SphereGeometry(p.size * 1.015, 48, 48),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: loadTex(p.cloudsTex, false), transparent: true, depthWrite: false, roughness: 1 }));
         mesh.add(clouds);
       }
       if (p.atmosTex) {
-        const atmos = new THREE.Mesh(
-          new THREE.SphereGeometry(p.size * 1.02, 32, 32),
-          new THREE.MeshBasicMaterial({ map: loadTex(p.atmosTex, true), transparent: true, opacity: 0.55, depthWrite: false })
-        );
+        const atmos = new THREE.Mesh(new THREE.SphereGeometry(p.size * 1.02, 32, 32),
+          new THREE.MeshBasicMaterial({ map: loadTex(p.atmosTex, true), transparent: true, opacity: 0.55, depthWrite: false }));
         mesh.add(atmos);
-      }
-      if (p.moon) {
-        const moonPivot = new THREE.Object3D();
-        mesh.add(moonPivot);
-        const moonMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(p.size * 0.27, 24, 24),
-          new THREE.MeshStandardMaterial({ map: loadTex("2k_moon.jpg", true), roughness: 1 })
-        );
-        moonMesh.position.x = p.size * 3.4;
-        moonPivot.add(moonMesh);
-        moonPivots.push(moonPivot);
       }
       if (p.ring) {
         const inner = p.size * 1.4, outer = p.size * 2.3;
@@ -200,31 +395,125 @@
         const a = (i / 128) * Math.PI * 2;
         orbitPts.push(new THREE.Vector3(Math.cos(a) * p.orbit, 0, Math.sin(a) * p.orbit));
       }
-      inclineGroup.add(new THREE.LineLoop(
-        new THREE.BufferGeometry().setFromPoints(orbitPts),
-        new THREE.LineBasicMaterial({ color: 0x3a4568, transparent: true, opacity: 0.5 })
-      ));
-      return { pivot, speed: p.speed, mesh };
+      inclineGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(orbitPts),
+        new THREE.LineBasicMaterial({ color: 0x3a4568, transparent: true, opacity: 0.5 })));
+
+      planetPivots.push({ elKey: p.elKey, pivot, mesh, size: p.size });
+    });
+    function planetByKey(k) { return planetPivots.find(p => p.elKey === k); }
+
+    /* ===== Registre unique de tout corps sélectionnable : Soleil, planètes, lunes, sondes ===== */
+    const allBodies = {}; // key -> { mesh, kind, size, parentKey, real, moonGroup? }
+    allBodies.Soleil = { mesh: sun, kind: "sun", size: 7 };
+    planetPivots.forEach(pp => { allBodies[pp.elKey] = { mesh: pp.mesh, kind: "planet", size: pp.size }; });
+
+    /* ===== Systèmes de lunes : construits pour chaque planète qui en a, masqués par défaut ===== */
+    const moonGroupByPlanet = {};
+    Object.keys(MOONS).forEach(planetKey => {
+      const pp = planetByKey(planetKey);
+      if (!pp) return;
+      const group = new THREE.Group();
+      group.visible = false;
+      pp.mesh.add(group);
+      moonGroupByPlanet[planetKey] = group;
+
+      const scaled = logOrbits(MOONS[planetKey], pp.size * 1.8, pp.size * 13);
+      scaled.forEach(m => {
+        const isMajor = !!m.radiusKm;
+        const visSize = isMajor ? Math.max(Math.min(Math.pow(m.radiusKm, 0.4) * 0.065, pp.size * 0.9), 0.07) : 0.05;
+        const moonPivot = new THREE.Object3D();
+        moonPivot.rotation.y = Math.random() * Math.PI * 2; // phase initiale inconnue : approximation
+        group.add(moonPivot);
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(Math.max(visSize, 0.16), 10, 10),
+          new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.x = m.orbit;
+        moonPivot.add(hit);
+        const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(visSize, isMajor ? 20 : 6, isMajor ? 20 : 6),
+          new THREE.MeshStandardMaterial({ color: moonColor(m.name), roughness: 0.95 }));
+        hit.add(moonMesh);
+
+        const key = planetKey + ":" + m.name;
+        allBodies[key] = { mesh: hit, kind: "moon", size: visSize, parentKey: planetKey,
+          real: { label: m.name, distKm: m.aKm / 1000, periodDays: m.periodDays, radiusKm: m.radiusKm, major: isMajor },
+          pivot: moonPivot, periodDays: m.periodDays };
+      });
     });
 
-    /* ============ CORPS NAVIGABLES : étiquettes + sélection planète par planète ============ */
-    const bodies = [{ key: "Soleil", mesh: sun, size: 7 }];
-    pivots.forEach((pv, i) => { bodies.push({ key: PLANET_3D[i].elKey, mesh: pv.mesh, size: PLANET_3D[i].size }); });
+    /* ===== Sondes spatiales : trajectoires simplifiées, non télémétrées en direct ===== */
+    const spacecraftGroup = new THREE.Group();
+    scene.add(spacecraftGroup);
+    SPACECRAFT.forEach(s => {
+      const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: 0xd8c08a, roughness: 0.5, metalness: 0.4 }));
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.add(mesh);
+      if (s.type === "moon") {
+        const parentPivot = planetByKey(s.parent);
+        const pivot = new THREE.Object3D();
+        pivot.rotation.y = Math.random() * Math.PI * 2;
+        parentPivot.mesh.add(pivot);
+        hit.position.x = s.orbit;
+        pivot.add(hit);
+        allBodies[s.key] = { mesh: hit, kind: "spacecraft", size: 0.6, parentKey: s.parent, pivot, periodDays: s.periodDays, craft: s };
+      } else {
+        spacecraftGroup.add(hit);
+        allBodies[s.key] = { mesh: hit, kind: "spacecraft", size: 0.6, craft: s };
+      }
+    });
 
+    /* ===== Mise à jour des positions, pilotée par l'horloge simulée ===== */
+    function updatePositions() {
+      planetPivots.forEach(pp => { pp.pivot.rotation.y = angleAt(pp.elKey, simJD); });
+      Object.values(allBodies).forEach(b => {
+        if ((b.kind === "moon" || b.kind === "spacecraft") && b.pivot && b.periodDays) {
+          b.pivot.rotation.y = (simJD / b.periodDays) * Math.PI * 2;
+        }
+      });
+      SPACECRAFT.forEach(s => {
+        const b = allBodies[s.key];
+        if (s.type === "escaping") {
+          const years = (simJD - JD_REF) / 365.25;
+          const dist = Math.max(s.distAU + s.auPerYear * years, 5);
+          const r = 66 + Math.min(Math.max(dist - 30, 0) * 0.12, 24);
+          const a = s.angleDeg * D;
+          b.mesh.parent.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+        } else if (s.type === "orbiting") {
+          const a = (simJD / s.periodDays) * Math.PI * 2;
+          b.mesh.parent.position.set(Math.cos(a) * s.orbit, 0, Math.sin(a) * s.orbit);
+        } else if (s.type === "trojan") {
+          const a = angleAt("Jupiter", simJD) + 60 * D;
+          const orbit = planetByKey("Jupiter").mesh.position.x;
+          b.mesh.parent.position.set(Math.cos(a) * orbit, 0, Math.sin(a) * orbit);
+        }
+      });
+    }
+
+    /* ===== Étiquettes + panneau d'info + menu latéral ===== */
     const labelLayer = document.createElement("div");
     labelLayer.className = "planet-labels";
     hero.appendChild(labelLayer);
 
-    const labelEls = bodies.map(b => {
-      const real = REAL[b.key];
+    function bodyLabelText(key, b) {
+      if (key === "Soleil") return { name: "Soleil", sub: "" };
+      if (b.kind === "planet") { const r = REAL[key]; return { name: r.label, sub: fmtDist(r.distKm) }; }
+      if (b.kind === "moon") return { name: b.real.label, sub: b.real.major ? fmtDist(b.real.distKm) : "" };
+      if (b.kind === "spacecraft") return { name: b.craft.name, sub: "" };
+      return { name: key, sub: "" };
+    }
+    const persistentLabelKeys = new Set(["Soleil", ...planetPivots.map(p => p.elKey), ...SPACECRAFT.map(s => s.key)]);
+    Object.keys(MOONS).forEach(pk => { MOONS[pk].forEach(m => { if (m.radiusKm) persistentLabelKeys.add(pk + ":" + m.name); }); });
+
+    const labelEls = {};
+    Object.keys(allBodies).forEach(key => {
+      const b = allBodies[key];
+      const t = bodyLabelText(key, b);
       const el = document.createElement("button");
       el.type = "button";
-      el.className = "planet-label";
-      el.innerHTML = '<span class="planet-label-name">' + real.label + "</span>" +
-        (real.distKm ? '<span class="planet-label-dist">' + fmtDist(real.distKm) + "</span>" : "");
-      el.addEventListener("click", (e) => { e.stopPropagation(); selectBody(b.key); });
+      el.className = "planet-label" + (b.kind === "moon" ? " is-moon" : "") + (b.kind === "spacecraft" ? " is-craft" : "");
+      el.innerHTML = '<span class="planet-label-name">' + t.name + "</span>" + (t.sub ? '<span class="planet-label-dist">' + t.sub + "</span>" : "");
+      el.addEventListener("click", (e) => { e.stopPropagation(); selectBody(key); });
+      el.style.display = "none";
       labelLayer.appendChild(el);
-      return el;
+      labelEls[key] = el;
     });
 
     const infoPanel = document.createElement("div");
@@ -233,16 +522,27 @@
 
     function renderInfo(key) {
       if (!key) { infoPanel.classList.remove("visible"); return; }
-      const real = REAL[key];
-      let html = '<button type="button" class="hero-info-back">← Vue d\'ensemble</button><h4>' + real.label + "</h4>";
+      const b = allBodies[key];
+      let html = '<button type="button" class="hero-info-back">← Vue d\'ensemble</button>';
       if (key === "Soleil") {
-        html += "<p>Étoile naine jaune (type G2V), centre du système. Rayon d'environ 696 000 km, soit 109 fois celui de la Terre.</p>";
-      } else {
-        html += '<ul>' +
-          '<li><span>Distance au Soleil</span><strong>' + fmtDist(real.distKm) + " (" + real.au.toString().replace(".", ",") + ' UA)</strong></li>' +
-          '<li><span>Période orbitale</span><strong>' + fmtPeriod(real.periodDays) + "</strong></li>" +
-          '<li><span>Lunes connues</span><strong>' + real.moons + "</strong></li>" +
-          "</ul>";
+        html += "<h4>Soleil</h4><p>Étoile naine jaune (type G2V), centre du système. Rayon d'environ 696 000 km, soit 109 fois celui de la Terre.</p>";
+      } else if (b.kind === "planet") {
+        const r = REAL[key];
+        html += "<h4>" + r.label + "</h4><ul>" +
+          '<li><span>Distance au Soleil</span><strong>' + fmtDist(r.distKm) + " (" + r.au.toString().replace(".", ",") + " UA)</strong></li>" +
+          '<li><span>Période orbitale</span><strong>' + fmtPeriod(r.periodDays) + "</strong></li>" +
+          '<li><span>Lunes connues</span><strong>' + r.moons + "</strong></li></ul>" +
+          (MOONS[key] ? '<p class="hero-info-note">' + MOONS[key].length + " lunes nommées affichées ci-contre, à l'échelle logarithmique.</p>" : "");
+      } else if (b.kind === "moon") {
+        const parentLabel = REAL[b.parentKey].label, mr = b.real;
+        html += "<h4>" + mr.label + "</h4><p class=\"hero-info-sub\">Lune de " + parentLabel + "</p><ul>" +
+          '<li><span>Distance à ' + parentLabel + "</span><strong>" + fmtDist(mr.distKm) + "</strong></li>" +
+          '<li><span>Période orbitale</span><strong>' + fmtPeriod(mr.periodDays) + (mr.periodDays < 0 ? " (rétrograde)" : "") + "</strong></li>" +
+          (mr.radiusKm ? '<li><span>Rayon moyen</span><strong>' + Math.round(mr.radiusKm) + " km</strong></li>" : "") + "</ul>";
+      } else if (b.kind === "spacecraft") {
+        const c = b.craft;
+        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" +
+          '<p class="hero-info-note">Position et trajectoire simplifiées, à titre illustratif — aucune télémétrie en direct (JPL Horizons ne permet pas d\'appel depuis un navigateur).</p>';
       }
       infoPanel.innerHTML = html;
       infoPanel.classList.add("visible");
@@ -250,13 +550,32 @@
     }
 
     let focusKey = null;
+    let activeMoonGroupKey = null;
+    function setMoonGroupVisible(planetKey, visible) {
+      const g = moonGroupByPlanet[planetKey];
+      if (g) g.visible = visible;
+    }
     function selectBody(key) {
+      if (activeMoonGroupKey && activeMoonGroupKey !== key) {
+        const stillRelevant = key && allBodies[key] && (allBodies[key].parentKey === activeMoonGroupKey || key === activeMoonGroupKey);
+        if (!stillRelevant) { setMoonGroupVisible(activeMoonGroupKey, false); activeMoonGroupKey = null; }
+      }
       focusKey = key;
       renderInfo(key);
+      updateMenuSelection(key);
       if (key === null) { radius = 95; return; }
       if (key === "Soleil") { radius = 20; return; }
-      const b = bodies.find(x => x.key === key);
-      if (b) radius = Math.max(b.size * 7, 11);
+      const b = allBodies[key];
+      if (!b) return;
+      if (b.kind === "planet") {
+        radius = Math.max(b.size * 8, 12);
+        if (moonGroupByPlanet[key]) { setMoonGroupVisible(key, true); activeMoonGroupKey = key; }
+      } else if (b.kind === "moon") {
+        radius = Math.max(b.size * 10, 2.5);
+        if (b.parentKey !== activeMoonGroupKey) { setMoonGroupVisible(b.parentKey, true); activeMoonGroupKey = b.parentKey; }
+      } else if (b.kind === "spacecraft") {
+        radius = 4;
+      }
     }
 
     let radius = 95, theta = 0.9, phi = 1.15;
@@ -264,23 +583,17 @@
     const focusTarget = new THREE.Vector3();
     function currentTarget() {
       if (!focusKey || focusKey === "Soleil") return focusTarget.set(0, 0, 0);
-      const b = bodies.find(x => x.key === focusKey);
+      const b = allBodies[focusKey];
       if (b) b.mesh.getWorldPosition(focusTarget); else focusTarget.set(0, 0, 0);
       return focusTarget;
     }
     function updateCamera() {
       const t = currentTarget();
-      camera.position.set(
-        t.x + radius * Math.sin(phi) * Math.cos(theta),
-        t.y + radius * Math.cos(phi),
-        t.z + radius * Math.sin(phi) * Math.sin(theta)
-      );
+      camera.position.set(t.x + radius * Math.sin(phi) * Math.cos(theta), t.y + radius * Math.cos(phi), t.z + radius * Math.sin(phi) * Math.sin(theta));
       camera.lookAt(t);
     }
 
-    document.getElementById("hero-enter")?.addEventListener("click", () => {
-      hero.classList.add("revealed");
-    });
+    document.getElementById("hero-enter")?.addEventListener("click", () => { hero.classList.add("revealed"); });
 
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
@@ -289,18 +602,16 @@
       pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNDC, camera);
-      const hits = raycaster.intersectObjects(bodies.map(b => b.mesh), false);
+      const entries = Object.entries(allBodies).filter(([k, b]) => b.kind !== "moon" || moonGroupByPlanet[b.parentKey]?.visible);
+      const hits = raycaster.intersectObjects(entries.map(([, b]) => b.mesh), false);
       if (hits.length) {
-        const hit = bodies.find(b => b.mesh === hits[0].object);
-        if (hit) selectBody(hit.key);
+        const found = entries.find(([, b]) => b.mesh === hits[0].object);
+        if (found) selectBody(found[0]);
       }
     }
-
     canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; downX = e.clientX; downY = e.clientY; });
     window.addEventListener("pointerup", e => {
-      if (dragging && Math.hypot(e.clientX - downX, e.clientY - downY) < 6 && hero.classList.contains("revealed")) {
-        pickAt(e.clientX, e.clientY);
-      }
+      if (dragging && Math.hypot(e.clientX - downX, e.clientY - downY) < 6 && hero.classList.contains("revealed")) pickAt(e.clientX, e.clientY);
       dragging = false;
     });
     window.addEventListener("pointermove", e => {
@@ -310,17 +621,16 @@
       lastX = e.clientX; lastY = e.clientY;
     });
     canvas.addEventListener("wheel", e => {
-      if (!e.ctrlKey && !e.metaKey) return; // laisse la molette faire défiler la page normalement
+      if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       let min = 28, max = 220;
       if (focusKey === "Soleil") { min = 10; max = 120; }
       else if (focusKey) {
-        const b = bodies.find(x => x.key === focusKey);
-        if (b) { min = b.size * 1.8; max = b.size * 45; }
+        const b = allBodies[focusKey];
+        if (b) { min = b.size * 1.8; max = Math.max(b.size * 45, 20); }
       }
       radius = Math.min(Math.max(radius + e.deltaY * 0.08, min), max);
     }, { passive: false });
-
     window.addEventListener("resize", () => {
       camera.aspect = hero.clientWidth / Math.max(hero.clientHeight, 1);
       camera.updateProjectionMatrix();
@@ -331,32 +641,106 @@
     const labelPos = new THREE.Vector3();
     function updateLabels() {
       const w = hero.clientWidth, h = hero.clientHeight;
-      bodies.forEach((b, i) => {
+      Object.keys(allBodies).forEach(key => {
+        const b = allBodies[key], el = labelEls[key];
+        const isMoonHidden = b.kind === "moon" && !moonGroupByPlanet[b.parentKey]?.visible;
+        const isCraftMoonHidden = b.kind === "spacecraft" && b.parentKey && !moonGroupByPlanet[b.parentKey]?.visible;
+        if (isMoonHidden || isCraftMoonHidden) { el.style.display = "none"; return; }
+        if (!persistentLabelKeys.has(key) && focusKey !== key) { el.style.display = "none"; return; }
         b.mesh.getWorldPosition(labelPos);
         labelPos.project(camera);
-        const el = labelEls[i];
         if (labelPos.z > 1 || labelPos.z < -1) { el.style.display = "none"; return; }
         el.style.display = "";
-        const x = (labelPos.x * 0.5 + 0.5) * w;
-        const y = (1 - (labelPos.y * 0.5 + 0.5)) * h;
+        const x = (labelPos.x * 0.5 + 0.5) * w, y = (1 - (labelPos.y * 0.5 + 0.5)) * h;
         el.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) translate(-50%, -135%)";
       });
     }
 
+    /* ===== Menu de navigation façon Eyes on the Solar System ===== */
+    const menuToggle = document.createElement("button");
+    menuToggle.type = "button";
+    menuToggle.className = "hero-menu-toggle";
+    menuToggle.innerHTML = "☰ Explorer";
+    hero.appendChild(menuToggle);
+
+    const menuPanel = document.createElement("nav");
+    menuPanel.className = "hero-menu";
+    let menuHtml = '<div class="hero-menu-head"><span>Explorer</span><button type="button" class="hero-menu-close">«</button></div><div class="hero-menu-list">';
+    menuHtml += '<button type="button" class="hero-menu-item" data-select="Soleil">☉ Soleil</button>';
+    menuHtml += '<div class="hero-menu-group-title">Planètes</div>';
+    planetPivots.forEach(pp => {
+      menuHtml += '<button type="button" class="hero-menu-item" data-select="' + pp.elKey + '">' + REAL[pp.elKey].label + "</button>";
+      if (MOONS[pp.elKey]) {
+        menuHtml += '<button type="button" class="hero-menu-subtoggle" data-moons="' + pp.elKey + '">Lunes (' + MOONS[pp.elKey].length + ") ▾</button>";
+        menuHtml += '<div class="hero-menu-sub" data-moonlist="' + pp.elKey + '">';
+        MOONS[pp.elKey].forEach(m => { menuHtml += '<button type="button" class="hero-menu-subitem" data-select="' + pp.elKey + ":" + m.name + '">' + m.name + "</button>"; });
+        menuHtml += "</div>";
+      }
+    });
+    menuHtml += '<div class="hero-menu-group-title">Sondes</div>';
+    SPACECRAFT.forEach(s => { menuHtml += '<button type="button" class="hero-menu-item" data-select="' + s.key + '">' + s.name + "</button>"; });
+    menuHtml += "</div>";
+    menuPanel.innerHTML = menuHtml;
+    hero.appendChild(menuPanel);
+
+    function updateMenuSelection(key) {
+      menuPanel.querySelectorAll(".is-active").forEach(el => el.classList.remove("is-active"));
+      if (key) { const el = menuPanel.querySelector('[data-select="' + key.replace(/"/g, '\\"') + '"]'); if (el) el.classList.add("is-active"); }
+    }
+    menuPanel.addEventListener("click", (e) => {
+      const subBtn = e.target.closest("[data-moons]");
+      if (subBtn) {
+        const list = menuPanel.querySelector('[data-moonlist="' + subBtn.dataset.moons + '"]');
+        list.classList.toggle("open");
+        subBtn.classList.toggle("open");
+        return;
+      }
+      const selBtn = e.target.closest("[data-select]");
+      if (selBtn) selectBody(selBtn.dataset.select);
+    });
+    menuToggle.addEventListener("click", () => menuPanel.classList.toggle("open"));
+    menuPanel.querySelector(".hero-menu-close").addEventListener("click", () => menuPanel.classList.remove("open"));
+
+    /* ===== Lecteur temporel façon Eyes on the Solar System ===== */
+    const timebar = document.createElement("div");
+    timebar.className = "hero-timebar";
+    timebar.innerHTML =
+      '<button type="button" class="tb-btn" id="tb-rw" title="Ralentir / reculer">⏪</button>' +
+      '<button type="button" class="tb-btn" id="tb-play" title="Pause">⏸</button>' +
+      '<button type="button" class="tb-btn" id="tb-ff" title="Accélérer">⏩</button>' +
+      '<span class="tb-date" id="tb-date"></span>' +
+      '<span class="tb-rate" id="tb-rate"></span>' +
+      '<button type="button" class="tb-btn tb-now" id="tb-now">Aujourd\'hui</button>';
+    hero.appendChild(timebar);
+    const tbPlay = timebar.querySelector("#tb-play"), tbDate = timebar.querySelector("#tb-date"), tbRate = timebar.querySelector("#tb-rate");
+    function refreshTimebar() {
+      const d = new Date((simJD - 2440587.5) * 86400000);
+      tbDate.textContent = d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) + " · " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      const r = RATE_LADDER[rateIdx];
+      tbRate.textContent = !simRunning ? "pause" : Math.abs(r) === 2 ? "temps réel" : "× " + Math.abs(r).toLocaleString("fr-FR") + " j/s";
+      tbPlay.textContent = simRunning ? "⏸" : "▶";
+    }
+    timebar.querySelector("#tb-play").addEventListener("click", () => { simRunning = !simRunning; refreshTimebar(); });
+    timebar.querySelector("#tb-rw").addEventListener("click", () => { rateIdx = Math.max(rateIdx - 1, 0); simRunning = true; refreshTimebar(); });
+    timebar.querySelector("#tb-ff").addEventListener("click", () => { rateIdx = Math.min(rateIdx + 1, RATE_LADDER.length - 1); simRunning = true; refreshTimebar(); });
+    timebar.querySelector("#tb-now").addEventListener("click", () => { simJD = nowJD(); rateIdx = 7; simRunning = true; refreshTimebar(); });
+    refreshTimebar();
+
     updateCamera();
+    updatePositions();
 
     let last = performance.now();
+    let lastUiRefresh = 0;
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = (now - last) / 1000;
       last = now;
-      if (!reduceMotion) {
-        pivots.forEach(p => { p.pivot.rotation.y += dt * p.speed * 0.12; });
-        moonPivots.forEach(m => { m.rotation.y += dt * 0.6; });
-        sun.rotation.y += dt * 0.05;
-      }
+      if (simRunning && !reduceMotion) simJD += RATE_LADDER[rateIdx] * dt;
+      sun.rotation.y += dt * 0.05;
+      updatePositions();
       updateCamera();
       updateLabels();
+      if (now - lastUiRefresh > 1000) { refreshTimebar(); lastUiRefresh = now; }
       composer.render();
     }
     requestAnimationFrame(animate);
