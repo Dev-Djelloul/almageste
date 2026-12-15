@@ -22,7 +22,7 @@ Ceci est un outil pédagogique et culturel : l'astrologie est un système symbol
 
 ## Technique
 
-Une seule page HTML, sans dépendance de build. Police Google Fonts (Cormorant Garamond) et Three.js (0.159.0, cdnjs) chargés par lien direct.
+Une seule page HTML, sans dépendance de build. Police Google Fonts (Cormorant Garamond) et Three.js (0.159.0) en module ES via import map (unpkg), avec post-traitement bloom (EffectComposer + UnrealBloomPass) sur la scène 3D.
 
 ## Crédits des textures
 

@@ -1187,15 +1187,57 @@ document.getElementById("hero-enter").addEventListener("click", () => {
 });
 </script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
-<script>
-/* ============ HERO 3D : SYSTÈME SOLAIRE ============ */
-(function () {
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.159.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.159.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+/* ============ HERO 3D : SYSTÈME SOLAIRE (avec bloom) ============ */
+(async function () {
   const hero = document.getElementById("hero");
   const canvas = document.getElementById("solar-canvas");
-  if (!hero || !canvas || typeof THREE === "undefined") { if (hero) hero.classList.add("no-3d"); return; }
+  if (!hero || !canvas) return;
 
   try {
+    const THREE = await import("three");
+    const { EffectComposer } = await import("three/addons/postprocessing/EffectComposer.js");
+    const { RenderPass } = await import("three/addons/postprocessing/RenderPass.js");
+    const { UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js");
+    const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
+
+    /* Copie locale, isolée dans ce module, des éléments orbitaux et de la résolution de Kepler
+       déjà utilisés par le moteur d'éphémérides du site (voir plus haut « CALCUL CÉLESTE ») :
+       mêmes données, même formule, aucune incidence sur les calculs du thème natal. */
+    const D = Math.PI / 180;
+    const EL3D = {
+      Terre:   [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
+      Mercure: [0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
+      Venus:   [0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
+      Mars:    [1.52371034, 0.00001847, 0.09339410, 0.00007882, 1.84969142, -0.00813131, -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343],
+      Jupiter: [5.20288700, -0.00011607, 0.04838624, -0.00013253, 1.30439695, -0.00183714, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106],
+      Saturne: [9.53667594, -0.00125060, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794],
+      Uranus:  [19.18916464, -0.00196176, 0.04725744, -0.00004397, 0.77263783, -0.00242939, 313.23810451, 428.48202785, 170.95427630, 0.40805281, 74.01692503, 0.04240589],
+      Neptune: [30.06992276, 0.00026291, 0.00859048, 0.00005105, 1.77004347, 0.00035372, -55.12002969, 218.45945325, 44.96476227, -0.32241464, 131.78422574, -0.00508664]
+    };
+    function norm360(x) { x = x % 360; return x < 0 ? x + 360 : x; }
+    function helio3D(key, T) {
+      const p = EL3D[key];
+      const a = p[0] + p[1] * T, e = p[2] + p[3] * T, I = (p[4] + p[5] * T) * D;
+      const L = p[6] + p[7] * T, wv = p[8] + p[9] * T, Om = (p[10] + p[11] * T) * D;
+      const M = norm360(L - wv + 180) - 180, Mr = M * D;
+      let E = Mr;
+      for (let i = 0; i < 8; i++) E -= (E - e * Math.sin(E) - Mr) / (1 - e * Math.cos(E));
+      const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+      const w = wv * D - Om, cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(Om), sO = Math.sin(Om), cI = Math.cos(I), sI = Math.sin(I);
+      const x = (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp;
+      const y = (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp;
+      return [x, y];
+    }
+
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, hero.clientWidth / Math.max(hero.clientHeight, 1), 0.1, 2000);
@@ -1203,7 +1245,15 @@ document.getElementById("hero-enter").addEventListener("click", () => {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(hero.clientWidth, hero.clientHeight);
     renderer.setClearColor(0x05070f, 1);
-    if ("outputColorSpace" in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(hero.clientWidth, hero.clientHeight), 0.9, 0.45, 0.15);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
 
     const texLoader = new THREE.TextureLoader();
     function loadTex(file, isColor) {
@@ -1253,12 +1303,12 @@ document.getElementById("hero-enter").addEventListener("click", () => {
     scene.add(new THREE.PointLight(0xfff3d6, 2.4, 0, 0));
     scene.add(new THREE.AmbientLight(0x404868, 0.4));
 
-    /* Position de départ réelle : longitude héliocentrique du jour, via le moteur d'éphémérides du site. */
+    /* Position de départ réelle : longitude héliocentrique du jour, via la copie locale du moteur d'éphémérides. */
     function heliocentricAngleNow(elKey) {
       try {
         const JD = Date.now() / 86400000 + 2440587.5;
         const T = (JD - 2451545) / 36525;
-        const [x, y] = helio(elKey, T);
+        const [x, y] = helio3D(elKey, T);
         return Math.atan2(y, x);
       } catch (e) { return Math.random() * Math.PI * 2; }
     }
@@ -1276,7 +1326,7 @@ document.getElementById("hero-enter").addEventListener("click", () => {
 
     const moonPivots = [];
     const pivots = PLANET_3D.map(p => {
-      const inclDeg = (EL[p.elKey] && EL[p.elKey][4]) || 0;
+      const inclDeg = (EL3D[p.elKey] && EL3D[p.elKey][4]) || 0;
       const inclineGroup = new THREE.Object3D();
       inclineGroup.rotation.x = inclDeg * D;
       scene.add(inclineGroup);
@@ -1376,6 +1426,7 @@ document.getElementById("hero-enter").addEventListener("click", () => {
       camera.aspect = hero.clientWidth / Math.max(hero.clientHeight, 1);
       camera.updateProjectionMatrix();
       renderer.setSize(hero.clientWidth, hero.clientHeight);
+      composer.setSize(hero.clientWidth, hero.clientHeight);
     });
 
     let last = performance.now();
@@ -1388,7 +1439,7 @@ document.getElementById("hero-enter").addEventListener("click", () => {
         moonPivots.forEach(m => { m.rotation.y += dt * 0.6; });
         sun.rotation.y += dt * 0.05;
       }
-      renderer.render(scene, camera);
+      composer.render();
     }
     requestAnimationFrame(animate);
   } catch (err) {
