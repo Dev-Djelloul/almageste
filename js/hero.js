@@ -60,15 +60,24 @@
        Uranus/Neptune : extraites de la même source, non recoupées ligne à ligne — à confirmer si une rigueur
        absolue est requise. Rayons manquants (lunes irrégulières, non mesurées précisément) : non affichés plutôt qu'estimés. */
     const REAL = {
-      Soleil:  { label: "Soleil" },
-      Mercure: { label: "Mercure", distKm: 57.9,   au: 0.39,  periodDays: 88,    moons: 0 },
-      Venus:   { label: "Vénus",   distKm: 108.2,  au: 0.72,  periodDays: 225,   moons: 0 },
-      Terre:   { label: "Terre",   distKm: 149.6,  au: 1.00,  periodDays: 365,   moons: 1 },
-      Mars:    { label: "Mars",    distKm: 227.9,  au: 1.52,  periodDays: 687,   moons: 2 },
-      Jupiter: { label: "Jupiter", distKm: 778.3,  au: 5.20,  periodDays: 4333,  moons: 95 },
-      Saturne: { label: "Saturne", distKm: 1427,   au: 9.54,  periodDays: 10759, moons: 146 },
-      Uranus:  { label: "Uranus",  distKm: 2871,   au: 19.19, periodDays: 30687, moons: 28 },
-      Neptune: { label: "Neptune", distKm: 4497,   au: 30.07, periodDays: 60190, moons: 16 }
+      Soleil:  { label: "Soleil", diameterKm: 1392700,
+        desc: "Étoile naine jaune (type G2V), elle concentre 99,8 % de la masse du système solaire. Sa couronne atteint plusieurs millions de degrés, bien plus chaude que sa surface." },
+      Mercure: { label: "Mercure", distKm: 57.9,   au: 0.39,  periodDays: 88,    moons: 0, diameterKm: 4879,
+        desc: "La plus petite et la plus proche du Soleil. Sans atmosphère protectrice, ses écarts de température sont extrêmes : plus de 400°C le jour, moins de -180°C la nuit." },
+      Venus:   { label: "Vénus",   distKm: 108.2,  au: 0.72,  periodDays: 225,   moons: 0, diameterKm: 12104,
+        desc: "Enveloppée d'une atmosphère de CO₂ si dense qu'un effet de serre extrême en fait la planète la plus chaude du système, malgré sa distance au Soleil. Tourne sur elle-même à contre-sens des autres planètes." },
+      Terre:   { label: "Terre",   distKm: 149.6,  au: 1.00,  periodDays: 365,   moons: 1, diameterKm: 12742,
+        desc: "La seule planète connue abritant la vie, grâce à une température de surface stable et à de l'eau liquide. Son champ magnétique la protège du vent solaire." },
+      Mars:    { label: "Mars",    distKm: 227.9,  au: 1.52,  periodDays: 687,   moons: 2, diameterKm: 6779,
+        desc: "La planète rouge, colorée par l'oxyde de fer de son sol. Abrite Olympus Mons, le plus haut volcan du système solaire, et des traces d'eau liquide ancienne." },
+      Jupiter: { label: "Jupiter", distKm: 778.3,  au: 5.20,  periodDays: 4333,  moons: 95, diameterKm: 139820,
+        desc: "La plus grande planète du système, une géante gazeuse dont la Grande Tache rouge est une tempête plus large que la Terre, active depuis des siècles." },
+      Saturne: { label: "Saturne", distKm: 1427,   au: 9.54,  periodDays: 10759, moons: 146, diameterKm: 116460,
+        desc: "Célèbre pour ses anneaux, faits de glace et de roche, larges de centaines de milliers de km mais épais de quelques dizaines de mètres seulement. Moins dense que l'eau." },
+      Uranus:  { label: "Uranus",  distKm: 2871,   au: 19.19, periodDays: 30687, moons: 28, diameterKm: 50724,
+        desc: "Une géante de glace dont l'axe de rotation est couché à 98°, presque sur le côté — probablement la conséquence d'une collision ancienne avec un objet massif." },
+      Neptune: { label: "Neptune", distKm: 4497,   au: 30.07, periodDays: 60190, moons: 16, diameterKm: 49244,
+        desc: "La plus lointaine et venteuse des planètes : des vents y dépassent 2000 km/h. Découverte par le calcul, avant d'être observée, grâce aux perturbations qu'elle causait sur l'orbite d'Uranus." }
     };
 
     const MOONS = {
@@ -247,6 +256,42 @@
         { name: "Néso", aKm: 49897800, periodDays: 9805 }
       ]
     };
+
+    /* Descriptions pour les lunes les plus connues ; les autres (lunes mineures, bergères
+       d'anneaux, irrégulières) reçoivent une phrase générique construite à l'affichage. */
+    const MOON_DESC = {
+      "Lune": "Notre satellite naturel, né il y a environ 4,5 milliards d'années d'une collision géante. Verrouillée par gravité, elle montre toujours la même face.",
+      "Phobos": "La plus proche des deux lunes de Mars, criblée de cratères. Son orbite se resserre lentement : elle finira par se briser ou s'écraser sur Mars dans plusieurs millions d'années.",
+      "Deimos": "La plus petite et la plus éloignée des lunes de Mars, de forme irrégulière — probablement un astéroïde capturé.",
+      "Io": "La lune la plus volcanique du système solaire, sculptée par les forces de marée de Jupiter. Ses éruptions projettent de la matière à plus de 300 km d'altitude.",
+      "Europe": "Une croûte de glace lisse cache un océan d'eau liquide, maintenu par la chaleur des marées joviennes — l'une des meilleures candidates à la recherche de vie extraterrestre.",
+      "Ganymède": "La plus grande lune du système solaire, plus grande que Mercure. Seule lune connue à posséder son propre champ magnétique.",
+      "Callisto": "La plus cratérisée du système solaire, témoin quasi intact de 4 milliards d'années de bombardements.",
+      "Amalthée": "Petite lune interne de Jupiter, de couleur rougeâtre, probablement due au soufre provenant d'Io.",
+      "Thébé": "Lune interne irrégulière de Jupiter, en orbite juste à l'extérieur de celle d'Amalthée.",
+      "Adrastée": "L'une des plus petites lunes internes de Jupiter, orbitant à l'intérieur même de son anneau principal.",
+      "Métis": "La lune la plus proche de Jupiter, orbitant en un peu plus de 7 heures — si vite qu'elle tourne plus rapidement que Jupiter elle-même.",
+      "Himalia": "La plus grande des lunes irrégulières de Jupiter, probablement un astéroïde capturé par sa gravité.",
+      "Mimas": "Marquée par un cratère géant, Herschel, qui lui donne des airs de l'Étoile noire de Star Wars.",
+      "Encelade": "Des geysers de glace jaillissent de son pôle sud, révélant un océan souterrain — un autre site clé dans la recherche de vie.",
+      "Téthys": "Lune glacée de Saturne, entaillée par Ithaca Chasma, un gigantesque canyon qui en fait presque le tour.",
+      "Dioné": "Lune glacée de Saturne, dont un hémisphère est strié de falaises de glace brillante.",
+      "Rhéa": "Deuxième plus grande lune de Saturne, probablement entourée d'un fin système d'anneaux — une première pour une lune.",
+      "Titan": "La seule lune du système solaire dotée d'une atmosphère dense, et de lacs et rivières — mais de méthane liquide, pas d'eau.",
+      "Hypérion": "Lune de Saturne à la forme très irrégulière, en chute libre chaotique : son orientation est imprévisible à long terme.",
+      "Japet": "Étrangement bicolore, un hémisphère sombre comme du charbon et l'autre clair comme de la neige, séparés presque nettement.",
+      "Phoebé": "Lune irrégulière de Saturne en orbite rétrograde, probablement un objet de la ceinture de Kuiper capturé.",
+      "Miranda": "La plus petite des grandes lunes d'Uranus, au relief le plus chaotique et varié connu dans le système solaire — falaises, canyons et terrains disparates.",
+      "Ariel": "Lune d'Uranus à la surface la plus claire et la plus jeune géologiquement de son système.",
+      "Umbriel": "La plus sombre des grandes lunes d'Uranus, couverte d'un matériau peu réfléchissant encore mal expliqué.",
+      "Titania": "La plus grande lune d'Uranus, marquée de vastes canyons témoignant d'une activité géologique passée.",
+      "Obéron": "Lune d'Uranus fortement cratérisée, la plus externe de ses grandes lunes.",
+      "Triton": "La plus grande lune de Neptune, en orbite rétrograde — signe qu'elle a été capturée plutôt que formée sur place. Possède des geysers d'azote actifs malgré une température de -235°C.",
+      "Néréide": "Lune de Neptune à l'orbite la plus excentrique connue, l'éloignant de Neptune de 1,4 à 9,7 millions de km."
+    };
+    function moonDescFor(name, parentLabel) {
+      return MOON_DESC[name] || ("Petite lune de " + parentLabel + ", découverte par observation directe ou par sonde spatiale ; peu de données détaillées sont disponibles à cette échelle.");
+    }
 
     /* Sondes : sélection raisonnée de missions interplanétaires majeures, pas un registre exhaustif.
        Position et trajectoire simplifiées (non télémétrées en direct : JPL Horizons ne répond pas aux requêtes
@@ -604,23 +649,32 @@
         CAM_MODES.map(([m, label]) => '<button type="button" class="cam-btn' + (cameraMode === m ? " is-active" : "") + '" data-cam="' + m + '">' + label + "</button>").join("") +
         '</div><button type="button" class="hero-info-close" title="Fermer">✕</button></div>';
       if (key === "Soleil") {
-        html += "<h4>Soleil</h4><p>Étoile naine jaune (type G2V), centre du système. Rayon d'environ 696 000 km, soit 109 fois celui de la Terre.</p>";
+        const r = REAL.Soleil;
+        html += '<h4>Soleil</h4><p class="hero-info-sub">☉ Étoile</p><p>' + r.desc + "</p>" +
+          '<ul><li><span>Diamètre</span><strong>' + Math.round(r.diameterKm).toLocaleString("fr-FR") + " km</strong></li></ul>";
       } else if (b.kind === "planet") {
         const r = REAL[key];
-        html += "<h4>" + r.label + "</h4><ul>" +
+        const earthD = REAL.Terre.diameterKm;
+        const ratio = (r.diameterKm / earthD);
+        html += "<h4>" + r.label + "</h4><p class=\"hero-info-sub\">🪐 Planète</p><p>" + r.desc + "</p><ul>" +
+          '<li><span>Diamètre</span><strong>' + Math.round(r.diameterKm).toLocaleString("fr-FR") + " km (" + ratio.toFixed(2).replace(".", ",") + "× la Terre)</strong></li>" +
           '<li><span>Distance au Soleil</span><strong>' + fmtDist(r.distKm) + " (" + r.au.toString().replace(".", ",") + " UA)</strong></li>" +
           '<li><span>Période orbitale</span><strong>' + fmtPeriod(r.periodDays) + "</strong></li>" +
           '<li><span>Lunes connues</span><strong>' + r.moons + "</strong></li></ul>" +
           (MOONS[key] ? '<p class="hero-info-note">' + MOONS[key].length + " lunes nommées affichées ci-contre, à l'échelle logarithmique.</p>" : "");
       } else if (b.kind === "moon") {
         const parentLabel = REAL[b.parentKey].label, mr = b.real;
-        html += "<h4>" + mr.label + "</h4><p class=\"hero-info-sub\">Lune de " + parentLabel + "</p><ul>" +
+        const parentD = REAL[b.parentKey].diameterKm;
+        const sizeLine = (mr.radiusKm && parentD) ?
+          '<li><span>Diamètre</span><strong>' + Math.round(mr.radiusKm * 2) + " km (" + ((mr.radiusKm * 2 / parentD) * 100).toFixed(1).replace(".", ",") + " % de " + parentLabel + ")</strong></li>" :
+          (mr.radiusKm ? '<li><span>Rayon moyen</span><strong>' + Math.round(mr.radiusKm) + " km</strong></li>" : "");
+        html += "<h4>" + mr.label + "</h4><p class=\"hero-info-sub\">☾ Lune de " + parentLabel + "</p><p>" + moonDescFor(mr.label, parentLabel) + "</p><ul>" +
           '<li><span>Distance à ' + parentLabel + "</span><strong>" + fmtDist(mr.distKm) + "</strong></li>" +
           '<li><span>Période orbitale</span><strong>' + fmtPeriod(mr.periodDays) + (mr.periodDays < 0 ? " (rétrograde)" : "") + "</strong></li>" +
-          (mr.radiusKm ? '<li><span>Rayon moyen</span><strong>' + Math.round(mr.radiusKm) + " km</strong></li>" : "") + "</ul>";
+          sizeLine + "</ul>";
       } else if (b.kind === "spacecraft") {
         const c = b.craft;
-        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" +
+        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">🛰 Sonde · Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" +
           '<p class="hero-info-note">Position et trajectoire simplifiées, à titre illustratif — aucune télémétrie en direct (JPL Horizons ne permet pas d\'appel depuis un navigateur).</p>';
       }
       infoPanel.innerHTML = html;
@@ -675,7 +729,16 @@
        jamais plus qu'il ne faut, et n'accélère jamais. */
     function stabilizeRateFor(key) {
       const b = allBodies[key];
-      const period = b && b.periodDays ? Math.abs(b.periodDays) : null;
+      let period = b && b.periodDays ? Math.abs(b.periodDays) : null;
+      /* Sélectionner une planète révèle ses lunes nommées juste à côté d'elle : si l'une d'elles
+         a une période bien plus courte que la planète (Phobos autour de Mars, Métis autour de
+         Jupiter...), c'est elle qui tournoiera visiblement très vite si on ne la prend pas en
+         compte — la planète elle-même, à la période de des centaines de jours, ne déclencherait
+         jamais de ralentissement. */
+      if (b && b.kind === "planet" && MOONS[key] && MOONS[key].length) {
+        const minMoonPeriod = Math.min(...MOONS[key].map(m => Math.abs(m.periodDays)));
+        period = period ? Math.min(period, minMoonPeriod) : minMoonPeriod;
+      }
       if (!period) return;
       const sign = RATE_LADDER[rateIdx] < 0 ? -1 : 1;
       const cap = period * 0.4; // au plus une révolution toutes les 2,5 s
