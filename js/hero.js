@@ -1065,6 +1065,8 @@
         '<div class="hero-menu-col-list">' + items.join("") + "</div>" +
         '<div class="hero-menu-col-footer">' + countLabel + "</div></div>";
     }
+    const compareItems = ['<button type="button" class="hero-menu-item" id="menu-open-compare">⇄ Comparer deux objets</button>'];
+
     menuPanel.innerHTML =
       '<div class="hero-menu-overlay-head">' +
         '<div class="hero-menu-brand">☉ Almageste — Explorer</div>' +
@@ -1075,8 +1077,78 @@
         col("Système solaire", systemItems, systemItems.length + " corps") +
         col("Lunes", moonItems, moonItems.length + " lunes nommées") +
         col("Sondes spatiales", craftItems, craftItems.length + " sondes") +
+        col("Comparer", compareItems, "tailles réelles") +
       "</div>";
     hero.appendChild(menuPanel);
+
+    /* ===== Comparateur de tailles, façon "Compare Size" de NASA Eyes =====
+       Limité au Soleil, aux planètes et aux lunes majeures mesurées : seuls corps dont on a un
+       diamètre réel unique et fiable. Les sondes n'y figurent pas — contrairement aux modèles 3D
+       complets de NASA Eyes, nous n'avons pas de dimension globale unique et vérifiée pour
+       chacune (antennes, panneaux et mâts déployés dans des directions différentes rendent une
+       seule longueur peu significative) ; afficher un chiffre inventé serait moins honnête que
+       de laisser cette comparaison aux seuls corps célestes. */
+    const COMPARE_ITEMS = [{ key: "Soleil", label: "Soleil", group: "Soleil", diameterKm: REAL.Soleil.diameterKm }];
+    planetPivots.forEach(pp => {
+      const r = REAL[pp.elKey];
+      COMPARE_ITEMS.push({ key: pp.elKey, label: r.label, group: "Planètes", diameterKm: r.diameterKm });
+    });
+    planetPivots.forEach(pp => {
+      if (!MOONS[pp.elKey]) return;
+      MOONS[pp.elKey].forEach(m => {
+        if (!m.radiusKm) return;
+        COMPARE_ITEMS.push({ key: pp.elKey + ":" + m.name, label: m.name, group: "Lunes", sub: REAL[pp.elKey].label, diameterKm: m.radiusKm * 2 });
+      });
+    });
+    function fmtNum(n, d) { return n.toLocaleString("fr-FR", { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); }
+
+    const comparePanel = document.createElement("div");
+    comparePanel.className = "hero-compare";
+    const compareOptions = (() => {
+      const groups = {};
+      COMPARE_ITEMS.forEach((it, i) => { (groups[it.group] = groups[it.group] || []).push({ ...it, i }); });
+      return Object.keys(groups).map(g =>
+        "<optgroup label=\"" + g + "\">" +
+        groups[g].map(it => '<option value="' + it.i + '">' + it.label + (it.sub ? " (" + it.sub + ")" : "") + "</option>").join("") +
+        "</optgroup>").join("");
+    })();
+    comparePanel.innerHTML =
+      '<button type="button" class="hero-info-close">✕</button>' +
+      '<div class="hero-about-inner">' +
+      "<h4>Comparer deux tailles</h4>" +
+      '<p>Diamètre réel du Soleil, des planètes et des lunes majeures mesurées — à l\'échelle l\'un de l\'autre.</p>' +
+      '<div class="hero-compare-selects">' +
+        '<label>Premier objet<select id="hero-cmp-a">' + compareOptions + "</select></label>" +
+        '<label>Second objet<select id="hero-cmp-b">' + compareOptions + "</select></label>" +
+      "</div>" +
+      '<div id="hero-cmp-result"></div>' +
+      "</div>";
+    hero.appendChild(comparePanel);
+    comparePanel.querySelector(".hero-info-close").addEventListener("click", () => comparePanel.classList.remove("visible"));
+
+    function renderHeroCompare() {
+      const selA = comparePanel.querySelector("#hero-cmp-a"), selB = comparePanel.querySelector("#hero-cmp-b");
+      const a = COMPARE_ITEMS[Number(selA.value)], b = COMPARE_ITEMS[Number(selB.value)];
+      const out = comparePanel.querySelector("#hero-cmp-result");
+      const maxD = Math.max(a.diameterKm, b.diameterKm);
+      const da = Math.max((a.diameterKm / maxD) * 120, 6), db = Math.max((b.diameterKm / maxD) * 120, 6);
+      const ratio = a.diameterKm / b.diameterKm, big = ratio >= 1 ? ratio : 1 / ratio;
+      const winner = ratio >= 1 ? a.label : b.label;
+      const body = (x, size) => '<div class="compare-body">' +
+        '<div class="compare-circle" style="width:' + size + 'px;height:' + size + 'px"></div>' +
+        '<div class="compare-name">' + x.label + "</div></div>";
+      out.innerHTML =
+        '<div class="hero-compare-visual">' + body(a, da) + body(b, db) + "</div>" +
+        '<div class="compare-headline">' + fmtNum(big, big >= 10 ? 0 : 1) + "×<span class=\"sub\">" + winner + " est plus grand en diamètre</span></div>" +
+        '<ul class="hero-compare-stats">' +
+          "<li><span>" + a.label + "</span><strong>" + fmtNum(a.diameterKm) + " km</strong></li>" +
+          "<li><span>" + b.label + "</span><strong>" + fmtNum(b.diameterKm) + " km</strong></li>" +
+        "</ul>";
+    }
+    comparePanel.querySelector("#hero-cmp-a").value = COMPARE_ITEMS.findIndex(it => it.key === "Terre");
+    comparePanel.querySelector("#hero-cmp-b").value = COMPARE_ITEMS.findIndex(it => it.key === "Terre:Lune");
+    comparePanel.querySelectorAll("select").forEach(s => s.addEventListener("change", renderHeroCompare));
+    renderHeroCompare();
 
     function updateMenuSelection(key) {
       menuPanel.querySelectorAll(".is-active").forEach(el => el.classList.remove("is-active"));
@@ -1084,6 +1156,7 @@
     }
     menuPanel.addEventListener("click", (e) => {
       if (e.target.closest(".hero-menu-close")) { menuPanel.classList.remove("open"); return; }
+      if (e.target.closest("#menu-open-compare")) { menuPanel.classList.remove("open"); comparePanel.classList.add("visible"); return; }
       const selBtn = e.target.closest("[data-select]");
       if (selBtn) { selectBody(selBtn.dataset.select); menuPanel.classList.remove("open"); }
     });

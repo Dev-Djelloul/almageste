@@ -158,25 +158,37 @@ p { margin: 0 0 12px; max-width: 68ch; }
 /* Panneau "À propos du système" : décrit la scène elle-même, pas un corps précis */
 /* Page pleine largeur, façon "Your Solar System" de NASA Eyes : un panneau d'à-propos n'est
    pas une carte flottante de plus à côté des autres, c'est un écran à part entière. */
-.hero-about {
+.hero-about, .hero-compare {
   position: absolute; inset: 0; z-index: 20; background: #05070f;
   padding: 72px 48px 48px; opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity 0.2s ease, visibility 0.2s;
   overflow-y: auto;
 }
-.hero-about.visible { opacity: 1; visibility: visible; pointer-events: auto; }
+.hero-about.visible, .hero-compare.visible { opacity: 1; visibility: visible; pointer-events: auto; }
 .hero-about-inner { max-width: 760px; margin: 0 auto; }
-.hero-about h4 { font: 600 34px var(--display); color: var(--text); margin: 0 0 20px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
-.hero-about p { font-size: 16px; color: var(--muted); margin: 0 0 16px; line-height: 1.6; max-width: 56ch; }
+.hero-about h4, .hero-compare h4 { font: 600 34px var(--display); color: var(--text); margin: 0 0 20px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+.hero-about p, .hero-compare p { font-size: 16px; color: var(--muted); margin: 0 0 16px; line-height: 1.6; max-width: 56ch; }
 .hero-about-legend { list-style: none; margin: 24px 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .hero-about-legend li { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--muted); }
 .hero-about-swatch { width: 16px; height: 16px; border-radius: 50%; flex: none; border: 1.5px solid currentColor; }
 .hero-about-swatch.line { border-radius: 2px; height: 2px; border: 0; background: currentColor; width: 18px; }
-.hero-about .hero-info-close { position: absolute; top: 24px; right: 32px; font-size: 20px; }
+.hero-about .hero-info-close, .hero-compare .hero-info-close { position: absolute; top: 24px; right: 32px; font-size: 20px; }
 @media (max-width: 560px) {
-  .hero-about { padding: 64px 20px 32px; }
-  .hero-about h4 { font-size: 26px; }
+  .hero-about, .hero-compare { padding: 64px 20px 32px; }
+  .hero-about h4, .hero-compare h4 { font-size: 26px; }
 }
+
+/* Comparateur de tailles dans la scène 3D, ouvert depuis le menu latéral */
+.hero-compare-selects { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 28px; }
+.hero-compare-selects label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); flex: 1; min-width: 180px; }
+.hero-compare-selects select {
+  font: 500 14px var(--body); color: var(--text); background: #0b1224; border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 10px;
+}
+.hero-compare-visual { display: flex; align-items: flex-end; justify-content: center; gap: 48px; margin: 8px 0 24px; min-height: 140px; }
+.hero-compare-stats { list-style: none; margin: 0; padding: 0; max-width: 420px; display: flex; flex-direction: column; gap: 6px; }
+.hero-compare-stats li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); }
+.hero-compare-stats li strong { color: var(--text); font-weight: 600; }
 
 /* Menu latéral façon Eyes on the Solar System */
 .hero-menu-toggle {
