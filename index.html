@@ -1247,11 +1247,11 @@ document.getElementById("hero-enter").addEventListener("click", () => {
     renderer.setClearColor(0x05070f, 1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 0.85;
 
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(hero.clientWidth, hero.clientHeight), 0.9, 0.45, 0.15);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(hero.clientWidth, hero.clientHeight), 0.55, 0.3, 0.72);
     composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
 
@@ -1283,22 +1283,9 @@ document.getElementById("hero-enter").addEventListener("click", () => {
     const starMat = new THREE.PointsMaterial({ color: 0xe8e3d4, size: 1.1, sizeAttenuation: true, transparent: true, opacity: 0.7 });
     scene.add(new THREE.Points(starGeo, starMat));
 
-    /* Soleil, texture réelle + halo */
+    /* Soleil, texture réelle ; le halo est désormais le bloom (post-traitement), plus de sprite peint à la main. */
     const sun = new THREE.Mesh(new THREE.SphereGeometry(7, 48, 48), new THREE.MeshBasicMaterial({ map: loadTex("2k_sun.jpg", true) }));
     scene.add(sun);
-    const glowCanvas = document.createElement("canvas");
-    glowCanvas.width = glowCanvas.height = 128;
-    const gctx = glowCanvas.getContext("2d");
-    const grad = gctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grad.addColorStop(0, "rgba(215,178,116,0.9)");
-    grad.addColorStop(1, "rgba(215,178,116,0)");
-    gctx.fillStyle = grad;
-    gctx.fillRect(0, 0, 128, 128);
-    const glowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: new THREE.CanvasTexture(glowCanvas), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
-    }));
-    glowSprite.scale.set(42, 42, 1);
-    scene.add(glowSprite);
 
     scene.add(new THREE.PointLight(0xfff3d6, 2.4, 0, 0));
     scene.add(new THREE.AmbientLight(0x404868, 0.4));
