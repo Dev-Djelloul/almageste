@@ -595,7 +595,8 @@
     function renderInfo(key) {
       if (!key) { infoPanel.classList.remove("visible"); return; }
       const b = allBodies[key];
-      let html = '<div class="hero-info-head"><div class="hero-cam-modes">' +
+      const collapsed = infoPanel.classList.contains("is-collapsed");
+      let html = '<div class="hero-info-head"><button type="button" class="hero-info-collapse" title="Replier / déplier">' + (collapsed ? "»" : "«") + '</button><div class="hero-cam-modes">' +
         CAM_MODES.map(([m, label]) => '<button type="button" class="cam-btn' + (cameraMode === m ? " is-active" : "") + '" data-cam="' + m + '">' + label + "</button>").join("") +
         '</div><button type="button" class="hero-info-close" title="Fermer">✕</button></div>';
       if (key === "Soleil") {
@@ -621,6 +622,10 @@
       infoPanel.innerHTML = html;
       infoPanel.classList.add("visible");
       infoPanel.querySelector(".hero-info-close").addEventListener("click", () => selectBody(null));
+      infoPanel.querySelector(".hero-info-collapse").addEventListener("click", (e) => {
+        infoPanel.classList.toggle("is-collapsed");
+        e.currentTarget.textContent = infoPanel.classList.contains("is-collapsed") ? "»" : "«";
+      });
       infoPanel.querySelectorAll(".cam-btn").forEach(btn => btn.addEventListener("click", () => setCameraMode(btn.dataset.cam)));
     }
 
@@ -745,7 +750,7 @@
     });
     window.addEventListener("pointermove", e => {
       if (!dragging) return;
-      theta -= (e.clientX - lastX) * 0.005;
+      theta -= (e.clientX - lastX) * 0.009;
       phi = Math.min(Math.max(phi - (e.clientY - lastY) * 0.005, 0.3), Math.PI - 0.3);
       lastX = e.clientX; lastY = e.clientY;
     });

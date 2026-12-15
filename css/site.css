@@ -100,15 +100,27 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .planet-label.is-craft { color: var(--amber); }
 .planet-label.is-craft .planet-label-name { color: var(--amber); }
 
-/* Panneau d'information du corps sélectionné : bas-droite, hors du menu et du lecteur */
+/* Panneau d'information du corps sélectionné : à gauche, façon NASA Eyes, repliable */
 .hero-info {
-  position: absolute; bottom: 86px; right: 24px; z-index: 3; max-width: 270px;
+  position: absolute; top: 90px; left: 24px; z-index: 3; max-width: 270px;
   background: rgba(19,28,51,0.82); border: 1px solid var(--line); border-radius: 12px;
   padding: 16px 18px; opacity: 0; visibility: hidden; transform: translateY(6px); pointer-events: none;
-  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s; backdrop-filter: blur(6px);
-  max-height: 60vh; overflow-y: auto;
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s, width 0.25s ease, padding 0.25s ease;
+  backdrop-filter: blur(6px); max-height: 60vh; overflow-y: auto;
 }
 .hero-info.visible { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+.hero-info.is-collapsed { width: 40px; max-width: 40px; padding: 10px 8px; overflow: hidden; }
+.hero-info.is-collapsed .hero-cam-modes,
+.hero-info.is-collapsed .hero-info-close,
+.hero-info.is-collapsed h4,
+.hero-info.is-collapsed p,
+.hero-info.is-collapsed ul,
+.hero-info.is-collapsed .hero-info-sub { display: none; }
+.hero-info-collapse {
+  background: none; border: 0; color: var(--muted); font-size: 15px; cursor: pointer;
+  padding: 2px 6px; line-height: 1; border-radius: 6px; flex: none;
+}
+.hero-info-collapse:hover { color: var(--gold); background: rgba(255,255,255,0.06); }
 .hero-info h4 { font: 600 22px var(--display); color: var(--gold); margin: 8px 0 10px; }
 .hero-info-sub { font-size: 12.5px; color: var(--muted); margin: -6px 0 10px; }
 .hero-info-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -239,7 +251,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .hero-toolbar.is-collapsed { padding: 8px 6px; }
 
 @media (max-width: 480px) {
-  .hero-info { max-width: 72vw; padding: 13px 15px; bottom: 78px; }
+  .hero-info { max-width: 72vw; padding: 13px 15px; top: 78px; }
   .hero-info h4 { font-size: 19px; }
   .planet-label { padding: 3px 7px; font-size: 11px; }
   .hero-menu { padding: 16px; }
