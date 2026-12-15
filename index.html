@@ -136,7 +136,7 @@ td.num { text-align: right; }
 
 <section class="hero-3d" id="hero">
   <canvas id="solar-canvas"></canvas>
-  <p class="hero-scroll-hint">Glissez pour tourner autour du système, molette pour zoomer</p>
+  <p class="hero-scroll-hint">Glissez pour tourner autour du système — défilez pour continuer</p>
 </section>
 
 <section class="hero-intro">
@@ -1177,6 +1177,7 @@ document.getElementById("hero-enter").addEventListener("click", () => {
       updateCamera();
     });
     canvas.addEventListener("wheel", e => {
+      if (!e.ctrlKey && !e.metaKey) return; // laisse la molette faire défiler la page normalement
       e.preventDefault();
       radius = Math.min(Math.max(radius + e.deltaY * 0.08, 28), 220);
       updateCamera();
