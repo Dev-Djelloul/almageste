@@ -566,6 +566,23 @@
     infoPanel.className = "hero-info";
     hero.appendChild(infoPanel);
 
+    /* Panneau "À propos" : décrit la scène elle-même, pas un corps précis */
+    const aboutPanel = document.createElement("div");
+    aboutPanel.className = "hero-about";
+    aboutPanel.innerHTML =
+      '<button type="button" class="hero-info-close">✕</button>' +
+      '<h4>Système solaire 3D</h4>' +
+      '<p>Positions réelles du jour (éphémérides képlériennes), textures NASA / Solar System Scope. Cliquez une planète, une lune ou une sonde pour ses détails ; la barre du bas pilote le temps simulé.</p>' +
+      '<ul class="hero-about-legend">' +
+        '<li><span class="hero-about-swatch" style="color:var(--gold)"></span>Planètes et lunes</li>' +
+        '<li><span class="hero-about-swatch" style="color:var(--amber)"></span>Sondes spatiales</li>' +
+        '<li><span class="hero-about-swatch line" style="color:var(--line)"></span>Orbites des planètes</li>' +
+        '<li><span class="hero-about-swatch line" style="color:var(--amber)"></span>Trajectoires des sondes (illustratives)</li>' +
+      '</ul>' +
+      '<p class="hero-info-note">Trajectoires des sondes simplifiées, à titre illustratif : non télémétrées en direct.</p>';
+    hero.appendChild(aboutPanel);
+    aboutPanel.querySelector(".hero-info-close").addEventListener("click", () => aboutPanel.classList.remove("visible"));
+
     const CAM_MODES = [["nearby", "Proche"], ["system", "Système"], ["follow", "Suivre"]];
     function renderInfo(key) {
       if (!key) { infoPanel.classList.remove("visible"); return; }
@@ -852,22 +869,21 @@
     const toolbar = document.createElement("div");
     toolbar.className = "hero-toolbar";
     toolbar.innerHTML =
-      '<button type="button" class="tool-btn" id="tool-info" title="Afficher / masquer le panneau d\'information">ⓘ</button>' +
+      '<button type="button" class="tool-btn" id="tool-info" title="À propos du système solaire 3D">ⓘ</button>' +
       '<button type="button" class="tool-btn" id="tool-layers" title="Afficher / masquer les orbites">⧉</button>' +
       '<button type="button" class="tool-btn" id="tool-zoom-in" title="Zoomer">+</button>' +
       '<button type="button" class="tool-btn" id="tool-zoom-out" title="Dézoomer">−</button>' +
       '<button type="button" class="tool-btn" id="tool-fullscreen" title="Plein écran">⛶</button>';
     hero.appendChild(toolbar);
-    let orbitsVisible = true, infoHidden = false;
+    let orbitsVisible = true;
     toolbar.querySelector("#tool-layers").addEventListener("click", (e) => {
       orbitsVisible = !orbitsVisible;
       orbitLines.forEach(l => { l.visible = orbitsVisible; });
       e.currentTarget.classList.toggle("is-off", !orbitsVisible);
     });
     toolbar.querySelector("#tool-info").addEventListener("click", (e) => {
-      infoHidden = !infoHidden;
-      infoPanel.style.display = infoHidden ? "none" : "";
-      e.currentTarget.classList.toggle("is-off", infoHidden);
+      aboutPanel.classList.toggle("visible");
+      e.currentTarget.classList.toggle("is-active", aboutPanel.classList.contains("visible"));
     });
     toolbar.querySelector("#tool-zoom-in").addEventListener("click", () => {
       const { min, max } = zoomBounds();
