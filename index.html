@@ -1093,7 +1093,7 @@ function renderAstronomie() {
   document.getElementById("astro-cards").innerHTML = ASTRO.map(a => {
     const p = planetOf(a.k);
     return `<article class="card">
-      <div class="big"><span class="glyph">${p.g}</span> ${p.name}</div>
+      <div class="big"><span class="glyph">${p ? p.g : "✶"}</span> ${p ? p.name : a.k}</div>
       <div class="meta">${a.type}</div>
       <p><strong>Distance :</strong> ${a.distance}</p>
       <p><strong>Diamètre :</strong> ${a.diameter}</p>
