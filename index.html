@@ -132,7 +132,8 @@ td.num { text-align: right; }
 .compare-body { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 180px; text-align: center; }
 .compare-circle { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e7cf9e, #a07f49 75%); box-shadow: 0 0 20px rgba(215,178,116,0.3); flex-shrink: 0; }
 .compare-name { font: 600 17px var(--display); }
-#cmp-result .panel p { margin: 6px 0; font-size: 14.5px; }
+#cmp-result .panel p, #cmp-star-result .panel p { margin: 6px 0; font-size: 14.5px; }
+.compare-circle.star { background: radial-gradient(circle at 35% 30%, #fff8e6, var(--sky) 55%, #4a6fa0 85%); box-shadow: 0 0 24px rgba(156,195,234,0.35); }
 .legend span i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
 .timeline { list-style: none; padding: 0; margin: 8px 0 0; border-left: 1px solid var(--line); }
 .timeline li { position: relative; padding: 0 0 26px 24px; }
@@ -412,6 +413,19 @@ td.num { text-align: right; }
       </label>
     </div>
     <div id="cmp-result"></div>
+
+    <h3 class="section-gap">Comparer deux étoiles</h3>
+    <p class="note">Du Soleil aux hypergéantes rouges : comparez le rayon réel, la distance et la température de surface de quelques étoiles connues.</p>
+    <div class="compare-picker">
+      <label>Première étoile
+        <select id="cmp-star-a"></select>
+      </label>
+      <span class="compare-vs">vs</span>
+      <label>Seconde étoile
+        <select id="cmp-star-b"></select>
+      </label>
+    </div>
+    <div id="cmp-star-result"></div>
   </section>
 
   <!-- HISTOIRE -->
@@ -1129,6 +1143,21 @@ function renderAstronomie() {
   }).join("");
 }
 
+const STARS = [
+  { k: "Proxima du Centaure", type: "Naine rouge (M5.5Ve)", distanceLy: 4.25, radiusSolar: 0.154, tempK: 3042, fact: "L'étoile la plus proche du Soleil ; trop faible pour être vue à l'œil nu malgré sa proximité." },
+  { k: "Alpha du Centaure A", type: "Naine jaune (G2V)", distanceLy: 4.37, radiusSolar: 1.22, tempK: 5790, fact: "Quasi-jumelle du Soleil par la taille et la température, dans le système stellaire le plus proche du nôtre." },
+  { k: "Soleil", type: "Naine jaune (G2V)", distanceLy: 0.0000158, radiusSolar: 1, tempK: 5778, fact: "Sert de référence (1 rayon solaire) à toutes les autres étoiles de ce comparateur." },
+  { k: "Sirius A", type: "Naine blanche-bleue (A1V)", distanceLy: 8.6, radiusSolar: 1.71, tempK: 9940, fact: "L'étoile la plus brillante du ciel nocturne, accompagnée d'une naine blanche compagnon, Sirius B." },
+  { k: "Pollux", type: "Géante orange (K0III)", distanceLy: 34, radiusSolar: 9.06, tempK: 4666, fact: "La plus proche géante connue à héberger une planète confirmée, Pollux b." },
+  { k: "Arcturus", type: "Géante rouge (K1.5III)", distanceLy: 37, radiusSolar: 25.4, tempK: 4286, fact: "L'étoile la plus brillante de l'hémisphère céleste nord après le Soleil." },
+  { k: "Aldebaran", type: "Géante rouge (K5III)", distanceLy: 65, radiusSolar: 44.2, tempK: 3900, fact: "Semble être l'œil du Taureau, mais se trouve en réalité bien plus proche de nous que l'amas des Hyades qu'elle semble marquer." },
+  { k: "Rigel", type: "Supergéante bleue (B8Ia)", distanceLy: 860, radiusSolar: 78.9, tempK: 12100, fact: "Environ 120 000 fois plus lumineuse que le Soleil, malgré un rayon bien plus modeste que les supergéantes rouges." },
+  { k: "Antares", type: "Supergéante rouge (M1.5Iab)", distanceLy: 550, radiusSolar: 680, tempK: 3660, fact: "Son nom signifie « rivale de Mars », en référence à sa couleur rouge-orangé proche de celle de la planète." },
+  { k: "Bételgeuse", type: "Supergéante rouge (M1-M2Ia-ab)", distanceLy: 548, radiusSolar: 764, tempK: 3600, fact: "Si elle remplaçait le Soleil, sa surface engloutirait Mercure, Vénus, la Terre, Mars et irait presque jusqu'à Jupiter ; son rayon varie, l'étoile pulsant de manière irrégulière." },
+  { k: "VY Canis Majoris", type: "Hypergéante rouge (M3-M4.5Ia)", distanceLy: 3900, radiusSolar: 1420, tempK: 3490, fact: "Longtemps considérée comme l'une des plus grandes étoiles connues ; sa taille exacte reste incertaine et révisée à la baisse par des mesures récentes." },
+  { k: "UY Scuti", type: "Hypergéante rouge (M4Ia)", distanceLy: 9500, radiusSolar: 1708, tempK: 3365, fact: "L'une des plus grandes étoiles connues par le rayon ; sa distance et sa taille exactes restent debattues, les mesures variant selon les études." }
+];
+
 /* ============ COMPARATEUR DE CORPS ============ */
 function fmtNum(n, digits) {
   if (n == null || isNaN(n)) return "—";
@@ -1194,6 +1223,47 @@ function renderComparator() {
     <p><strong>Distance au Soleil :</strong> ${distanceLine}</p>
     <p><strong>Période orbitale :</strong> ${periodLine}</p>
     <p><strong>Lunes :</strong> ${moonsLine}</p>
+  </div>`;
+}
+
+/* ============ COMPARATEUR D'ÉTOILES ============ */
+function populateStarComparator() {
+  const opts = STARS.map((s, i) => `<option value="${i}">${s.k}</option>`).join("");
+  const selA = document.getElementById("cmp-star-a"), selB = document.getElementById("cmp-star-b");
+  if (!selA || !selB) return;
+  selA.innerHTML = opts;
+  selB.innerHTML = opts;
+  selA.value = STARS.findIndex(s => s.k === "Soleil");
+  selB.value = STARS.findIndex(s => s.k === "Bételgeuse");
+}
+function renderStarComparator() {
+  const out = document.getElementById("cmp-star-result");
+  const selA = document.getElementById("cmp-star-a"), selB = document.getElementById("cmp-star-b");
+  if (!out || !selA || !selB || !selA.value || !selB.value) return;
+  const a = STARS[Number(selA.value)], b = STARS[Number(selB.value)];
+
+  const maxR = Math.max(a.radiusSolar, b.radiusSolar);
+  const da = Math.max((a.radiusSolar / maxR) * 130, 6);
+  const db = Math.max((b.radiusSolar / maxR) * 130, 6);
+  const body = (x, size) => `<div class="compare-body">
+      <div class="compare-circle star" style="width:${size}px;height:${size}px"></div>
+      <div class="compare-name">${x.k}</div>
+      <div class="meta">${x.type}</div>
+    </div>`;
+
+  const radiusRatio = a.radiusSolar / b.radiusSolar;
+  const radiusLine = radiusRatio >= 1
+    ? `${a.k} est ${fmtNum(radiusRatio, 1)}× plus grand que ${b.k} en rayon`
+    : `${b.k} est ${fmtNum(1 / radiusRatio, 1)}× plus grand que ${a.k} en rayon`;
+
+  const distLine = `${a.k} à ${fmtNum(a.distanceLy, a.distanceLy < 1 ? 5 : 1)} années-lumière · ${b.k} à ${fmtNum(b.distanceLy, b.distanceLy < 1 ? 5 : 1)} années-lumière`;
+  const tempLine = `${a.k} ${fmtNum(a.tempK)} K · ${b.k} ${fmtNum(b.tempK)} K`;
+
+  out.innerHTML = `<div class="panel">
+    <div class="compare-visual">${body(a, da)}${body(b, db)}</div>
+    <p><strong>Rayon :</strong> ${a.k} ${fmtNum(a.radiusSolar, 2)} rayon solaire · ${b.k} ${fmtNum(b.radiusSolar, 2)} rayons solaires — ${radiusLine}</p>
+    <p><strong>Distance au Soleil :</strong> ${distLine}</p>
+    <p><strong>Température de surface :</strong> ${tempLine}</p>
   </div>`;
 }
 
@@ -1268,6 +1338,10 @@ populateComparator();
 renderComparator();
 document.getElementById("cmp-a").addEventListener("change", renderComparator);
 document.getElementById("cmp-b").addEventListener("change", renderComparator);
+populateStarComparator();
+renderStarComparator();
+document.getElementById("cmp-star-a").addEventListener("change", renderStarComparator);
+document.getElementById("cmp-star-b").addEventListener("change", renderStarComparator);
 renderHistory();
 renderQuiz();
 renderNatal();
