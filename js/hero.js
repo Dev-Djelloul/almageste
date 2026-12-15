@@ -434,7 +434,7 @@
 
         const key = planetKey + ":" + m.name;
         allBodies[key] = { mesh: hit, kind: "moon", size: visSize, parentKey: planetKey,
-          real: { label: m.name, distKm: m.aKm / 1000, periodDays: m.periodDays, radiusKm: m.radiusKm, major: isMajor },
+          real: { label: m.name, distKm: m.aKm / 1e6, periodDays: m.periodDays, radiusKm: m.radiusKm, major: isMajor },
           pivot: moonPivot, periodDays: m.periodDays };
       });
     });
