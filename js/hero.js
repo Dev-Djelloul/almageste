@@ -349,6 +349,7 @@
     ];
 
     const planetPivots = []; // { elKey, pivot, mesh, size }
+    const orbitLines = []; // tracés d'orbite, pour le bouton "calques" de la barre d'outils
     PLANET_3D.forEach(p => {
       const inclDeg = (EL3D[p.elKey] && EL3D[p.elKey][4]) || 0;
       const inclineGroup = new THREE.Object3D();
@@ -395,8 +396,10 @@
         const a = (i / 128) * Math.PI * 2;
         orbitPts.push(new THREE.Vector3(Math.cos(a) * p.orbit, 0, Math.sin(a) * p.orbit));
       }
-      inclineGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(orbitPts),
-        new THREE.LineBasicMaterial({ color: 0x3a4568, transparent: true, opacity: 0.5 })));
+      const orbitLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(orbitPts),
+        new THREE.LineBasicMaterial({ color: 0x3a4568, transparent: true, opacity: 0.5 }));
+      inclineGroup.add(orbitLine);
+      orbitLines.push(orbitLine);
 
       planetPivots.push({ elKey: p.elKey, pivot, mesh, size: p.size });
     });
@@ -742,26 +745,68 @@
     const timebar = document.createElement("div");
     timebar.className = "hero-timebar";
     timebar.innerHTML =
+      '<span class="tb-live" id="tb-live">● LIVE</span>' +
       '<button type="button" class="tb-btn" id="tb-rw" title="Ralentir / reculer">⏪</button>' +
-      '<button type="button" class="tb-btn" id="tb-play" title="Pause">⏸</button>' +
+      '<button type="button" class="tb-btn tb-btn-main" id="tb-play" title="Pause">⏸</button>' +
       '<button type="button" class="tb-btn" id="tb-ff" title="Accélérer">⏩</button>' +
+      '<span class="tb-sep"></span>' +
       '<span class="tb-date" id="tb-date"></span>' +
       '<span class="tb-rate" id="tb-rate"></span>' +
-      '<button type="button" class="tb-btn tb-now" id="tb-now">Aujourd\'hui</button>';
+      '<button type="button" class="tb-btn tb-now" id="tb-now" title="Revenir à maintenant">⦿ Aujourd\'hui</button>';
     hero.appendChild(timebar);
-    const tbPlay = timebar.querySelector("#tb-play"), tbDate = timebar.querySelector("#tb-date"), tbRate = timebar.querySelector("#tb-rate");
+    const tbPlay = timebar.querySelector("#tb-play"), tbDate = timebar.querySelector("#tb-date"), tbRate = timebar.querySelector("#tb-rate"), tbLive = timebar.querySelector("#tb-live");
     function refreshTimebar() {
       const d = new Date((simJD - 2440587.5) * 86400000);
       tbDate.textContent = d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) + " · " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
       const r = RATE_LADDER[rateIdx];
-      tbRate.textContent = !simRunning ? "pause" : Math.abs(r) === 2 ? "temps réel" : "× " + Math.abs(r).toLocaleString("fr-FR") + " j/s";
+      const isRealRate = Math.abs(r) === 2;
+      tbRate.textContent = !simRunning ? "PAUSE" : isRealRate ? "TEMPS RÉEL" : "× " + Math.abs(r).toLocaleString("fr-FR") + " J/S" + (r < 0 ? " ◂" : "");
       tbPlay.textContent = simRunning ? "⏸" : "▶";
+      tbLive.classList.toggle("is-live", simRunning && isRealRate && r > 0);
     }
     timebar.querySelector("#tb-play").addEventListener("click", () => { simRunning = !simRunning; refreshTimebar(); });
     timebar.querySelector("#tb-rw").addEventListener("click", () => { rateIdx = Math.max(rateIdx - 1, 0); simRunning = true; refreshTimebar(); });
     timebar.querySelector("#tb-ff").addEventListener("click", () => { rateIdx = Math.min(rateIdx + 1, RATE_LADDER.length - 1); simRunning = true; refreshTimebar(); });
     timebar.querySelector("#tb-now").addEventListener("click", () => { simJD = nowJD(); rateIdx = 7; simRunning = true; refreshTimebar(); });
     refreshTimebar();
+
+    /* ===== Barre d'outils latérale façon Eyes on the Solar System ===== */
+    const toolbar = document.createElement("div");
+    toolbar.className = "hero-toolbar";
+    toolbar.innerHTML =
+      '<button type="button" class="tool-btn" id="tool-info" title="Afficher / masquer le panneau d\'information">ⓘ</button>' +
+      '<button type="button" class="tool-btn" id="tool-layers" title="Afficher / masquer les orbites">⧉</button>' +
+      '<button type="button" class="tool-btn" id="tool-zoom-in" title="Zoomer">+</button>' +
+      '<button type="button" class="tool-btn" id="tool-zoom-out" title="Dézoomer">−</button>' +
+      '<button type="button" class="tool-btn" id="tool-fullscreen" title="Plein écran">⛶</button>';
+    hero.appendChild(toolbar);
+    let orbitsVisible = true, infoHidden = false;
+    toolbar.querySelector("#tool-layers").addEventListener("click", (e) => {
+      orbitsVisible = !orbitsVisible;
+      orbitLines.forEach(l => { l.visible = orbitsVisible; });
+      e.currentTarget.classList.toggle("is-off", !orbitsVisible);
+    });
+    toolbar.querySelector("#tool-info").addEventListener("click", (e) => {
+      infoHidden = !infoHidden;
+      infoPanel.style.display = infoHidden ? "none" : "";
+      e.currentTarget.classList.toggle("is-off", infoHidden);
+    });
+    toolbar.querySelector("#tool-zoom-in").addEventListener("click", () => {
+      let min = 28, max = 220;
+      if (focusKey === "Soleil") { min = 10; max = 120; }
+      else if (focusKey) { const b = allBodies[focusKey]; if (b) { min = b.size * 1.8; max = Math.max(b.size * 45, 20); } }
+      radius = Math.min(Math.max(radius - (max - min) * 0.12, min), max);
+    });
+    toolbar.querySelector("#tool-zoom-out").addEventListener("click", () => {
+      let min = 28, max = 220;
+      if (focusKey === "Soleil") { min = 10; max = 120; }
+      else if (focusKey) { const b = allBodies[focusKey]; if (b) { min = b.size * 1.8; max = Math.max(b.size * 45, 20); } }
+      radius = Math.min(Math.max(radius + (max - min) * 0.12, min), max);
+    });
+    toolbar.querySelector("#tool-fullscreen").addEventListener("click", (e) => {
+      if (!document.fullscreenElement) { hero.requestFullscreen?.(); e.currentTarget.classList.add("is-active"); }
+      else { document.exitFullscreen?.(); e.currentTarget.classList.remove("is-active"); }
+    });
 
     updateCamera();
     updatePositions();
