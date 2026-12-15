@@ -75,6 +75,43 @@ p { margin: 0 0 12px; max-width: 68ch; }
 }
 .hero-nav:hover { border-color: var(--gold); color: var(--gold); }
 
+/* Étiquettes de navigation planète par planète, projetées depuis la scène 3D */
+.planet-labels {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity 0.6s ease 0.2s, visibility 0.6s;
+}
+.hero-3d.revealed .planet-labels { opacity: 1; visibility: visible; }
+.planet-label {
+  position: absolute; top: 0; left: 0; pointer-events: auto; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  background: rgba(19,28,51,0.55); border: 1px solid var(--line); border-radius: 8px;
+  padding: 4px 9px; font: 600 12px var(--body); color: var(--text); white-space: nowrap;
+  backdrop-filter: blur(3px);
+}
+.planet-label:hover { border-color: var(--gold); color: var(--gold); }
+.planet-label-dist { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Panneau d'information de la planète sélectionnée */
+.hero-info {
+  position: absolute; top: 20px; left: 24px; z-index: 3; max-width: 260px;
+  background: rgba(19,28,51,0.78); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px 18px; opacity: 0; visibility: hidden; transform: translateY(-6px); pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s; backdrop-filter: blur(6px);
+}
+.hero-info.visible { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+.hero-info h4 { font: 600 22px var(--display); color: var(--gold); margin: 8px 0 10px; }
+.hero-info-back { font: 600 12px var(--body); color: var(--muted); background: none; border: 0; cursor: pointer; padding: 0; }
+.hero-info-back:hover { color: var(--gold); }
+.hero-info ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.hero-info li { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; color: var(--muted); }
+.hero-info li strong { color: var(--text); font-weight: 600; text-align: right; }
+.hero-info p { font-size: 13.5px; color: var(--muted); margin: 0; }
+@media (max-width: 480px) {
+  .hero-info { max-width: 72vw; padding: 13px 15px; }
+  .hero-info h4 { font-size: 19px; }
+  .planet-label { padding: 3px 7px; font-size: 11px; }
+}
+
 /* Lien retour (depuis l'atelier vers l'univers), même traitement discret */
 .back-nav {
   display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--body);

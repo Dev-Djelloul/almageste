@@ -40,6 +40,30 @@
       return [x, y];
     }
 
+    /* Données réelles affichées sur les étiquettes et le panneau d'information :
+       distances moyennes au Soleil (millions de km et UA), période orbitale, lunes connues.
+       Copie locale, cohérente avec l'onglet Astronomie mais indépendante de lui. */
+    const REAL = {
+      Soleil:  { label: "Soleil" },
+      Mercure: { label: "Mercure", distKm: 57.9,   au: 0.39,  periodDays: 88,    moons: 0 },
+      Venus:   { label: "Vénus",   distKm: 108.2,  au: 0.72,  periodDays: 225,   moons: 0 },
+      Terre:   { label: "Terre",   distKm: 149.6,  au: 1.00,  periodDays: 365,   moons: 1 },
+      Mars:    { label: "Mars",    distKm: 227.9,  au: 1.52,  periodDays: 687,   moons: 2 },
+      Jupiter: { label: "Jupiter", distKm: 778.3,  au: 5.20,  periodDays: 4333,  moons: 95 },
+      Saturne: { label: "Saturne", distKm: 1427,   au: 9.54,  periodDays: 10759, moons: 146 },
+      Uranus:  { label: "Uranus",  distKm: 2871,   au: 19.19, periodDays: 30687, moons: 28 },
+      Neptune: { label: "Neptune", distKm: 4497,   au: 30.07, periodDays: 60190, moons: 16 }
+    };
+    function fmtDist(km) {
+      const s = km < 1000 ? km.toFixed(1).replace(".", ",") : Math.round(km).toLocaleString("fr-FR");
+      return s + " M km";
+    }
+    function fmtPeriod(days) {
+      if (days < 1000) return Math.round(days) + " jours";
+      const years = days / 365.25;
+      return (years >= 10 ? Math.round(years) : years.toFixed(1)).toString().replace(".", ",") + " ans";
+    }
+
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, hero.clientWidth / Math.max(hero.clientHeight, 1), 0.1, 2000);
@@ -180,39 +204,121 @@
         new THREE.BufferGeometry().setFromPoints(orbitPts),
         new THREE.LineBasicMaterial({ color: 0x3a4568, transparent: true, opacity: 0.5 })
       ));
-      return { pivot, speed: p.speed };
+      return { pivot, speed: p.speed, mesh };
     });
 
-    let radius = 95, theta = 0.9, phi = 1.15;
-    let dragging = false, lastX = 0, lastY = 0;
-    function updateCamera() {
-      camera.position.set(
-        radius * Math.sin(phi) * Math.cos(theta),
-        radius * Math.cos(phi),
-        radius * Math.sin(phi) * Math.sin(theta)
-      );
-      camera.lookAt(0, 0, 0);
+    /* ============ CORPS NAVIGABLES : étiquettes + sélection planète par planète ============ */
+    const bodies = [{ key: "Soleil", mesh: sun, size: 7 }];
+    pivots.forEach((pv, i) => { bodies.push({ key: PLANET_3D[i].elKey, mesh: pv.mesh, size: PLANET_3D[i].size }); });
+
+    const labelLayer = document.createElement("div");
+    labelLayer.className = "planet-labels";
+    hero.appendChild(labelLayer);
+
+    const labelEls = bodies.map(b => {
+      const real = REAL[b.key];
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "planet-label";
+      el.innerHTML = '<span class="planet-label-name">' + real.label + "</span>" +
+        (real.distKm ? '<span class="planet-label-dist">' + fmtDist(real.distKm) + "</span>" : "");
+      el.addEventListener("click", (e) => { e.stopPropagation(); selectBody(b.key); });
+      labelLayer.appendChild(el);
+      return el;
+    });
+
+    const infoPanel = document.createElement("div");
+    infoPanel.className = "hero-info";
+    hero.appendChild(infoPanel);
+
+    function renderInfo(key) {
+      if (!key) { infoPanel.classList.remove("visible"); return; }
+      const real = REAL[key];
+      let html = '<button type="button" class="hero-info-back">← Vue d\'ensemble</button><h4>' + real.label + "</h4>";
+      if (key === "Soleil") {
+        html += "<p>Étoile naine jaune (type G2V), centre du système. Rayon d'environ 696 000 km, soit 109 fois celui de la Terre.</p>";
+      } else {
+        html += '<ul>' +
+          '<li><span>Distance au Soleil</span><strong>' + fmtDist(real.distKm) + " (" + real.au.toString().replace(".", ",") + ' UA)</strong></li>' +
+          '<li><span>Période orbitale</span><strong>' + fmtPeriod(real.periodDays) + "</strong></li>" +
+          '<li><span>Lunes connues</span><strong>' + real.moons + "</strong></li>" +
+          "</ul>";
+      }
+      infoPanel.innerHTML = html;
+      infoPanel.classList.add("visible");
+      infoPanel.querySelector(".hero-info-back").addEventListener("click", () => selectBody(null));
     }
-    updateCamera();
+
+    let focusKey = null;
+    function selectBody(key) {
+      focusKey = key;
+      renderInfo(key);
+      if (key === null) { radius = 95; return; }
+      if (key === "Soleil") { radius = 20; return; }
+      const b = bodies.find(x => x.key === key);
+      if (b) radius = Math.max(b.size * 7, 11);
+    }
+
+    let radius = 95, theta = 0.9, phi = 1.15;
+    let dragging = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
+    const focusTarget = new THREE.Vector3();
+    function currentTarget() {
+      if (!focusKey || focusKey === "Soleil") return focusTarget.set(0, 0, 0);
+      const b = bodies.find(x => x.key === focusKey);
+      if (b) b.mesh.getWorldPosition(focusTarget); else focusTarget.set(0, 0, 0);
+      return focusTarget;
+    }
+    function updateCamera() {
+      const t = currentTarget();
+      camera.position.set(
+        t.x + radius * Math.sin(phi) * Math.cos(theta),
+        t.y + radius * Math.cos(phi),
+        t.z + radius * Math.sin(phi) * Math.sin(theta)
+      );
+      camera.lookAt(t);
+    }
 
     document.getElementById("hero-enter")?.addEventListener("click", () => {
       hero.classList.add("revealed");
     });
 
-    canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
-    window.addEventListener("pointerup", () => { dragging = false; });
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    function pickAt(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(bodies.map(b => b.mesh), false);
+      if (hits.length) {
+        const hit = bodies.find(b => b.mesh === hits[0].object);
+        if (hit) selectBody(hit.key);
+      }
+    }
+
+    canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; downX = e.clientX; downY = e.clientY; });
+    window.addEventListener("pointerup", e => {
+      if (dragging && Math.hypot(e.clientX - downX, e.clientY - downY) < 6 && hero.classList.contains("revealed")) {
+        pickAt(e.clientX, e.clientY);
+      }
+      dragging = false;
+    });
     window.addEventListener("pointermove", e => {
       if (!dragging) return;
       theta -= (e.clientX - lastX) * 0.005;
       phi = Math.min(Math.max(phi - (e.clientY - lastY) * 0.005, 0.3), Math.PI - 0.3);
       lastX = e.clientX; lastY = e.clientY;
-      updateCamera();
     });
     canvas.addEventListener("wheel", e => {
       if (!e.ctrlKey && !e.metaKey) return; // laisse la molette faire défiler la page normalement
       e.preventDefault();
-      radius = Math.min(Math.max(radius + e.deltaY * 0.08, 28), 220);
-      updateCamera();
+      let min = 28, max = 220;
+      if (focusKey === "Soleil") { min = 10; max = 120; }
+      else if (focusKey) {
+        const b = bodies.find(x => x.key === focusKey);
+        if (b) { min = b.size * 1.8; max = b.size * 45; }
+      }
+      radius = Math.min(Math.max(radius + e.deltaY * 0.08, min), max);
     }, { passive: false });
 
     window.addEventListener("resize", () => {
@@ -221,6 +327,23 @@
       renderer.setSize(hero.clientWidth, hero.clientHeight);
       composer.setSize(hero.clientWidth, hero.clientHeight);
     });
+
+    const labelPos = new THREE.Vector3();
+    function updateLabels() {
+      const w = hero.clientWidth, h = hero.clientHeight;
+      bodies.forEach((b, i) => {
+        b.mesh.getWorldPosition(labelPos);
+        labelPos.project(camera);
+        const el = labelEls[i];
+        if (labelPos.z > 1 || labelPos.z < -1) { el.style.display = "none"; return; }
+        el.style.display = "";
+        const x = (labelPos.x * 0.5 + 0.5) * w;
+        const y = (1 - (labelPos.y * 0.5 + 0.5)) * h;
+        el.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) translate(-50%, -135%)";
+      });
+    }
+
+    updateCamera();
 
     let last = performance.now();
     function animate(now) {
@@ -232,6 +355,8 @@
         moonPivots.forEach(m => { m.rotation.y += dt * 0.6; });
         sun.rotation.y += dt * 0.05;
       }
+      updateCamera();
+      updateLabels();
       composer.render();
     }
     requestAnimationFrame(animate);
