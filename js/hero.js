@@ -533,7 +533,7 @@
           const p = tiltXZ(Math.cos(a) * r, Math.sin(a) * r, s.incl);
           b.mesh.parent.position.set(p.x, p.y, p.z);
         } else if (s.type === "orbiting") {
-          const a = (simJD / s.periodDays) * Math.PI * 2;
+          const a = ((simJD / s.periodDays) % 1) * Math.PI * 2;
           const p = tiltXZ(Math.cos(a) * s.orbit, Math.sin(a) * s.orbit, s.incl);
           b.mesh.parent.position.set(p.x, p.y, p.z);
         } else if (s.type === "trojan") {
@@ -790,6 +790,13 @@
         if (isMoonHidden || isCraftMoonHidden) { el.style.display = "none"; return; }
         if (!persistentLabelKeys.has(key) && focusKey !== key) { el.style.display = "none"; return; }
         b.mesh.getWorldPosition(labelPos);
+        /* Zoomé de près sur un corps ("Proche"), un autre objet très lointain peut se trouver
+           coïncidentellement dans le même axe de vue et projeter au même point à l'écran, sans
+           être réellement proche : son étiquette n'ajoute alors que de la confusion. On la masque
+           dès qu'elle est bien plus loin de la caméra que le rayon de vue actuel. */
+        if (key !== focusKey && radius < 30 && labelPos.distanceTo(camera.position) > radius * 6) {
+          el.style.display = "none"; return;
+        }
         labelPos.project(camera);
         if (labelPos.z > 1 || labelPos.z < -1) { el.style.display = "none"; return; }
         el.style.display = "";
@@ -801,7 +808,7 @@
 
       /* Anti-chevauchement : les étiquettes se repoussent légèrement quand leurs boîtes se
          recouvrent à l'écran (fréquent près du Soleil, où Mercure/Vénus/Terre/sondes se superposent). */
-      for (let pass = 0; pass < 4; pass++) {
+      for (let pass = 0; pass < 8; pass++) {
         for (let i = 0; i < visible.length; i++) {
           for (let j = i + 1; j < visible.length; j++) {
             const a = visible[i], c = visible[j];
@@ -810,17 +817,22 @@
             const overlapX = (a.w + c.w) / 2 - Math.abs(ax - cx);
             const overlapY = (a.h + c.h) / 2 - Math.abs(ay - cy);
             if (overlapX > 0 && overlapY > 0) {
-              const push = Math.min(overlapY, 18) * 0.5 + 1;
-              if (ax <= cx) { a.dx -= push * 0.35; c.dx += push * 0.35; }
-              else { a.dx += push * 0.35; c.dx -= push * 0.35; }
-              a.dy -= push * 0.6; c.dy -= push * 0.6;
+              /* Poussée proportionnelle au recouvrement réel (pas plafonnée à une valeur minuscule) :
+                 des libellés plusieurs fois plus longs que le recouvrement vertical doivent pouvoir
+                 s'écarter complètement, pas seulement de quelques pixels. */
+              const hPush = Math.min(overlapX * 0.5 + 2, 60);
+              const vPush = Math.min(overlapY, 18) * 0.5 + 1;
+              if (ax <= cx) { a.dx -= hPush; c.dx += hPush; }
+              else { a.dx += hPush; c.dx -= hPush; }
+              if (ay <= cy) { a.dy -= vPush; c.dy += vPush; }
+              else { a.dy += vPush; c.dy -= vPush; }
             }
           }
         }
       }
       visible.forEach(v => {
-        v.dx = Math.max(-70, Math.min(70, v.dx));
-        v.dy = Math.max(-110, Math.min(6, v.dy));
+        v.dx = Math.max(-90, Math.min(90, v.dx));
+        v.dy = Math.max(-110, Math.min(20, v.dy));
         v.off.dx += (v.dx - v.off.dx) * 0.35;
         v.off.dy += (v.dy - v.off.dy) * 0.35;
         v.el.style.transform = "translate(" + (v.x + v.off.dx).toFixed(1) + "px, " + (v.y + v.off.dy).toFixed(1) + "px) translate(-50%, -135%)";
