@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Almageste — Atelier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Literata:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+<main style="padding-top:28px">
+<a class="back-nav" href="index.html">← L'univers</a>
+
+<header id="app">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <ellipse cx="32" cy="32" rx="24" ry="11" fill="none" stroke="currentColor" stroke-width="1" opacity="0.55" transform="rotate(-20 32 32)"/>
+      <line x1="58" y1="32" x2="53" y2="32" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="50.38" y1="50.38" x2="46.85" y2="46.85" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="32" y1="58" x2="32" y2="53" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="13.62" y1="50.38" x2="17.15" y2="46.85" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="6" y1="32" x2="11" y2="32" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="13.62" y1="13.62" x2="17.15" y2="17.15" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="32" y1="6" x2="32" y2="11" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="50.38" y1="13.62" x2="46.85" y2="17.15" stroke="currentColor" stroke-width="1.4"/>
+      <circle cx="32" cy="32" r="1.6" fill="currentColor"/>
+      <circle cx="49" cy="22.5" r="2.1" fill="currentColor"/>
+    </svg>
+    <span class="brand-word">Almageste</span>
+  </div>
+  <p class="lede">Un atelier pour calculer un thème natal, le lire pas à pas, comparer deux ciels, et remonter aux mécanismes réels et aux traditions qui les ont pensés.</p>
+  <p class="note">L'astrologie est un système symbolique et culturel, sans valeur scientifique prédictive : cet outil sert à la comprendre. Les positions sont calculées par des formules astronomiques simplifiées : planètes à quelques minutes d'arc près, Lune à environ un demi-degré près, maisons égales à partir de l'Ascendant. Pour l'heure d'été, ajoutez 1 au fuseau.</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" aria-selected="true" data-tab="natal">Thème natal</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="ciel">Ciel du moment</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="transits">Transits</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="synastrie">Synastrie</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="atlas">Atlas</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="astronomie">Astronomie</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="histoire">Histoire</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="quiz">Quiz</button>
+</nav>
+
+<main>
+  <!-- THÈME NATAL -->
+  <section id="natal" class="tab active" role="tabpanel">
+    <form class="calc" id="natal-form">
+      <label>Date
+        <input type="date" id="f-date" value="2000-01-01" required>
+      </label>
+      <label>Heure locale
+        <input type="time" id="f-time" value="12:00" required>
+      </label>
+      <label>Ville
+        <div class="city-autocomplete">
+          <input type="text" id="f-city" autocomplete="off" placeholder="Tapez le nom d'une ville…" value="Paris, France" role="combobox" aria-expanded="false" aria-autocomplete="list">
+          <ul class="city-suggestions" id="f-city-list" role="listbox"></ul>
+        </div>
+      </label>
+      <label>Latitude
+        <input type="number" id="f-lat" value="48.8566" step="0.0001" min="-90" max="90">
+      </label>
+      <label>Longitude (Est +)
+        <input type="number" id="f-lon" value="2.3522" step="0.0001" min="-180" max="180">
+      </label>
+      <label>Fuseau (h)
+        <input type="number" id="f-off" value="1" step="0.5" min="-12" max="14">
+      </label>
+      <button class="primary" type="submit">Calculer le thème</button>
+    </form>
+
+    <div class="grid2">
+      <figure id="wheel-natal" aria-live="polite"></figure>
+      <div>
+        <div class="panel">
+          <h3>Positions</h3>
+          <div id="natal-table"></div>
+        </div>
+        <div class="section-gap panel">
+          <h3>Aspects</h3>
+          <p class="note" style="font-size:14px;border:0;padding:0;margin-bottom:8px">Orbes : conjonction 8°, opposition 8°, trigone 7°, carré 6°, sextile 4°.</p>
+          <div id="natal-aspects"></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-gap">Lecture du thème</h2>
+    <p>Chaque planète est lue à travers deux lentilles : le signe qui la colore, et la maison qui indique où son action se déploie dans la vie.</p>
+    <div id="readings" class="readings"></div>
+  </section>
+
+  <!-- CIEL DU MOMENT -->
+  <section id="ciel" class="tab" role="tabpanel">
+    <h2>Le ciel en ce moment</h2>
+    <p id="sky-stamp" class="note" style="border:0;padding:0"></p>
+    <div class="grid2">
+      <figure id="wheel-now"></figure>
+      <div class="panel">
+        <h3>Positions planétaires</h3>
+        <div id="sky-table"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRANSITS -->
+  <section id="transits" class="tab" role="tabpanel">
+    <h2>Les transits du jour</h2>
+    <p>Les transits comparent les planètes d'aujourd'hui à votre thème natal : ce que le ciel actuel active dans votre carte. Calculez d'abord un thème dans l'onglet « Thème natal ».</p>
+    <p id="transits-stamp" class="note" style="border:0;padding:0"></p>
+    <div class="grid2">
+      <figure id="wheel-transits" aria-live="polite"></figure>
+      <div class="panel">
+        <h3>Aspects de transit</h3>
+        <p class="note" style="font-size:14px;border:0;padding:0;margin-bottom:8px">Orbes resserrées : conjonction et opposition 3°, carré et trigone 2°, sextile 1,5°.</p>
+        <div id="transits-table"></div>
+      </div>
+    </div>
+    <h2 class="section-gap">Lecture des transits actifs</h2>
+    <div id="transits-readings" class="readings"></div>
+  </section>
+
+  <!-- SYNASTRIE -->
+  <section id="synastrie" class="tab" role="tabpanel">
+    <h2>Comparer deux thèmes</h2>
+    <p>La synastrie superpose deux thèmes natals pour lire ce qui se joue entre deux personnes : où leurs ciels se répondent, où ils se frottent.</p>
+    <div class="synastry-forms">
+      <div class="panel">
+        <h3>Personne A</h3>
+        <form class="calc" id="syn-form-a">
+          <label>Nom
+            <input type="text" id="sa-name" placeholder="Personne A">
+          </label>
+          <label>Date
+            <input type="date" id="sa-date" value="1990-06-15" required>
+          </label>
+          <label>Heure locale
+            <input type="time" id="sa-time" value="09:00" required>
+          </label>
+          <label>Ville
+            <div class="city-autocomplete">
+              <input type="text" id="sa-city" autocomplete="off" placeholder="Tapez le nom d'une ville…" value="Paris, France" role="combobox" aria-expanded="false" aria-autocomplete="list">
+              <ul class="city-suggestions" id="sa-city-list" role="listbox"></ul>
+            </div>
+          </label>
+          <label>Latitude
+            <input type="number" id="sa-lat" value="48.8566" step="0.0001" min="-90" max="90">
+          </label>
+          <label>Longitude (Est +)
+            <input type="number" id="sa-lon" value="2.3522" step="0.0001" min="-180" max="180">
+          </label>
+          <label>Fuseau (h)
+            <input type="number" id="sa-off" value="1" step="0.5" min="-12" max="14">
+          </label>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Personne B</h3>
+        <form class="calc" id="syn-form-b">
+          <label>Nom
+            <input type="text" id="sb-name" placeholder="Personne B">
+          </label>
+          <label>Date
+            <input type="date" id="sb-date" value="1992-11-03" required>
+          </label>
+          <label>Heure locale
+            <input type="time" id="sb-time" value="14:30" required>
+          </label>
+          <label>Ville
+            <div class="city-autocomplete">
+              <input type="text" id="sb-city" autocomplete="off" placeholder="Tapez le nom d'une ville…" value="Lyon, France" role="combobox" aria-expanded="false" aria-autocomplete="list">
+              <ul class="city-suggestions" id="sb-city-list" role="listbox"></ul>
+            </div>
+          </label>
+          <label>Latitude
+            <input type="number" id="sb-lat" value="45.764" step="0.0001" min="-90" max="90">
+          </label>
+          <label>Longitude (Est +)
+            <input type="number" id="sb-lon" value="4.8357" step="0.0001" min="-180" max="180">
+          </label>
+          <label>Fuseau (h)
+            <input type="number" id="sb-off" value="1" step="0.5" min="-12" max="14">
+          </label>
+        </form>
+      </div>
+    </div>
+    <button class="primary" type="button" id="syn-compute" style="margin:4px 0 22px">Comparer les deux thèmes</button>
+    <p id="syn-summary" class="note" style="border:0;padding:0"></p>
+
+    <div class="grid2">
+      <figure id="wheel-synastry" aria-live="polite"></figure>
+      <div class="panel">
+        <h3>Aspects entre les deux thèmes</h3>
+        <p class="note" style="font-size:14px;border:0;padding:0;margin-bottom:8px">Orbes de synastrie : conjonction et opposition 6°, carré et trigone 5°, sextile 3°.</p>
+        <div id="syn-table"><p class="note" style="border:0;padding:0">Renseignez les deux personnes ci-dessus puis cliquez sur « Comparer les deux thèmes ».</p></div>
+      </div>
+    </div>
+    <h2 class="section-gap">Lecture des liens actifs</h2>
+    <div id="syn-readings" class="readings"></div>
+  </section>
+
+  <!-- ATLAS -->
+  <section id="atlas" class="tab" role="tabpanel">
+    <h2>Les éléments et les modalités</h2>
+    <p>Les douze signes se répartissent selon deux grilles. La première est celle des <strong>éléments</strong> : feu, terre, air, eau, quatre manières d'être au monde (élan, matière, pensée, sentiment). La seconde est celle des <strong>modalités</strong> : cardinal (commencer), fixe (maintenir), mutable (adapter). Les trois triplets de feu, de terre, d'air et d'eau, croisés aux trois modalités, forment les douze signes.</p>
+
+    <div class="subhead">Les douze signes</div>
+    <div id="atlas-signs" class="readings"></div>
+
+    <div class="subhead">Les planètes</div>
+    <div id="atlas-planets" class="readings"></div>
+
+    <div class="subhead">Les maisons</div>
+    <p>La roue est découpée en douze maisons, comme les douze domaines de l'existence, lus en sens antihoraire à partir de l'Ascendant. La maison 1 ouvre le thème, la maison 10 est le sommet, la maison 7 est le miroir de la maison 1.</p>
+    <div id="atlas-houses" class="readings"></div>
+
+    <div class="subhead">Les aspects</div>
+    <p>Un aspect est une relation angulaire entre deux planètes. Plus l'angle est exact, plus la relation est forte. Les cinq aspects majeurs sont ci-dessous.</p>
+    <div id="atlas-aspects" class="readings"></div>
+  </section>
+
+  <!-- ASTRONOMIE -->
+  <section id="astronomie" class="tab" role="tabpanel">
+    <h2>Les faits du ciel</h2>
+    <p>Derrière chaque symbole astrologique, un corps physique réel, mesuré, survolé ou visité par des sondes. Voici ce que l'astronomie sait aujourd'hui de chacun — à lire en contrepoint de l'Atlas.</p>
+    <div id="astro-cards" class="readings"></div>
+
+    <h3 class="section-gap">Comparer deux corps</h3>
+    <p class="note">Choisissez deux corps du système pour comparer leur taille réelle, leur distance au Soleil et leur période orbitale.</p>
+    <div class="compare-picker">
+      <label>Premier corps
+        <select id="cmp-a"></select>
+      </label>
+      <span class="compare-vs">vs</span>
+      <label>Second corps
+        <select id="cmp-b"></select>
+      </label>
+    </div>
+    <div id="cmp-result"></div>
+
+    <h3 class="section-gap">Comparer deux étoiles</h3>
+    <p class="note">Du Soleil aux hypergéantes rouges : comparez le rayon réel, la distance et la température de surface de quelques étoiles connues.</p>
+    <div class="compare-picker">
+      <label>Première étoile
+        <select id="cmp-star-a"></select>
+      </label>
+      <span class="compare-vs">vs</span>
+      <label>Seconde étoile
+        <select id="cmp-star-b"></select>
+      </label>
+    </div>
+    <div id="cmp-star-result"></div>
+
+    <h3 class="section-gap">Comparer deux galaxies</h3>
+    <p class="note">De notre Voie lactée aux elliptiques géantes : comparez le diamètre réel et la distance de quelques galaxies connues.</p>
+    <div class="compare-picker">
+      <label>Première galaxie
+        <select id="cmp-gal-a"></select>
+      </label>
+      <span class="compare-vs">vs</span>
+      <label>Seconde galaxie
+        <select id="cmp-gal-b"></select>
+      </label>
+    </div>
+    <div id="cmp-gal-result"></div>
+
+    <h3 class="section-gap">Comparer deux trous noirs</h3>
+    <p class="note">Des trous noirs stellaires aux géants supermassifs : comparez la masse et le rayon de l'horizon des événements de quelques trous noirs connus.</p>
+    <div class="compare-picker">
+      <label>Premier trou noir
+        <select id="cmp-bh-a"></select>
+      </label>
+      <span class="compare-vs">vs</span>
+      <label>Second trou noir
+        <select id="cmp-bh-b"></select>
+      </label>
+    </div>
+    <div id="cmp-bh-result"></div>
+  </section>
+
+  <!-- HISTOIRE -->
+  <section id="histoire" class="tab" role="tabpanel">
+    <h2>D'où vient cette tradition</h2>
+    <p>L'astrologie n'est pas née d'un seul esprit ni d'une seule culture. Elle s'est constituée par couches, entre observation du ciel, religion, mathématiques et médecine.</p>
+    <ol class="timeline" id="timeline"></ol>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="tab" role="tabpanel">
+    <h2>Vérifier ce qui est retenu</h2>
+    <p>Cinq questions, une bonne réponse à chaque fois. Le score se calcule à la fin.</p>
+    <div class="panel" style="max-width:720px">
+      <div id="quiz-box"></div>
+    </div>
+  </section>
+</main>
+
+<script src="js/engine.js"></script>
+</body>
+</html>
