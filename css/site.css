@@ -102,7 +102,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
 
 /* Panneau d'information du corps sélectionné : bas-droite, hors du menu et du lecteur */
 .hero-info {
-  position: absolute; bottom: 86px; right: 24px; z-index: 3; max-width: 270px;
+  position: absolute; bottom: 86px; right: 24px; z-index: 3; max-width: 300px;
   background: rgba(19,28,51,0.82); border: 1px solid var(--line); border-radius: 12px;
   padding: 16px 18px; opacity: 0; visibility: hidden; transform: translateY(6px); pointer-events: none;
   transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s; backdrop-filter: blur(6px);
@@ -121,6 +121,25 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .cam-btn.is-active { background: rgba(230,194,122,0.18); color: var(--gold); }
 .hero-info-close { font-size: 13px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 2px 4px; line-height: 1; }
 .hero-info-close:hover { color: var(--gold); }
+
+/* Onglets Info / Toolbox / View Options, façon NASA Eyes on the Solar System */
+.hero-info-tabs { display: flex; gap: 2px; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 2px; }
+.hero-tab-btn {
+  font: 600 10.5px var(--body); color: var(--muted); background: none; border: 0; border-radius: 6px;
+  padding: 4px 8px; cursor: pointer; white-space: nowrap;
+}
+.hero-tab-btn:hover { color: var(--text); }
+.hero-tab-btn.is-active { background: rgba(230,194,122,0.18); color: var(--gold); }
+.hero-tab-panel { margin-top: 12px; }
+.hero-tab-panel .hero-cam-modes { margin-bottom: 10px; }
+.hero-toolbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hero-toolbox-btn {
+  font: 600 11.5px var(--body); color: var(--text); background: rgba(255,255,255,0.05);
+  border: 1px solid var(--line); border-radius: 7px; padding: 7px 8px; cursor: pointer; text-align: left;
+}
+.hero-toolbox-btn:hover { border-color: var(--gold); color: var(--gold); }
+.hero-view-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+.hero-view-toggle input { accent-color: var(--gold); width: 14px; height: 14px; }
 .hero-info ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .hero-info li { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; color: var(--muted); }
 .hero-info li strong { color: var(--text); font-weight: 600; text-align: right; }

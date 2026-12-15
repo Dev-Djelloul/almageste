@@ -584,36 +584,73 @@
     aboutPanel.querySelector(".hero-info-close").addEventListener("click", () => aboutPanel.classList.remove("visible"));
 
     const CAM_MODES = [["nearby", "Proche"], ["system", "Système"], ["follow", "Suivre"]];
-    function renderInfo(key) {
-      if (!key) { infoPanel.classList.remove("visible"); return; }
+    const INFO_TABS = [["info", "Info"], ["toolbox", "Toolbox"], ["view", "View Options"]];
+    let activeInfoTab = "info";
+    function bodyInfoHtml(key) {
       const b = allBodies[key];
-      let html = '<div class="hero-info-head"><div class="hero-cam-modes">' +
-        CAM_MODES.map(([m, label]) => '<button type="button" class="cam-btn' + (cameraMode === m ? " is-active" : "") + '" data-cam="' + m + '">' + label + "</button>").join("") +
-        '</div><button type="button" class="hero-info-close" title="Fermer">✕</button></div>';
       if (key === "Soleil") {
-        html += "<h4>Soleil</h4><p>Étoile naine jaune (type G2V), centre du système. Rayon d'environ 696 000 km, soit 109 fois celui de la Terre.</p>";
+        return "<h4>Soleil</h4><p>Étoile naine jaune (type G2V), centre du système. Rayon d'environ 696 000 km, soit 109 fois celui de la Terre.</p>";
       } else if (b.kind === "planet") {
         const r = REAL[key];
-        html += "<h4>" + r.label + "</h4><ul>" +
+        return "<h4>" + r.label + "</h4><ul>" +
           '<li><span>Distance au Soleil</span><strong>' + fmtDist(r.distKm) + " (" + r.au.toString().replace(".", ",") + " UA)</strong></li>" +
           '<li><span>Période orbitale</span><strong>' + fmtPeriod(r.periodDays) + "</strong></li>" +
           '<li><span>Lunes connues</span><strong>' + r.moons + "</strong></li></ul>" +
           (MOONS[key] ? '<p class="hero-info-note">' + MOONS[key].length + " lunes nommées affichées ci-contre, à l'échelle logarithmique.</p>" : "");
       } else if (b.kind === "moon") {
         const parentLabel = REAL[b.parentKey].label, mr = b.real;
-        html += "<h4>" + mr.label + "</h4><p class=\"hero-info-sub\">Lune de " + parentLabel + "</p><ul>" +
+        return "<h4>" + mr.label + "</h4><p class=\"hero-info-sub\">Lune de " + parentLabel + "</p><ul>" +
           '<li><span>Distance à ' + parentLabel + "</span><strong>" + fmtDist(mr.distKm) + "</strong></li>" +
           '<li><span>Période orbitale</span><strong>' + fmtPeriod(mr.periodDays) + (mr.periodDays < 0 ? " (rétrograde)" : "") + "</strong></li>" +
           (mr.radiusKm ? '<li><span>Rayon moyen</span><strong>' + Math.round(mr.radiusKm) + " km</strong></li>" : "") + "</ul>";
       } else if (b.kind === "spacecraft") {
         const c = b.craft;
-        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" +
+        return "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" +
           '<p class="hero-info-note">Position et trajectoire simplifiées, à titre illustratif — aucune télémétrie en direct (JPL Horizons ne permet pas d\'appel depuis un navigateur).</p>';
       }
+      return "";
+    }
+    function renderInfo(key) {
+      if (!key) { infoPanel.classList.remove("visible"); return; }
+      let html = '<div class="hero-info-head"><div class="hero-info-tabs">' +
+        INFO_TABS.map(([t, label]) => '<button type="button" class="hero-tab-btn' + (activeInfoTab === t ? " is-active" : "") + '" data-tab="' + t + '">' + label + "</button>").join("") +
+        '</div><button type="button" class="hero-info-close" title="Fermer">✕</button></div>';
+
+      html += '<div class="hero-tab-panel" data-panel="info"' + (activeInfoTab === "info" ? "" : ' hidden') + '>' +
+        '<div class="hero-cam-modes">' +
+        CAM_MODES.map(([m, label]) => '<button type="button" class="cam-btn' + (cameraMode === m ? " is-active" : "") + '" data-cam="' + m + '">' + label + "</button>").join("") +
+        '</div>' + bodyInfoHtml(key) + '</div>';
+
+      html += '<div class="hero-tab-panel" data-panel="toolbox"' + (activeInfoTab === "toolbox" ? "" : ' hidden') + '>' +
+        '<p class="hero-info-sub">Outils de navigation de la scène</p>' +
+        '<div class="hero-toolbox-grid">' +
+        '<button type="button" class="hero-toolbox-btn" data-act="zoom-in">+ Zoomer</button>' +
+        '<button type="button" class="hero-toolbox-btn" data-act="zoom-out">− Dézoomer</button>' +
+        '<button type="button" class="hero-toolbox-btn" data-act="fullscreen">⛶ Plein écran</button>' +
+        '<button type="button" class="hero-toolbox-btn" data-act="recenter">◎ Revenir à maintenant</button>' +
+        '</div></div>';
+
+      html += '<div class="hero-tab-panel" data-panel="view"' + (activeInfoTab === "view" ? "" : ' hidden') + '>' +
+        '<p class="hero-info-sub">Visibilité des calques</p>' +
+        '<label class="hero-view-toggle"><input type="checkbox" id="view-orbits"' + (orbitsVisible ? " checked" : "") + '> Orbites et trajectoires</label>' +
+        '</div>';
+
       infoPanel.innerHTML = html;
       infoPanel.classList.add("visible");
       infoPanel.querySelector(".hero-info-close").addEventListener("click", () => selectBody(null));
       infoPanel.querySelectorAll(".cam-btn").forEach(btn => btn.addEventListener("click", () => setCameraMode(btn.dataset.cam)));
+      infoPanel.querySelectorAll(".hero-tab-btn").forEach(btn => btn.addEventListener("click", () => {
+        activeInfoTab = btn.dataset.tab;
+        renderInfo(key);
+      }));
+      infoPanel.querySelectorAll(".hero-toolbox-btn").forEach(btn => btn.addEventListener("click", () => {
+        if (btn.dataset.act === "zoom-in") zoomIn();
+        else if (btn.dataset.act === "zoom-out") zoomOut();
+        else if (btn.dataset.act === "fullscreen") toggleFullscreen();
+        else if (btn.dataset.act === "recenter") { simJD = nowJD(); rateIdx = 7; simRunning = true; refreshTimebar(); }
+      }));
+      const viewOrbits = infoPanel.querySelector("#view-orbits");
+      if (viewOrbits) viewOrbits.addEventListener("change", () => toggleOrbits());
     }
 
     let focusKey = null;
@@ -876,27 +913,33 @@
       '<button type="button" class="tool-btn" id="tool-fullscreen" title="Plein écran">⛶</button>';
     hero.appendChild(toolbar);
     let orbitsVisible = true;
-    toolbar.querySelector("#tool-layers").addEventListener("click", (e) => {
+    function toggleOrbits() {
       orbitsVisible = !orbitsVisible;
       orbitLines.forEach(l => { l.visible = orbitsVisible; });
-      e.currentTarget.classList.toggle("is-off", !orbitsVisible);
-    });
+      toolbar.querySelector("#tool-layers").classList.toggle("is-off", !orbitsVisible);
+      const viewOrbits = infoPanel.querySelector("#view-orbits");
+      if (viewOrbits) viewOrbits.checked = orbitsVisible;
+    }
+    function zoomIn() {
+      const { min, max } = zoomBounds();
+      radius = Math.min(Math.max(radius - (max - min) * 0.12, min), max);
+    }
+    function zoomOut() {
+      const { min, max } = zoomBounds();
+      radius = Math.min(Math.max(radius + (max - min) * 0.12, min), max);
+    }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) { hero.requestFullscreen?.(); toolbar.querySelector("#tool-fullscreen").classList.add("is-active"); }
+      else { document.exitFullscreen?.(); toolbar.querySelector("#tool-fullscreen").classList.remove("is-active"); }
+    }
+    toolbar.querySelector("#tool-layers").addEventListener("click", toggleOrbits);
     toolbar.querySelector("#tool-info").addEventListener("click", (e) => {
       aboutPanel.classList.toggle("visible");
       e.currentTarget.classList.toggle("is-active", aboutPanel.classList.contains("visible"));
     });
-    toolbar.querySelector("#tool-zoom-in").addEventListener("click", () => {
-      const { min, max } = zoomBounds();
-      radius = Math.min(Math.max(radius - (max - min) * 0.12, min), max);
-    });
-    toolbar.querySelector("#tool-zoom-out").addEventListener("click", () => {
-      const { min, max } = zoomBounds();
-      radius = Math.min(Math.max(radius + (max - min) * 0.12, min), max);
-    });
-    toolbar.querySelector("#tool-fullscreen").addEventListener("click", (e) => {
-      if (!document.fullscreenElement) { hero.requestFullscreen?.(); e.currentTarget.classList.add("is-active"); }
-      else { document.exitFullscreen?.(); e.currentTarget.classList.remove("is-active"); }
-    });
+    toolbar.querySelector("#tool-zoom-in").addEventListener("click", zoomIn);
+    toolbar.querySelector("#tool-zoom-out").addEventListener("click", zoomOut);
+    toolbar.querySelector("#tool-fullscreen").addEventListener("click", toggleFullscreen);
 
     updateCamera();
     updatePositions();
