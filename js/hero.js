@@ -898,7 +898,14 @@
         v.dy = Math.max(-110, Math.min(20, v.dy));
         v.off.dx += (v.dx - v.off.dx) * 0.35;
         v.off.dy += (v.dy - v.off.dy) * 0.35;
-        v.el.style.transform = "translate(" + (v.x + v.off.dx).toFixed(1) + "px, " + (v.y + v.off.dy).toFixed(1) + "px) translate(-50%, -135%)";
+        /* L'étiquette est centrée horizontalement sur son point (translate -50%) : sans ce
+           garde-fou, sur un écran étroit (mobile), son texte dépasse du cadre visible — surtout
+           en vue d'ensemble, où plusieurs corps/sondes s'alignent près du bord gauche. */
+        const margin = 6;
+        const minX = v.w / 2 + margin, maxX = w - v.w / 2 - margin;
+        const finalX = Math.max(minX, Math.min(maxX, v.x + v.off.dx));
+        const finalY = Math.max(v.h * 1.35 + margin, Math.min(h - margin, v.y + v.off.dy));
+        v.el.style.transform = "translate(" + finalX.toFixed(1) + "px, " + finalY.toFixed(1) + "px) translate(-50%, -135%)";
       });
     }
 
