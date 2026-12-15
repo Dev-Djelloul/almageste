@@ -134,6 +134,8 @@ td.num { text-align: right; }
 .compare-name { font: 600 17px var(--display); }
 #cmp-result .panel p, #cmp-star-result .panel p { margin: 6px 0; font-size: 14.5px; }
 .compare-circle.star { background: radial-gradient(circle at 35% 30%, #fff8e6, var(--sky) 55%, #4a6fa0 85%); box-shadow: 0 0 24px rgba(156,195,234,0.35); }
+.compare-circle.galaxy { background: radial-gradient(circle at 40% 35%, #f3e4ff, var(--rose) 45%, #6a3f6b 85%); box-shadow: 0 0 26px rgba(224,143,143,0.3); }
+#cmp-gal-result .panel p { margin: 6px 0; font-size: 14.5px; }
 .legend span i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
 .timeline { list-style: none; padding: 0; margin: 8px 0 0; border-left: 1px solid var(--line); }
 .timeline li { position: relative; padding: 0 0 26px 24px; }
@@ -426,6 +428,19 @@ td.num { text-align: right; }
       </label>
     </div>
     <div id="cmp-star-result"></div>
+
+    <h3 class="section-gap">Comparer deux galaxies</h3>
+    <p class="note">De notre Voie lactée aux elliptiques géantes : comparez le diamètre réel et la distance de quelques galaxies connues.</p>
+    <div class="compare-picker">
+      <label>Première galaxie
+        <select id="cmp-gal-a"></select>
+      </label>
+      <span class="compare-vs">vs</span>
+      <label>Seconde galaxie
+        <select id="cmp-gal-b"></select>
+      </label>
+    </div>
+    <div id="cmp-gal-result"></div>
   </section>
 
   <!-- HISTOIRE -->
@@ -1158,6 +1173,19 @@ const STARS = [
   { k: "UY Scuti", type: "Hypergéante rouge (M4Ia)", distanceLy: 9500, radiusSolar: 1708, tempK: 3365, fact: "L'une des plus grandes étoiles connues par le rayon ; sa distance et sa taille exactes restent debattues, les mesures variant selon les études." }
 ];
 
+const GALAXIES = [
+  { k: "Voie lactée", type: "Spirale barrée", diameterLy: 105700, distanceLy: 0, fact: "Notre propre galaxie, vue de l'intérieur ; le Système solaire met environ 230 millions d'années à en faire le tour." },
+  { k: "Grand Nuage de Magellan", type: "Naine irrégulière", diameterLy: 14000, distanceLy: 163000, fact: "La plus grande galaxie satellite de la Voie lactée, visible à l'œil nu depuis l'hémisphère sud." },
+  { k: "Petit Nuage de Magellan", type: "Naine irrégulière", diameterLy: 7000, distanceLy: 200000, fact: "Compagne du Grand Nuage de Magellan, les deux étant liées par un pont de gaz, le Flux Magellanique." },
+  { k: "Galaxie d'Andromède", type: "Spirale", diameterLy: 220000, distanceLy: 2537000, fact: "La plus grande galaxie du Groupe local ; elle entrera en collision avec la Voie lactée dans environ 4,5 milliards d'années." },
+  { k: "Galaxie du Triangle", type: "Spirale", diameterLy: 60000, distanceLy: 2730000, fact: "Troisième plus grande galaxie du Groupe local, parfois visible à l'œil nu sous un ciel très sombre." },
+  { k: "Galaxie du Tourbillon", type: "Spirale", diameterLy: 60000, distanceLy: 23000000, fact: "Ses bras spiraux spectaculaires sont déformés par l'interaction gravitationnelle avec une petite galaxie compagne." },
+  { k: "Galaxie du Cigare", type: "Irrégulière à flambée d'étoiles", diameterLy: 37000, distanceLy: 12000000, fact: "Connaît un sursaut de formation d'étoiles déclenché par sa proximité avec M81, avec des vents galactiques visibles sur des milliers d'années-lumière." },
+  { k: "Galaxie du Sombrero", type: "Lenticulaire", diameterLy: 50000, distanceLy: 31000000, fact: "Son bulbe central lumineux et son fin disque de poussière lui donnent la silhouette d'un chapeau mexicain." },
+  { k: "NGC 1300", type: "Spirale barrée", diameterLy: 110000, distanceLy: 61000000, fact: "Considérée comme l'un des exemples les plus nets de spirale barrée, avec une barre centrale très prononcée." },
+  { k: "IC 1101", type: "Elliptique supergéante", diameterLy: 4000000, distanceLy: 1045000000, fact: "Longtemps citée comme l'une des plus grandes galaxies connues ; sa taille exacte reste débattue, des réanalyses récentes suggérant une extension bien plus modeste que les premières estimations." }
+];
+
 /* ============ COMPARATEUR DE CORPS ============ */
 function fmtNum(n, digits) {
   if (n == null || isNaN(n)) return "—";
@@ -1267,6 +1295,46 @@ function renderStarComparator() {
   </div>`;
 }
 
+/* ============ COMPARATEUR DE GALAXIES ============ */
+function populateGalaxyComparator() {
+  const opts = GALAXIES.map((g, i) => `<option value="${i}">${g.k}</option>`).join("");
+  const selA = document.getElementById("cmp-gal-a"), selB = document.getElementById("cmp-gal-b");
+  if (!selA || !selB) return;
+  selA.innerHTML = opts;
+  selB.innerHTML = opts;
+  selA.value = GALAXIES.findIndex(g => g.k === "Voie lactée");
+  selB.value = GALAXIES.findIndex(g => g.k === "Galaxie d'Andromède");
+}
+function renderGalaxyComparator() {
+  const out = document.getElementById("cmp-gal-result");
+  const selA = document.getElementById("cmp-gal-a"), selB = document.getElementById("cmp-gal-b");
+  if (!out || !selA || !selB || !selA.value || !selB.value) return;
+  const a = GALAXIES[Number(selA.value)], b = GALAXIES[Number(selB.value)];
+
+  const maxD = Math.max(a.diameterLy, b.diameterLy);
+  const da = Math.max((a.diameterLy / maxD) * 130, 6);
+  const db = Math.max((b.diameterLy / maxD) * 130, 6);
+  const body = (x, size) => `<div class="compare-body">
+      <div class="compare-circle galaxy" style="width:${size}px;height:${size}px"></div>
+      <div class="compare-name">${x.k}</div>
+      <div class="meta">${x.type}</div>
+    </div>`;
+
+  const diameterRatio = a.diameterLy / b.diameterLy;
+  const diameterLine = diameterRatio >= 1
+    ? `${a.k} est ${fmtNum(diameterRatio, 1)}× plus grande que ${b.k} en diamètre`
+    : `${b.k} est ${fmtNum(1 / diameterRatio, 1)}× plus grande que ${a.k} en diamètre`;
+
+  const fmtDist = (g) => g.distanceLy === 0 ? "nous sommes à l'intérieur" : `${fmtNum(g.distanceLy)} années-lumière`;
+  const distLine = `${a.k} : ${fmtDist(a)} · ${b.k} : ${fmtDist(b)}`;
+
+  out.innerHTML = `<div class="panel">
+    <div class="compare-visual">${body(a, da)}${body(b, db)}</div>
+    <p><strong>Diamètre :</strong> ${a.k} ${fmtNum(a.diameterLy)} annees-lumière · ${b.k} ${fmtNum(b.diameterLy)} années-lumière — ${diameterLine}</p>
+    <p><strong>Distance :</strong> ${distLine}</p>
+  </div>`;
+}
+
 /* ============ RENDU : HISTOIRE ============ */
 function renderHistory() {
   document.getElementById("timeline").innerHTML = TIMELINE.map(t => `
@@ -1342,6 +1410,10 @@ populateStarComparator();
 renderStarComparator();
 document.getElementById("cmp-star-a").addEventListener("change", renderStarComparator);
 document.getElementById("cmp-star-b").addEventListener("change", renderStarComparator);
+populateGalaxyComparator();
+renderGalaxyComparator();
+document.getElementById("cmp-gal-a").addEventListener("change", renderGalaxyComparator);
+document.getElementById("cmp-gal-b").addEventListener("change", renderGalaxyComparator);
 renderHistory();
 renderQuiz();
 renderNatal();
