@@ -1109,19 +1109,15 @@
       e.currentTarget.classList.toggle("is-active", brightMode);
     });
     toolbar.querySelector("#tool-collapse").addEventListener("click", (e) => {
-      console.log("[DEBUG] tool-collapse click, layersPanel=", layersPanel, "aboutPanel=", aboutPanel);
       toolbar.classList.toggle("is-collapsed");
       e.currentTarget.textContent = toolbar.classList.contains("is-collapsed") ? "⋮" : "↕";
-      console.log("[DEBUG] is-collapsed now", toolbar.classList.contains("is-collapsed"));
       /* Replier la barre cache les boutons qui ouvrent les Calques et l'À propos, mais les
          panneaux eux-mêmes restaient ouverts à l'écran, sans bouton visible pour les refermer. */
       if (toolbar.classList.contains("is-collapsed")) {
-        console.log("[DEBUG] entering close-panels branch");
         layersPanel.classList.remove("visible");
         toolbar.querySelector("#tool-layers").classList.remove("is-active");
         aboutPanel.classList.remove("visible");
         toolbar.querySelector("#tool-info").classList.remove("is-active");
-        console.log("[DEBUG] layersPanel class after remove:", layersPanel.className);
       }
     });
 
