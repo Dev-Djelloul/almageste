@@ -16,7 +16,9 @@
     const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
     const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
     const { EPHEM } = await import("./ephem.js?v=1");
-    const { createCompare } = await import("./compare.js?v=1");
+    const { createCompare } = await import("./compare.js?v=2");
+    const { createExtras } = await import("./extras.js?v=1");
+    const { createMenu } = await import("./menu.js?v=1");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
@@ -808,6 +810,7 @@
         else p = keepOutsidePlanets(eclToScene(sample(s.key, simJD)));
         s.posPivot.position.copy(p);
       });
+      extras?.update(simJD);
     }
     /* Une sonde en plein survol est écartée du globe de la planète, très agrandi dans la scène. */
     const planetPos = new THREE.Vector3();
@@ -866,18 +869,24 @@
     Object.keys(MOONS).forEach(pk => { MOONS[pk].forEach(m => { if (m.radiusKm) persistentLabelKeys.add(pk + ":" + m.name); }); });
 
     const labelEls = {};
-    Object.keys(allBodies).forEach(key => {
-      const b = allBodies[key];
-      const t = bodyLabelText(key, b);
+    function addLabel(key, name, sub, cls) {
       const el = document.createElement("button");
       el.type = "button";
-      el.className = "planet-label" + (b.kind === "moon" ? " is-moon" : "") + (b.kind === "spacecraft" ? " is-craft" : "");
-      el.innerHTML = '<span class="planet-label-name">' + t.name + "</span>" + (t.sub ? '<span class="planet-label-dist">' + t.sub + "</span>" : "");
+      el.className = "planet-label" + (cls || "");
+      el.innerHTML = '<span class="planet-label-name">' + name + "</span>" + (sub ? '<span class="planet-label-dist">' + sub + "</span>" : "");
       el.addEventListener("click", (e) => { e.stopPropagation(); selectBody(key); });
       el.style.display = "none";
       labelLayer.appendChild(el);
       labelEls[key] = el;
+    }
+    Object.keys(allBodies).forEach(key => {
+      const b = allBodies[key];
+      const t = bodyLabelText(key, b);
+      addLabel(key, t.name, t.sub, (b.kind === "moon" ? " is-moon" : "") + (b.kind === "spacecraft" ? " is-craft" : ""));
     });
+
+    const extras = createExtras({ THREE, scene, allBodies, planets: planetPivots, moons: MOONS, eclToScene, auToSceneRadius, moonColor,
+      real: REAL, spacecraft: SPACECRAFT, keepOutsidePlanets, addLabel: (key, name) => addLabel(key, name, "", key.startsWith("sc~") ? " is-craft" : key.startsWith("mn~") ? " is-moon" : ""), getJD: () => simJD });
 
     const infoPanel = document.createElement("div");
     infoPanel.className = "hero-info";
@@ -911,7 +920,9 @@
       let html = '<div class="hero-info-head"><button type="button" class="hero-info-collapse" title="Replier / déplier">' + (collapsed ? "»" : "«") + '</button><div class="hero-cam-modes">' +
         CAM_MODES.map(([m, icon, label]) => '<button type="button" class="cam-btn' + (cameraMode === m ? " is-active" : "") + '" data-cam="' + m + '" title="' + label + '"><span class="cam-btn-icon">' + icon + '</span><span class="cam-btn-label">' + label + "</span></button>").join("") +
         '</div><button type="button" class="hero-info-close" title="Fermer">✕</button></div>';
-      if (key === "Soleil") {
+      if (b.kind === "extra") {
+        html += extras.info(key);
+      } else if (key === "Soleil") {
         const r = REAL.Soleil;
         html += '<h4>Soleil</h4><p class="hero-info-sub">☉ Étoile</p><p>' + r.desc + "</p>" +
           '<ul><li><span>Diamètre</span><strong>' + Math.round(r.diameterKm).toLocaleString("fr-FR") + " km</strong></li></ul>" +
@@ -980,6 +991,7 @@
       if (b.kind === "planet") return Math.max(b.size * 8, 12);
       if (b.kind === "moon") return Math.max(b.size * 10, 2.5);
       if (b.kind === "spacecraft") return 4;
+      if (b.kind === "extra") return b.viewRadius;
       return 20;
     }
     function followRadiusFor(key) {
@@ -989,6 +1001,7 @@
       if (b.kind === "planet") return Math.max(b.size * 20, 30);
       if (b.kind === "moon") return Math.max(b.size * 40, 15);
       if (b.kind === "spacecraft") return 20;
+      if (b.kind === "extra") return Math.max(b.viewRadius * 3, 15);
       return 60;
     }
     function applyCameraMode() {
@@ -1034,6 +1047,8 @@
       }
     }
     function selectBody(key) {
+      if (key && !allBodies[key] && !extras.ensure(key)) return;
+      extras.focus(key);
       if (activeMoonGroupKey && activeMoonGroupKey !== key) {
         const stillRelevant = key && allBodies[key] && (allBodies[key].parentKey === activeMoonGroupKey || key === activeMoonGroupKey);
         if (!stillRelevant) { setMoonGroupVisible(activeMoonGroupKey, false); activeMoonGroupKey = null; }
@@ -1046,7 +1061,7 @@
       const b = allBodies[key];
       if (key !== "Soleil" && b) {
         if (b.kind === "planet" && moonGroupByPlanet[key]) { setMoonGroupVisible(key, true); activeMoonGroupKey = key; }
-        else if (b.kind === "moon" && b.parentKey !== activeMoonGroupKey) { setMoonGroupVisible(b.parentKey, true); activeMoonGroupKey = b.parentKey; }
+        else if ((b.kind === "moon" || b.kind === "extra") && b.parentKey && b.parentKey !== activeMoonGroupKey) { setMoonGroupVisible(b.parentKey, true); activeMoonGroupKey = b.parentKey; }
       }
       /* Choisir un nouveau corps doit toujours en offrir une vue rapprochée : si le mode caméra
          restait sur "Système" (ou "Suivre") d'une sélection précédente, le prochain corps —
@@ -1056,6 +1071,8 @@
       if (key !== previousKey) cameraMode = "nearby";
       stabilizeRateFor(key);
       applyCameraMode();
+      /* Objet placé près d'un astre : la caméra se met de son côté pour voir l'astre derrière lui. */
+      if (b && b.offset) { theta = Math.atan2(b.offset.z, b.offset.x) + 0.45; phi = 1.25; }
     }
 
     let radius = 95, theta = 0.9, phi = 1.15;
@@ -1075,6 +1092,7 @@
       if (cameraMode === "follow") return { min: Math.max(b.size * 6, 18), max: Math.max(b.size * 80, 100) };
       if (b.kind === "moon") return { min: 2.2, max: Math.max(b.size * 60, 20) };
       if (b.kind === "spacecraft") return { min: 2, max: 30 };
+      if (b.kind === "extra") return { min: Math.max(b.viewRadius * 0.4, 1.5), max: Math.max(b.viewRadius * 8, 30) };
       return { min: Math.max(b.size * 1.8, 2), max: Math.max(b.size * 45, 20) };
     }
     function updateCamera() {
@@ -1092,7 +1110,7 @@
       pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNDC, camera);
-      const entries = Object.entries(allBodies).filter(([k, b]) => b.kind !== "moon" || moonGroupByPlanet[b.parentKey]?.visible);
+      const entries = Object.entries(allBodies).filter(([k, b]) => b.kind === "extra" ? b.shown : b.kind !== "moon" || moonGroupByPlanet[b.parentKey]?.visible);
       const hits = raycaster.intersectObjects(entries.map(([, b]) => b.mesh), false);
       if (hits.length) {
         const found = entries.find(([, b]) => b.mesh === hits[0].object);
@@ -1145,7 +1163,7 @@
         const isMoonHidden = b.kind === "moon" && !moonGroupByPlanet[b.parentKey]?.visible;
         const isCraftMoonHidden = b.kind === "spacecraft" && b.parentKey && !moonGroupByPlanet[b.parentKey]?.visible;
         if (isMoonHidden || isCraftMoonHidden) { el.style.display = "none"; return; }
-        if (!persistentLabelKeys.has(key) && focusKey !== key) { el.style.display = "none"; return; }
+        if (b.kind === "extra" ? !b.shown : !persistentLabelKeys.has(key) && focusKey !== key) { el.style.display = "none"; return; }
         /* Sur petit écran, les 8 étiquettes de sondes affichées en permanence (souvent de longs
            noms) se chevauchent en permanence faute de place — on ne les garde que si c'est
            justement la sonde qu'on regarde. Les planètes restent toujours visibles. */
@@ -1153,6 +1171,8 @@
         b.mesh.getWorldPosition(labelPos);
         labelPos.project(camera);
         if (labelPos.z > 1 || labelPos.z < -1) { el.style.display = "none"; return; }
+        /* Hors champ : pas d'étiquette rabattue sur le bord de l'écran. */
+        if (key !== focusKey && (Math.abs(labelPos.x) > 1 || Math.abs(labelPos.y) > 1)) { el.style.display = "none"; return; }
         el.style.display = "";
         const x = (labelPos.x * 0.5 + 0.5) * w, y = (1 - (labelPos.y * 0.5 + 0.5)) * h;
         const size = labelBoxSize(key);
@@ -1210,48 +1230,6 @@
     menuToggle.setAttribute("aria-label", "Explorer");
     hero.querySelector(".hero-topleft").appendChild(menuToggle);
 
-    const menuPanel = document.createElement("div");
-    menuPanel.className = "hero-menu";
-
-    const systemItems = ['<button type="button" class="hero-menu-item" data-select="Soleil">☉ Soleil</button>'];
-    planetPivots.forEach(pp => {
-      systemItems.push('<button type="button" class="hero-menu-item" data-select="' + pp.elKey + '">' + REAL[pp.elKey].label + "</button>");
-    });
-
-    const moonItems = [];
-    planetPivots.forEach(pp => {
-      if (!MOONS[pp.elKey]) return;
-      MOONS[pp.elKey].forEach(m => {
-        moonItems.push('<button type="button" class="hero-menu-item" data-select="' + pp.elKey + ":" + m.name + '">' + m.name +
-          '<span class="hero-menu-item-sub">' + REAL[pp.elKey].label + "</span></button>");
-      });
-    });
-
-    const craftItems = SPACECRAFT.map(s =>
-      '<button type="button" class="hero-menu-item" data-select="' + s.key + '">' + s.name + "</button>");
-
-    function col(title, items, countLabel) {
-      return '<div class="hero-menu-col">' +
-        "<h3>" + title + "</h3>" +
-        '<div class="hero-menu-col-list">' + items.join("") + "</div>" +
-        '<div class="hero-menu-col-footer">' + countLabel + "</div></div>";
-    }
-    const compareItems = ['<button type="button" class="hero-menu-item" id="menu-open-compare">⇄ Comparer tailles et distance</button>'];
-
-    menuPanel.innerHTML =
-      '<div class="hero-menu-overlay-head">' +
-        '<button type="button" class="hero-menu-brand" title="Revenir à l\'accueil">' + hero.querySelector(".hero-logo-mark").outerHTML + "Almageste</button>" +
-        '<div class="hero-menu-search"><input type="search" id="menu-search" placeholder="Rechercher une planète, une lune, une sonde…" autocomplete="off"></div>' +
-        '<button type="button" class="hero-menu-close" title="Fermer">✕</button>' +
-      "</div>" +
-      '<div class="hero-menu-columns">' +
-        col("Système solaire", systemItems, systemItems.length + " corps") +
-        col("Lunes", moonItems, moonItems.length + " lunes nommées") +
-        col("Sondes spatiales", craftItems, craftItems.length + " sondes") +
-        col("Comparer", compareItems, "tailles réelles") +
-      "</div>";
-    hero.appendChild(menuPanel);
-
     /* ===== Comparateur de tailles, façon "Compare Size" de NASA Eyes =====
        Limité au Soleil, aux planètes et aux lunes majeures mesurées : seuls corps dont on a un
        diamètre réel unique et fiable. Les sondes n'y figurent pas — contrairement aux modèles 3D
@@ -1284,7 +1262,9 @@
 
     /* Position héliocentrique écliptique (UA) à la date affichée ; une lune est prise au centre de sa planète. */
     const AU_KM = 1.495978707e8;
+    COMPARE_ITEMS.push(...extras.compareItems);
     function positionAU(key) {
+      if (extras.has(key)) return extras.positionAU(key, positionAU) || [0, 0, 0];
       const base = key.split(":")[0];
       if (base === "Soleil") return [0, 0, 0];
       if (EL3D[base]) return helio3D(base, (simJD - 2451545) / 36525);
@@ -1294,6 +1274,12 @@
     }
     function distanceBetween(ka, kb) {
       const [pa, ia] = ka.split(":"), [pb, ib] = kb.split(":");
+      if (extras.has(ka) || extras.has(kb)) {
+        const a = positionAU(ka), c = positionAU(kb);
+        const km = Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) * AU_KM;
+        const date = new Date((simJD - 2440587.5) * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+        return { km, text: f => "≈ " + f(Number(km.toPrecision(3))), note: "Calculée pour le " + date + " (orbite képlérienne)" };
+      }
       const day = "Calculée pour le " + new Date((simJD - 2440587.5) * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
       if (pa === pb && (ia || ib)) { // lune ↔ sa planète, ou deux lunes d'une même planète
         const orbit = name => MOONS[pa].find(m => m.name === name).aKm;
@@ -1318,25 +1304,24 @@
       compare.refresh();
     }
 
-    function updateMenuSelection(key) {
-      menuPanel.querySelectorAll(".is-active").forEach(el => el.classList.remove("is-active"));
-      if (key) { const el = menuPanel.querySelector('[data-select="' + key.replace(/"/g, '\\"') + '"]'); if (el) el.classList.add("is-active"); }
-    }
-    menuPanel.addEventListener("click", (e) => {
-      if (e.target.closest(".hero-menu-close")) { menuPanel.classList.remove("open"); return; }
-      if (e.target.closest(".hero-menu-brand")) { goHome(); return; }
-      if (e.target.closest("#menu-open-compare")) { menuPanel.classList.remove("open"); compare.open(focusKey); return; }
-      const selBtn = e.target.closest("[data-select]");
-      if (selBtn) { selectBody(selBtn.dataset.select); menuPanel.classList.remove("open"); }
+    const menu = createMenu({
+      hero, items: extras.items, stories: extras.stories, brandIcon: hero.querySelector(".hero-logo-mark").outerHTML,
+      onSelect: key => selectBody(key),
+      onCompare: () => compare.open(focusKey),
+      onHome: () => goHome(),
+      onStory: story => {
+        simJD = Date.parse(story.date + "T12:00:00Z") / 86400000 + 2440587.5;
+        rateIdx = RATE_LADDER.indexOf(REAL_RATE); simRunning = false; followsNow = false;
+        refreshTimebar(); updatePositions();
+        selectBody(story.target);
+        const note = document.createElement("p");
+        note.className = "hero-info-story";
+        note.innerHTML = "<strong>" + story.label + " · " + story.title + "</strong><br>" + story.text;
+        infoPanel.querySelector(".hero-info-head").after(note);
+      }
     });
-    menuToggle.addEventListener("click", () => menuPanel.classList.toggle("open"));
-    const menuSearch = menuPanel.querySelector("#menu-search");
-    menuSearch.addEventListener("input", () => {
-      const q = foldAccents(menuSearch.value.trim());
-      menuPanel.querySelectorAll(".hero-menu-item").forEach(item => {
-        item.style.display = !q || foldAccents(item.textContent).includes(q) ? "" : "none";
-      });
-    });
+    function updateMenuSelection(key) { menu.setActive(key); }
+    menuToggle.addEventListener("click", () => menu.toggle());
 
     /* ===== Lecteur temporel façon Eyes on the Solar System ===== */
     const timebar = document.createElement("div");
@@ -1392,6 +1377,7 @@
       '<label><input type="checkbox" id="layer-planet-orbits" checked> Orbites des planètes</label>' +
       '<label><input type="checkbox" id="layer-moon-orbits" checked> Orbites des lunes</label>' +
       '<label><input type="checkbox" id="layer-spacecraft-trails" checked> Trajectoires des sondes</label>' +
+      '<label><input type="checkbox" id="layer-small" checked> Astéroïdes et comètes</label>' +
       '<label><input type="checkbox" id="layer-constellations" checked> Constellations</label>';
     hero.appendChild(layersPanel);
     const layerGroups = {
@@ -1404,6 +1390,12 @@
         layerGroups[id].forEach(l => { l.visible = e.target.checked; });
       });
     });
+    layersPanel.querySelector("#layer-small").addEventListener("change", (e) => {
+      extras.cloud.visible = e.target.checked; extras.refreshCloud();
+    });
+    ["layer-planet-orbits", "layer-spacecraft-trails"].forEach(id => layersPanel.querySelector("#" + id).addEventListener("change", () => {
+      extras.setOrbits(layersPanel.querySelector("#layer-planet-orbits").checked);
+    }));
     layersPanel.querySelector("#layer-labels").addEventListener("change", (e) => {
       labelLayer.style.display = e.target.checked ? "" : "none";
     });
@@ -1455,7 +1447,7 @@
 
     /* Logo : retour à la page d'accueil sans recharger la scène (modèles 3D conservés). */
     function goHome() {
-      menuPanel.classList.remove("open");
+      menu.close();
       compare.close();
       [aboutPanel, layersPanel].forEach(p => p.classList.remove("visible"));
       toolbar.querySelectorAll("#tool-info, #tool-layers").forEach(b => b.classList.remove("is-active"));

@@ -103,7 +103,7 @@ export function createCompare({ THREE, hero, items, loadTex, moonColor, distance
       const k = b.sizeM / a.sizeM, big = n => "<strong>" + Math.round(Number(n.toPrecision(2))).toLocaleString("fr-FR") + " fois</strong> ";
       const compared = k < 0.01 ? big(1 / k) + "plus petit que " + a.label : k > 100 ? big(k) + "plus grand que " + a.label : "<strong>" + fmt(k, 2) + " ×</strong> " + a.label;
       const rel = i ? "<br><span class=\"cmp-rel\">" + compared + "</span>" : "";
-      const look = it.group === "Lunes" && it.key !== "Terre:Lune" ? "<br><small>Aspect schématique (pas de texture)</small>" : "";
+      const look = (it.group === "Lunes" && it.key !== "Terre:Lune") || it.group === "Petits corps" ? "<br><small>Aspect schématique (pas de texture)</small>" : "";
       s.facts.innerHTML = "<span>Type <strong>" + it.type + "</strong></span><span>" + size + "</span>" + rel + look;
     });
     panel.querySelector(".cmp-crumb").textContent = "Almageste › " + a.label + " › Comparer les tailles";

@@ -286,48 +286,67 @@ p { margin: 0 0 12px; max-width: 68ch; }
 
 /* Menu plein écran façon "Menu" de NASA Eyes on the Solar System */
 .hero-menu {
-  position: absolute; inset: 0; z-index: 8; background: #0b1224;
-  display: flex; flex-direction: column; padding: 28px 36px;
+  position: absolute; inset: 0; z-index: 8; background: #070a14;
+  display: flex; flex-direction: column; padding: 22px 36px;
+  font-family: "Montserrat", var(--ui);
   opacity: 0; visibility: hidden; transform: translateY(8px);
   transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
 }
 .hero-menu.open { opacity: 1; visibility: visible; transform: translateY(0); }
-.hero-menu-overlay-head {
-  display: flex; align-items: center; gap: 24px; padding-bottom: 20px; margin-bottom: 20px;
-  border-bottom: 1px solid var(--line); flex: none;
+.hero-menu button { font-family: inherit; cursor: pointer; }
+.hero-menu-head {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px;
+  padding-bottom: 16px; border-bottom: 1px solid var(--line); flex: none;
 }
-.hero-menu-brand { display: flex; align-items: center; gap: 9px; font: 400 20px var(--display); letter-spacing: 0.05em; color: var(--gold); white-space: nowrap; background: none; border: 0; padding: 0; cursor: pointer; }
-.hero-menu-brand svg { width: 32px; height: 32px; flex: none; }
-.hero-menu-search { flex: 1; }
-.hero-menu-search input {
-  width: 100%; background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 999px;
-  color: var(--text); font: 500 14px var(--body); padding: 10px 18px; outline: none;
+.hero-menu-lead { display: flex; align-items: center; }
+.hero-menu-brand { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); background: none; border: 0; padding: 0; }
+.hero-menu-brand svg { width: 30px; height: 30px; flex: none; }
+.hero-menu-back { background: none; border: 0; padding: 6px 0; color: var(--text); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; display: none; }
+.hero-menu.is-sub .hero-menu-brand { display: none; }
+.hero-menu.is-sub .hero-menu-back { display: block; }
+.hero-menu-back:hover { color: var(--gold); }
+.hero-menu-title { margin: 0; font: 600 14px "Montserrat", var(--ui); letter-spacing: 0.2em; text-transform: uppercase; text-align: center; color: var(--text); }
+.hero-menu-tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.hero-menu-search {
+  width: 190px; min-width: 0; background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 999px;
+  color: var(--text); font: 500 13px "Montserrat", var(--ui); padding: 8px 14px; outline: none;
 }
-.hero-menu-search input:focus { border-color: var(--gold); }
-.hero-menu-search input::placeholder { color: var(--muted); }
-.hero-menu-close {
-  flex: none; background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer;
-  width: 36px; height: 36px; border-radius: 50%;
-}
+.hero-menu-search:focus { border-color: var(--gold); }
+.hero-menu-compare { white-space: nowrap; background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font-size: 12px; font-weight: 500; padding: 8px 14px; }
+.hero-menu-compare:hover { border-color: var(--gold); color: var(--gold); }
+.hero-menu-close { flex: none; background: none; border: 0; color: var(--muted); font-size: 18px; width: 34px; height: 34px; border-radius: 50%; }
 .hero-menu-close:hover { color: var(--gold); background: rgba(255,255,255,0.06); }
-.hero-menu-columns {
-  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;
-}
-.hero-menu-col { display: flex; flex-direction: column; min-height: 0; }
+.hero-menu-body { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 28px; align-content: start; padding-top: 20px; }
+.hero-menu-body.is-home { grid-template-columns: 1.25fr repeat(4, 1fr); }
+.hero-menu-body.is-list { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.hero-menu-col { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .hero-menu-col h3 {
-  font: 600 13px var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text);
-  margin: 0 0 12px; flex: none;
+  width: 100%; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  font: 700 11.5px "Montserrat", var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
 }
-.hero-menu-col-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.is-list .hero-menu-col h3 { position: sticky; top: -20px; background: #070a14; padding-top: 6px; }
 .hero-menu-item {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
-  font: 500 14px var(--body); color: var(--text); padding: 7px 10px; border-radius: 6px;
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; width: 100%; text-align: left;
+  background: none; border: 0; color: var(--text); font-size: 13.5px; font-weight: 500; line-height: 1.35; padding: 6px 8px; margin-left: -8px; border-radius: 6px;
 }
-.hero-menu-item:hover { background: rgba(215,178,116,0.08); color: var(--gold); }
+.hero-menu-item small { font-size: 10.5px; color: var(--muted); font-weight: 400; }
+.hero-menu-item:hover { background: rgba(215,178,116,0.1); color: var(--gold); }
 .hero-menu-item.is-active { color: var(--gold); background: rgba(215,178,116,0.12); }
-.hero-menu-item-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
-.hero-menu-col-footer { flex: none; padding-top: 10px; margin-top: 6px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.hero-menu-more { margin-top: 10px; background: none; border: 0; padding: 6px 0; text-align: left; color: var(--gold); font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.hero-menu-more:hover { text-decoration: underline; }
+.hero-menu-story { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; color: var(--text); }
+.hero-menu-story small { font-size: 10.5px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.hero-menu-story span { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.hero-menu-story:hover { border-color: var(--gold); }
+.hero-menu-empty { color: var(--muted); font-size: 14px; }
+.hero-info-story { border-left: 2px solid var(--gold); padding-left: 10px; margin: 8px 0 12px; font-size: 12.5px; }
+@media (max-width: 1000px) {
+  .hero-menu-body.is-home { grid-template-columns: repeat(3, 1fr); }
+  .hero-menu-head { grid-template-columns: auto 1fr; }
+  .hero-menu-title { text-align: right; }
+  .hero-menu-tools { grid-column: 1 / -1; }
+  .hero-menu-search { flex: 1; width: auto; }
+}
 
 /* Lecteur temporel façon Eyes on the Solar System */
 .hero-timebar {
@@ -373,16 +392,17 @@ p { margin: 0 0 12px; max-width: 68ch; }
   .hero-info { max-width: 72vw; padding: 13px 15px; top: 78px; }
   .hero-info h4 { font-size: 19px; }
   .planet-label { padding: 3px 7px; font-size: 11px; }
-  .hero-menu { padding: 16px; }
+  .hero-menu { padding: 14px 16px; }
+  .hero-menu-brand span { display: none; }
+  .hero-menu-title { font-size: 11.5px; letter-spacing: 0.1em; }
+  .hero-menu-body.is-home, .hero-menu-body.is-list { grid-template-columns: 1fr 1fr; gap: 18px; }
+  .hero-menu-col.is-stories { grid-column: 1 / -1; }
   .hero-topleft { left: 12px; gap: 10px; }
   .hero-logo-word, .menu-word { display: none; }
   .hero-logo-mark { width: 34px; height: 34px; }
   .hero-menu-toggle { padding: 9px 13px; }
   .hero-nav { right: 12px; }
   .hero-scroll-hint { bottom: 82px; width: 86vw; }
-  .hero-menu-overlay-head { flex-wrap: wrap; gap: 10px; }
-  .hero-menu-brand { font-size: 15px; }
-  .hero-menu-columns { grid-template-columns: 1fr; gap: 16px; overflow-y: auto; }
   .hero-timebar { gap: 6px; padding: 7px 12px; max-width: 94vw; }
   .tb-date { font-size: 11px; }
   .tb-rate, .tb-live { display: none; }
