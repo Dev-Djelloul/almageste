@@ -316,7 +316,9 @@
         desc: "En croisière vers Jupiter, pour étudier l'océan sous la glace d'Europe. Arrivée prévue vers 2030." },
       { key: "Lucy", name: "Lucy", type: "trojan", launch: "16 oct. 2021", incl: 10, color: 0xe8d27a,
         desc: "En tournée des astéroïdes troyens de Jupiter — des corps piégés sur son orbite, 60° en avance ou en retard." },
-      { key: "Juno", name: "Juno", type: "moon", parent: "Jupiter", orbit: 5.2, periodDays: 53, color: 0xd8c08a,
+      /* orbit relevé de 5,2 à 8,6 : à 5,2, Juno orbitait à l'intérieur de la sphère de clic
+         invisible de Jupiter (rayon ~6,48) — un clic sur Juno retombait toujours sur Jupiter. */
+      { key: "Juno", name: "Juno", type: "moon", parent: "Jupiter", orbit: 8.6, periodDays: 53, color: 0xd8c08a,
         desc: "En orbite polaire autour de Jupiter depuis 2016, elle sonde son atmosphère et son champ magnétique." }
     ];
 
@@ -531,17 +533,17 @@
       /* Zone de clic agrandie et invisible : la planète seule (surtout les petites, Mercure,
          Mars...) est trop fine à viser précisément une fois dézoomée — un clic qui la manque
          de quelques pixels ne sélectionnait jamais rien. */
-      const hit = new THREE.Mesh(new THREE.SphereGeometry(Math.max(p.size * 1.8, p.size + 0.8), 10, 10),
+      const hitRadius = Math.max(p.size * 1.8, p.size + 0.8);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(hitRadius, 10, 10),
         new THREE.MeshBasicMaterial({ visible: false }));
       mesh.add(hit);
 
-      planetPivots.push({ elKey: p.elKey, pivot, mesh, hit, size: p.size });
+      planetPivots.push({ elKey: p.elKey, pivot, mesh, hit, size: p.size, hitRadius });
     });
     function planetByKey(k) { return planetPivots.find(p => p.elKey === k); }
 
     /* ===== Registre unique de tout corps sélectionnable : Soleil, planètes, lunes, sondes ===== */
     const allBodies = {}; // key -> { mesh, kind, size, parentKey, real, moonGroup? }
-    window.__DEBUG_HERO = { scene, allBodies, SPACECRAFT, THREE };
     allBodies.Soleil = { mesh: sun, kind: "sun", size: 7 };
     planetPivots.forEach(pp => { allBodies[pp.elKey] = { mesh: pp.hit, kind: "planet", size: pp.size }; });
 
@@ -555,7 +557,10 @@
       pp.mesh.add(group);
       moonGroupByPlanet[planetKey] = group;
 
-      const scaled = logOrbits(MOONS[planetKey], pp.size * 1.8, pp.size * 13);
+      /* La lune la plus proche doit orbiter nettement hors de la sphère de clic invisible de sa
+         planète (hitRadius) : sinon, un clic sur cette lune retombe sur la planète, qui occupe
+         le même volume — c'est exactement ce qui rendait Juno injouable près de Jupiter. */
+      const scaled = logOrbits(MOONS[planetKey], Math.max(pp.size * 1.8, pp.hitRadius * 1.3), pp.size * 13);
       scaled.forEach(m => {
         const isMajor = !!m.radiusKm;
         const visSize = isMajor ? Math.max(Math.min(Math.pow(m.radiusKm, 0.4) * 0.065, pp.size * 0.9), 0.07) : 0.05;
@@ -665,6 +670,16 @@
       if (!url) return;
       gltfLoader.load(url, (gltf) => {
         const model = gltf.scene;
+        /* Voyager.glb, New_Horizons.glb et Juno.glb contiennent chacun une maille "_root" :
+           un repère englobant laissé par l'outil d'export de NASA (quelques sommets à peine,
+           dimensionné sur tout le modèle), jamais destiné à être visible — c'est lui, pas une
+           vraie pièce de la sonde, qui apparaissait comme un losange plat identique d'une sonde
+           à l'autre. Confirmé en inspectant chaque modèle un par un : absent de PSP.glb et de
+           clipper_spacecraft.glb, qui n'ont donc pas ce problème. */
+        const stray = [];
+        model.traverse(o => { if (o.isMesh && o.name === "_root") stray.push(o); });
+        stray.forEach(o => o.parent?.remove(o));
+
         const box = new THREE.Box3().setFromObject(model);
         const size = box.getSize(new THREE.Vector3());
         const center = box.getCenter(new THREE.Vector3());
@@ -680,6 +695,17 @@
         if (b && b.mesh) {
           if (s.placeholderMesh) s.placeholderMesh.visible = false;
           b.mesh.add(wrapper);
+          /* La sphère de clic invisible (rayon fixe 0.9) ne couvrait pas forcément toute
+             l'étendue réelle du modèle une fois chargé — certaines sondes (Juno, de forme large
+             et plate) dépassaient de cette zone cliquable sur leurs bords, les rendant
+             sélectionnables seulement en leur centre, voire pas du tout. Rayon recalculé sur la
+             vraie diagonale du modèle affiché, avec une marge. */
+          const diag = Math.sqrt(size.x ** 2 + size.y ** 2 + size.z ** 2) * scale;
+          const neededRadius = diag / 2 + 0.15;
+          if (neededRadius > b.mesh.geometry.parameters.radius) {
+            b.mesh.geometry.dispose();
+            b.mesh.geometry = new THREE.SphereGeometry(neededRadius, 10, 10);
+          }
         }
         s.realLengthM = realLengthM;
         s.hasRealModel = true;
