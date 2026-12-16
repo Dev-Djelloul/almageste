@@ -55,9 +55,11 @@
     /* 0.05 ajouté aux deux extrémités : sans ce palier, Phobos (période 0,3187 jour) ne pouvait
        jamais être suffisamment ralenti — le palier le plus lent disponible (0,5 j/s) lui faisait
        encore boucler en 0,64 s réelles, soit plusieurs tours par seconde à l'écran. */
-    const RATE_LADDER = [-20000, -2000, -200, -20, -2, -0.5, -0.05, 0.05, 0.5, 2, 20, 200, 2000, 20000]; // jours simulés / seconde réelle
-    let rateIdx = RATE_LADDER.indexOf(2); // 2 j/s par défaut
+    const REAL_RATE = 1 / 86400; // une seconde simulée par seconde réelle
+    const RATE_LADDER = [-20000, -2000, -200, -20, -2, -0.5, -0.05, -REAL_RATE, REAL_RATE, 0.05, 0.5, 2, 20, 200, 2000, 20000]; // jours simulés / seconde réelle
+    let rateIdx = RATE_LADDER.indexOf(REAL_RATE); // temps réel par défaut
     let simRunning = true;
+    let followsNow = true; // « LIVE » : l'horloge suit l'heure de l'appareil
 
     /* ===== Données réelles des corps : distances, périodes, lunes (source JPL/SSD), sondes (sources publiques NASA/ESA) =====
        Lunes : Terre, Mars et Jupiter/Saturne transcrites verbatim depuis ssd.jpl.nasa.gov/sats/elem (JPL).
@@ -1372,15 +1374,16 @@
       const d = new Date((simJD - 2440587.5) * 86400000);
       tbDate.textContent = d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) + " · " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
       const r = RATE_LADDER[rateIdx];
-      const isRealRate = Math.abs(r) === 2;
-      tbRate.textContent = !simRunning ? "PAUSE" : isRealRate ? "TEMPS RÉEL" : "× " + Math.abs(r).toLocaleString("fr-FR") + " J/S" + (r < 0 ? " ◂" : "");
+      const isRealRate = Math.abs(r) === REAL_RATE;
+      if (isRealRate) tbDate.textContent += ":" + String(d.getSeconds()).padStart(2, "0");
+      tbRate.textContent = !simRunning ? "PAUSE" : isRealRate ? "TEMPS RÉEL" + (r < 0 ? " ◂" : "") : "× " + Math.abs(r).toLocaleString("fr-FR") + " J/S" + (r < 0 ? " ◂" : "");
       tbPlay.textContent = simRunning ? "⏸" : "▶";
-      tbLive.classList.toggle("is-live", simRunning && isRealRate && r > 0);
+      tbLive.classList.toggle("is-live", followsNow);
     }
-    timebar.querySelector("#tb-play").addEventListener("click", () => { simRunning = !simRunning; refreshTimebar(); });
-    timebar.querySelector("#tb-rw").addEventListener("click", () => { rateIdx = Math.max(rateIdx - 1, 0); simRunning = true; refreshTimebar(); });
-    timebar.querySelector("#tb-ff").addEventListener("click", () => { rateIdx = Math.min(rateIdx + 1, RATE_LADDER.length - 1); simRunning = true; refreshTimebar(); });
-    timebar.querySelector("#tb-now").addEventListener("click", () => { simJD = nowJD(); rateIdx = RATE_LADDER.indexOf(2); simRunning = true; refreshTimebar(); });
+    timebar.querySelector("#tb-play").addEventListener("click", () => { simRunning = !simRunning; followsNow = false; refreshTimebar(); });
+    timebar.querySelector("#tb-rw").addEventListener("click", () => { rateIdx = Math.max(rateIdx - 1, 0); simRunning = true; followsNow = false; refreshTimebar(); });
+    timebar.querySelector("#tb-ff").addEventListener("click", () => { rateIdx = Math.min(rateIdx + 1, RATE_LADDER.length - 1); simRunning = true; followsNow = false; refreshTimebar(); });
+    timebar.querySelector("#tb-now").addEventListener("click", () => { simJD = nowJD(); rateIdx = RATE_LADDER.indexOf(REAL_RATE); simRunning = true; followsNow = true; refreshTimebar(); });
     refreshTimebar();
 
     /* ===== Barre d'outils latérale façon Eyes on the Solar System ===== */
@@ -1477,7 +1480,8 @@
       requestAnimationFrame(animate);
       const dt = (now - last) / 1000;
       last = now;
-      if (simRunning && !reduceMotion) simJD += RATE_LADDER[rateIdx] * dt;
+      if (followsNow) simJD = nowJD(); // pas de dérive après une mise en veille
+      else if (simRunning && !reduceMotion) simJD += RATE_LADDER[rateIdx] * dt;
       sun.rotation.y += dt * 0.05;
       updatePositions();
       updateCamera();
