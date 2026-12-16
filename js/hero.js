@@ -1186,6 +1186,8 @@
       const visible = [];
       Object.keys(allBodies).forEach(key => {
         const b = allBodies[key], el = labelEls[key];
+        // En vue "Proche", aucun nom : ils recouvrent le corps observé (la fiche l'identifie déjà).
+        if (focusKey && cameraMode === "nearby") { el.style.display = "none"; return; }
         const isMoonHidden = b.kind === "moon" && !moonGroupByPlanet[b.parentKey]?.visible;
         const isCraftMoonHidden = b.kind === "spacecraft" && b.parentKey && !moonGroupByPlanet[b.parentKey]?.visible;
         if (isMoonHidden || isCraftMoonHidden) { el.style.display = "none"; return; }
@@ -1194,13 +1196,6 @@
            noms) se chevauchent en permanence faute de place — on ne les garde que si c'est
            justement la sonde qu'on regarde. Les planètes restent toujours visibles. */
         if (w < 480 && b.kind === "spacecraft" && key !== focusKey) { el.style.display = "none"; return; }
-        /* Zoomé de près ("Proche") sur une sonde précise, les autres sondes — dispersées à des
-           positions simplifiées, non télémétrées — peuvent se retrouver coïncidentellement dans
-           le même axe de vue et s'afficher au même point écran, sans être réellement proches :
-           ça n'ajoute que de la confusion. On les masque tant que ce n'est pas elles qu'on regarde. */
-        if (b.kind === "spacecraft" && key !== focusKey && cameraMode === "nearby" && allBodies[focusKey]?.kind === "spacecraft") {
-          el.style.display = "none"; return;
-        }
         b.mesh.getWorldPosition(labelPos);
         labelPos.project(camera);
         if (labelPos.z > 1 || labelPos.z < -1) { el.style.display = "none"; return; }
