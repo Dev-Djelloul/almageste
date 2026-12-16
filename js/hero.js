@@ -15,10 +15,10 @@
     const { UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js");
     const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
     const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+    const { EPHEM } = await import("./ephem.js?v=1");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
-    const JD_REF = 2461000.5; // référence proche de la construction du site (15 déc. 2026)
     const EL3D = {
       Terre:   [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
       Mercure: [0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
@@ -298,38 +298,34 @@
     }
 
     /* Sondes : sélection raisonnée de missions interplanétaires majeures, pas un registre exhaustif.
-       Position et trajectoire simplifiées (non télémétrées en direct : JPL Horizons ne répond pas aux requêtes
-       depuis un navigateur — aucune API publique ne permet un vrai suivi temps réel sans serveur intermédiaire).
-       Distances données à titre indicatif, approximatives à la date de construction (déc. 2026). */
+       Positions : éphémérides JPL Horizons (voir ephem.js). Fiches vérifiées le 16 déc. 2026. */
     const SPACECRAFT = [
-      { key: "Voyager1", name: "Voyager 1", type: "escaping", launch: "5 sept. 1977", distAU: 167, auPerYear: 3.58, angleDeg: 35, incl: 35, color: 0x8fb3ff,
-        desc: "L'objet le plus lointain jamais envoyé par l'humanité. Sorti de l'héliopause en 2012, elle vole aujourd'hui dans l'espace interstellaire." },
-      { key: "Voyager2", name: "Voyager 2", type: "escaping", launch: "20 août 1977", distAU: 140, auPerYear: 3.3, angleDeg: -50, incl: -48, color: 0x7ad6c7,
+      { key: "Voyager1", name: "Voyager 1", launch: "5 sept. 1977", color: 0x8fb3ff,
+        desc: "L'objet le plus lointain jamais envoyé par l'humanité. Sortie de l'héliosphère en 2012, elle vole aujourd'hui dans l'espace interstellaire." },
+      { key: "Voyager2", name: "Voyager 2", launch: "20 août 1977", color: 0x7ad6c7,
         desc: "Seule sonde à avoir survolé les quatre géantes gazeuses. Dans l'espace interstellaire depuis 2018." },
-      { key: "NewHorizons", name: "New Horizons", type: "escaping", launch: "19 janv. 2006", distAU: 62, auPerYear: 3.0, angleDeg: 100, incl: -15, color: 0xe6a05a,
+      { key: "NewHorizons", name: "New Horizons", launch: "19 janv. 2006", color: 0xe6a05a,
         desc: "A survolé Pluton en 2015 puis l'objet de la ceinture de Kuiper Arrokoth en 2019. Poursuit sa route dans la ceinture de Kuiper." },
-      { key: "Parker", name: "Parker Solar Probe", type: "orbiting", launch: "12 août 2018", orbit: 8, periodDays: 90, incl: 4, color: 0xd87a7a,
-        desc: "L'objet qui s'est approché le plus près du Soleil (environ 6,1 millions de km de sa surface). Étudie la couronne solaire." },
-      { key: "BepiColombo", name: "BepiColombo", type: "orbiting", launch: "20 oct. 2018", orbit: 11, periodDays: 120, incl: 9, color: 0xc9a6e8,
-        desc: "Mission conjointe ESA/JAXA en approche de Mercure, orbite prévue en 2026." },
-      { key: "EuropaClipper", name: "Europa Clipper", type: "orbiting", launch: "14 oct. 2024", orbit: 28, periodDays: 420, incl: 16, color: 0x7ac9e8,
-        desc: "En croisière vers Jupiter, pour étudier l'océan sous la glace d'Europe. Arrivée prévue vers 2030." },
-      { key: "Lucy", name: "Lucy", type: "trojan", launch: "16 oct. 2021", incl: 10, color: 0xe8d27a,
-        desc: "En tournée des astéroïdes troyens de Jupiter — des corps piégés sur son orbite, 60° en avance ou en retard." },
-      /* orbit relevé de 5,2 à 8,6 : à 5,2, Juno orbitait à l'intérieur de la sphère de clic
-         invisible de Jupiter (rayon ~6,48) — un clic sur Juno retombait toujours sur Jupiter. */
-      { key: "Juno", name: "Juno", type: "moon", parent: "Jupiter", orbit: 8.6, periodDays: 53, launch: "5 août 2011", color: 0xd8c08a,
-        desc: "En orbite polaire autour de Jupiter depuis 2016, elle sonde son atmosphère et son champ magnétique." }
+      { key: "Parker", name: "Parker Solar Probe", launch: "12 août 2018", periodDays: 88.42, color: 0xd87a7a,
+        desc: "L'objet qui s'est approché le plus près du Soleil (environ 6,1 millions de km de sa surface). Son orbite très allongée l'y ramène tous les 88 jours et l'éloigne jusque vers l'orbite de Vénus." },
+      { key: "BepiColombo", name: "BepiColombo", launch: "20 oct. 2018", color: 0xc9a6e8,
+        desc: "Mission conjointe ESA/JAXA, en orbite autour de Mercure depuis le 21 novembre 2026. L'orbite scientifique est prévue pour 2027." },
+      { key: "EuropaClipper", name: "Europa Clipper", launch: "14 oct. 2024", color: 0x7ac9e8,
+        desc: "En route vers Jupiter pour étudier l'océan sous la glace d'Europe. Survols de Mars (mars 2025) et de la Terre (déc. 2026) effectués ; arrivée prévue en 2030." },
+      { key: "Lucy", name: "Lucy", launch: "16 oct. 2021", color: 0xe8d27a,
+        desc: "En route vers les astéroïdes troyens de Jupiter, des corps piégés sur son orbite, 60° en avance ou en retard. Premier survol d'un troyen (Eurybate) prévu en août 2027." },
+      { key: "Juno", name: "Juno", parent: "Jupiter", periodDays: 32.76, launch: "5 août 2011", color: 0xd8c08a,
+        desc: "En orbite polaire autour de Jupiter depuis 2016, elle sonde son atmosphère et son champ magnétique. Une orbite dure aujourd'hui environ 33 jours." }
     ];
 
-    /* Sondes liées à chaque corps (Soleil et planètes), façon NASA Eyes : uniquement des liens
-       réels et vérifiables, pas une liste générique. Limité aux 8 sondes de SPACECRAFT — Terre et
-       Mars n'ont volontairement aucune entrée, faute d'une sonde pertinente dans ce jeu de
-       données, plutôt que d'en inventer une. */
+    /* Sondes liées à chaque corps, façon NASA Eyes : uniquement des liens réels (destination,
+       survol ou assistance gravitationnelle), limités aux 8 sondes de SPACECRAFT. */
     const RELATED_SPACECRAFT = {
       Soleil: ["Parker"],
       Mercure: ["BepiColombo"],
-      Venus: ["Parker"], // survols répétés de Vénus pour ses assistances gravitationnelles
+      Venus: ["Parker", "BepiColombo"],
+      Terre: ["BepiColombo", "EuropaClipper", "Juno", "Lucy"],
+      Mars: ["EuropaClipper"],
       Jupiter: ["Juno", "Voyager1", "Voyager2", "NewHorizons", "EuropaClipper", "Lucy"],
       Saturne: ["Voyager1", "Voyager2"],
       Uranus: ["Voyager2"],
@@ -347,7 +343,7 @@
        le rayon est connu, déjà individuellement nommées/étiquetées dans la scène) plutôt qu'aux
        164 lunes nommées au total : lister aussi les dizaines de lunes mineures et irrégulières
        rendrait la fiche illisible. Affiché pour toute planète qui en a, pas seulement celles ayant
-       une sonde liée (Terre et Mars, sans aucune sonde liée, ont désormais leur propre section). */
+       une sonde liée. */
     function moonChipsHtml(planetKey) {
       const moons = (MOONS[planetKey] || []).filter(m => m.radiusKm);
       if (!moons.length) return "";
@@ -356,19 +352,6 @@
       ).join("");
       return '<p class="hero-info-related-label">Lunes</p><div class="hero-info-related">' + chips + "</div>";
     }
-
-    /* Identifiants NAIF JPL Horizons de chaque sonde, vérifiés un par un contre l'API elle-même
-       (OBJ_DATA) plutôt que recopiés d'une source tierce. Seules les sondes "escaping"
-       (interstellaires, loin du Soleil) reçoivent une vraie position Horizons au chargement :
-       leur mouvement angulaire est assez lent pour qu'un seul relevé par session soit fidèle.
-       Les sondes en croisière ou en orbite proche (Parker, BepiColombo, Europa Clipper, Juno,
-       Lucy) suivent des trajectoires réelles trop elliptiques/inclinées pour qu'une simple
-       position instantanée les rende plus fidèles que l'approximation circulaire déjà en place —
-       elles restent explicitement illustratives.
-       Artemis I n'est pas incluse : mission achevée, capsule revenue sur Terre fin 2022, donc
-       sans position actuelle à suivre dans un système solaire "en direct". */
-    const SPACECRAFT_NAIF = { Voyager1: -31, Voyager2: -32, NewHorizons: -98 };
-    const AU_KM = 1.495978707e8;
 
     /* Vrais modèles 3D NASA (CAO, format glTF), vérifiés un par un : existence, et surtout
        accessibilité CORS réelle depuis notre propre domaine (testé par requête, pas supposé).
@@ -385,29 +368,44 @@
     };
     const gltfLoader = new GLTFLoader();
 
-    /* Même principe que logOrbits, mais pour convertir une vraie distance héliocentrique (UA)
-       en rayon de scène, calé sur les anchors Mercure/Neptune déjà utilisés pour les planètes —
-       cohérent avec leur propre échelle compressée plutôt qu'une échelle linéaire séparée. */
+    /* Distance héliocentrique réelle (UA) → rayon de scène : interpolation logarithmique entre la
+       surface du Soleil et les orbites des planètes telles que dessinées (PLANET_3D). */
+    const AU_ANCHORS = [[0.00465, 7], [0.387, 12], [0.723, 16], [1, 21], [1.524, 26], [5.203, 36], [9.537, 46], [19.19, 55], [30.07, 63], [190, 92]];
     function auToSceneRadius(au) {
-      const loAU = 0.387, hiAU = 30.069, loR = 12, hiR = 63;
-      const t = (Math.log(Math.max(au, 0.05)) - Math.log(loAU)) / (Math.log(hiAU) - Math.log(loAU));
-      return Math.min(Math.max(loR + t * (hiR - loR), 4), 92);
+      const r = Math.min(Math.max(au, AU_ANCHORS[0][0]), 190);
+      let i = 1;
+      while (i < AU_ANCHORS.length - 1 && r > AU_ANCHORS[i][0]) i++;
+      const [a0, s0] = AU_ANCHORS[i - 1], [a1, s1] = AU_ANCHORS[i];
+      return s0 + Math.log(r / a0) / Math.log(a1 / a0) * (s1 - s0);
     }
-
-    async function fetchHeliocentricKm(naifId) {
-      const today = new Date().toISOString().slice(0, 10);
-      const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-      const url = "/api/horizons?COMMAND='" + naifId + "'&EPHEM_TYPE='VECTORS'&CENTER='500@10'" +
-        "&REF_PLANE='ECLIPTIC'&OUT_UNITS='KM-D'&START_TIME='" + today + "'&STOP_TIME='" + tomorrow + "'&STEP_SIZE='1d'&VEC_TABLE='1'";
-      try {
-        const r = await fetch(url);
-        const j = await r.json();
-        const m = /X\s*=\s*([\-0-9.Ee+]+)\s*Y\s*=\s*([\-0-9.Ee+]+)\s*Z\s*=\s*([\-0-9.Ee+]+)/.exec(j.result || "");
-        if (!m) return null;
-        return { x: parseFloat(m[1]), y: parseFloat(m[2]), z: parseFloat(m[3]) };
-      } catch {
-        return null;
-      }
+    /* Écliptique (x, y, z) → scène (x, z, -y) : le même repère que les planètes et les constellations. */
+    function eclToScene([x, y, z]) {
+      const r = Math.hypot(x, y, z) || 1, k = auToSceneRadius(r) / r;
+      return new THREE.Vector3(x * k, z * k, -y * k);
+    }
+    function sample(key, jd) {
+      const t = EPHEM[key], n = t.v.length / 3;
+      const f = Math.min(Math.max((jd - t.jd0) / t.step, 0), n - 1);
+      const i = Math.min(Math.floor(f), n - 2), u = f - i, j = i * 3;
+      return [0, 1, 2].map(c => t.v[j + c] + (t.v[j + 3 + c] - t.v[j + c]) * u);
+    }
+    /* Parker : son orbite finale est stable, on la calcule depuis ses éléments képlériens JPL. */
+    function parkerFromAnomaly(E) {
+      const k = EPHEM.Parker, e = k.EC;
+      const xp = k.A * (Math.cos(E) - e), yp = k.A * Math.sqrt(1 - e * e) * Math.sin(E);
+      const cw = Math.cos(k.W * D), sw = Math.sin(k.W * D), cO = Math.cos(k.OM * D), sO = Math.sin(k.OM * D), cI = Math.cos(k.IN * D), sI = Math.sin(k.IN * D);
+      return [(cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
+              (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
+              sw * sI * xp + cw * sI * yp];
+    }
+    function parkerAt(jd) {
+      const k = EPHEM.Parker;
+      let M = (((jd - k.Tp) / k.PR) % 1) * 2 * Math.PI;
+      if (M > Math.PI) M -= 2 * Math.PI;
+      if (M < -Math.PI) M += 2 * Math.PI;
+      let E = Math.sign(M) * Math.PI;
+      for (let i = 0; i < 20; i++) E -= (E - k.EC * Math.sin(E) - M) / (1 - k.EC * Math.cos(E));
+      return parkerFromAnomaly(E);
     }
 
     const MOON_PALETTE = {
@@ -491,7 +489,7 @@
       // Équatorial → écliptique : rotation de l'obliquité autour de l'axe de l'équinoxe vernal.
       const yEc = yEq * Math.cos(OBLIQUITY) + zEq * Math.sin(OBLIQUITY);
       const zEc = -yEq * Math.sin(OBLIQUITY) + zEq * Math.cos(OBLIQUITY);
-      return new THREE.Vector3(xEq * radius, zEc * radius, yEc * radius);
+      return new THREE.Vector3(xEq * radius, zEc * radius, -yEc * radius); // même repère que les planètes (z = -y écliptique)
     }
     const CONST_RADIUS = 340;
     const constPos = new Float32Array((CONST_SEGMENTS.length / 2) * 3);
@@ -659,77 +657,52 @@
       });
     });
 
-    /* ===== Sondes spatiales : trajectoires simplifiées, non télémétrées en direct ===== */
-    // Les inclinaisons ci-dessous sont choisies pour une lecture visuelle claire (plans croisés,
-    // façon Eyes on the Solar System), pas recopiées d'éphémérides réelles — déjà signalé à l'écran.
-    function tiltXZ(x, z, inclDeg) {
-      const rad = inclDeg * D;
-      return { x, y: z * Math.sin(rad), z: z * Math.cos(rad) };
-    }
+    /* ===== Sondes spatiales : positions réelles (JPL Horizons), distances compressées comme la scène ===== */
+    const BEPI_MOI_JD = 2461366.27; // insertion en orbite autour de Mercure, 21 nov. 2026
     const spacecraftGroup = new THREE.Group();
     scene.add(spacecraftGroup);
+    /* Juno (autour de Jupiter) et BepiColombo (autour de Mercure) : leurs tracés suivent la planète. */
+    const junoTrail = new THREE.Group(), bepiTrail = new THREE.Group();
+    scene.add(junoTrail, bepiTrail);
+    function junoOffset(jd) {
+      const [x, y, z] = sample("Juno", jd), d = Math.hypot(x, y, z) || 1;
+      const r = 6.8 + Math.min(d / 0.039, 1) * 3.5; // périjove hors de la sphère de clic de Jupiter
+      return new THREE.Vector3(x / d * r, z / d * r, -y / d * r);
+    }
+    function bepiOffset(jd) { // orbite polaire schématique autour de Mercure (période 75 h)
+      const a = (jd / 3.125) * Math.PI * 2;
+      return new THREE.Vector3(Math.cos(a) * 2.3, Math.sin(a) * 2.3, 0);
+    }
+    function addTrail(parent, points, color) {
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.45 }));
+      parent.add(line);
+      spacecraftTrailLines.push(line);
+    }
     SPACECRAFT.forEach(s => {
-      const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: s.color || 0xd8c08a, roughness: 0.5, metalness: 0.4 }));
+      const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.5, metalness: 0.4 }));
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
       hit.add(mesh);
       s.placeholderMesh = mesh; // remplacé par le vrai modèle NASA si son chargement réussit
-      if (s.type === "moon") {
-        const parentPivot = planetByKey(s.parent);
-        const pivot = new THREE.Object3D();
-        pivot.rotation.y = Math.random() * Math.PI * 2;
-        parentPivot.mesh.add(pivot);
-        hit.position.x = s.orbit;
-        pivot.add(hit);
-        allBodies[s.key] = { mesh: hit, kind: "spacecraft", size: 0.6, parentKey: s.parent, pivot, periodDays: s.periodDays, craft: s };
+      // Un pivot de position par sonde : un groupe partagé les superposait toutes au même point.
+      s.posPivot = new THREE.Object3D();
+      spacecraftGroup.add(s.posPivot);
+      s.posPivot.add(hit);
+      allBodies[s.key] = { mesh: hit, kind: "spacecraft", size: 0.6, parentKey: s.parent, periodDays: s.periodDays, craft: s };
+
+      if (s.key === "Parker") {
+        addTrail(scene, Array.from({ length: 241 }, (_, i) => eclToScene(parkerFromAnomaly(i / 240 * Math.PI * 2))), s.color);
+      } else if (s.key === "Juno") {
+        const from = nowJD() - s.periodDays;
+        addTrail(junoTrail, Array.from({ length: 67 }, (_, i) => junoOffset(from + i * 0.5)), s.color);
       } else {
-        /* Chaque sonde "escaping"/"orbiting"/"trojan" a son propre pivot de position : elles
-           partageaient auparavant un seul groupe (spacecraftGroup) dont updatePositions()
-           réécrivait la position à chaque frame pour CHAQUE sonde tour à tour — en pratique,
-           seule la dernière traitée (Lucy) gagnait, et les six autres, restées à (0,0,0) dans ce
-           même groupe, se retrouvaient toutes rigidement calées sur sa position. C'est ce qui
-           faisait apparaître, à côté de n'importe quelle sonde sélectionnée, la silhouette d'une
-           autre (souvent plate et dorée) — ce n'était jamais un reste de l'octaèdre ni une pièce
-           du modèle réel, mais une sonde entièrement différente, superposée au même point. */
-        const posPivot = new THREE.Object3D();
-        spacecraftGroup.add(posPivot);
-        posPivot.add(hit);
-        s.posPivot = posPivot;
-        allBodies[s.key] = { mesh: hit, kind: "spacecraft", size: 0.6, craft: s };
-        // Tracé de trajectoire, incliné comme le déplacement réel de la sonde (voir plus haut).
-        if (s.type === "orbiting") {
-          const pts = [];
-          for (let i = 0; i <= 96; i++) {
-            const a = (i / 96) * Math.PI * 2;
-            const p = tiltXZ(Math.cos(a) * s.orbit, Math.sin(a) * s.orbit, s.incl);
-            pts.push(new THREE.Vector3(p.x, p.y, p.z));
-          }
-          const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
-            new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.45 }));
-          scene.add(line);
-          spacecraftTrailLines.push(line);
-        } else if (s.type === "trojan") {
-          const orbit = planetByKey("Jupiter").mesh.position.x;
-          const pts = [];
-          for (let i = 0; i <= 96; i++) {
-            const a = (i / 96) * Math.PI * 2;
-            const p = tiltXZ(Math.cos(a) * orbit, Math.sin(a) * orbit, s.incl);
-            pts.push(new THREE.Vector3(p.x, p.y, p.z));
-          }
-          const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),
-            new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.4 }));
-          scene.add(line);
-          spacecraftTrailLines.push(line);
-        } else if (s.type === "escaping") {
-          const a = s.angleDeg * D;
-          const near = tiltXZ(Math.cos(a) * 5, Math.sin(a) * 5, s.incl);
-          const far = tiltXZ(Math.cos(a) * 95, Math.sin(a) * 95, s.incl);
-          const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(near.x, near.y, near.z), new THREE.Vector3(far.x, far.y, far.z)
-          ]), new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.35 }));
-          scene.add(line);
-          spacecraftTrailLines.push(line);
-          s.trailLine = line; // reconstruite avec l'angle réel une fois la position Horizons reçue
+        const t = EPHEM[s.key], points = [];
+        for (let i = 0; i < t.v.length / 3; i++) {
+          if (s.key === "BepiColombo" && t.jd0 + i * t.step >= BEPI_MOI_JD) break;
+          points.push(eclToScene(t.v.slice(i * 3, i * 3 + 3)));
         }
+        addTrail(scene, points, s.color);
+        if (s.key === "BepiColombo") addTrail(bepiTrail, Array.from({ length: 65 }, (_, i) => bepiOffset(i / 64 * 3.125)), s.color);
       }
     });
 
@@ -811,38 +784,6 @@
       }, undefined, () => { /* échec silencieux : le placeholder reste en place */ });
     });
 
-    /* ===== Positions réelles JPL Horizons pour les sondes interstellaires, via le proxy serveur
-       (functions/api/horizons.js) qui contourne le blocage CORS. Un seul relevé par chargement :
-       sur des distances de dizaines d'UA, le déplacement en quelques minutes de session est
-       imperceptible, donc une position figée au chargement reste fidèle. En cas d'échec (réseau,
-       Horizons indisponible), la sonde garde silencieusement son estimation illustrative
-       précédente — jamais d'erreur visible pour l'utilisateur. */
-    SPACECRAFT.forEach(s => {
-      const naifId = SPACECRAFT_NAIF[s.key];
-      if (!naifId) return;
-      fetchHeliocentricKm(naifId).then(v => {
-        if (!v) return;
-        const auDist = Math.hypot(v.x, v.y, v.z) / AU_KM;
-        const angleDeg = Math.atan2(v.y, v.x) / D;
-        const inclDeg = Math.atan2(v.z, Math.hypot(v.x, v.y)) / D;
-        const yearsSinceRef = (nowJD() - JD_REF) / 365.25;
-        s.distAU = auDist - s.auPerYear * yearsSinceRef;
-        s.angleDeg = angleDeg;
-        s.incl = inclDeg;
-        s.realPosition = true;
-        if (s.trailLine) {
-          const a = s.angleDeg * D;
-          const near = tiltXZ(Math.cos(a) * 5, Math.sin(a) * 5, s.incl);
-          const far = tiltXZ(Math.cos(a) * 95, Math.sin(a) * 95, s.incl);
-          s.trailLine.geometry.dispose();
-          s.trailLine.geometry = new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(near.x, near.y, near.z), new THREE.Vector3(far.x, far.y, far.z)
-          ]);
-        }
-        if (focusKey === s.key) renderInfo(s.key); // rafraîchit la mention "position réelle" si déjà affichée
-      });
-    });
-
     /* ===== Mise à jour des positions, pilotée par l'horloge simulée ===== */
     function updatePositions() {
       planetPivots.forEach(pp => { pp.pivot.rotation.y = angleAt(pp.elKey, simJD); });
@@ -851,26 +792,32 @@
           b.pivot.rotation.y = ((simJD / b.periodDays) % 1) * Math.PI * 2;
         }
       });
+      const jupiter = planetByKey("Jupiter").mesh.getWorldPosition(junoTrail.position);
+      const mercury = planetByKey("Mercure").mesh.getWorldPosition(bepiTrail.position);
+      const inMercuryOrbit = simJD >= BEPI_MOI_JD;
+      bepiTrail.visible = inMercuryOrbit;
+      allBodies.BepiColombo.periodDays = inMercuryOrbit ? 3.125 : undefined;
       SPACECRAFT.forEach(s => {
-        const b = allBodies[s.key];
-        if (s.type === "escaping") {
-          const years = (simJD - JD_REF) / 365.25;
-          const dist = Math.max(s.distAU + s.auPerYear * years, 5);
-          const r = auToSceneRadius(dist);
-          const a = s.angleDeg * D;
-          const p = tiltXZ(Math.cos(a) * r, Math.sin(a) * r, s.incl);
-          s.posPivot.position.set(p.x, p.y, p.z);
-        } else if (s.type === "orbiting") {
-          const a = ((simJD / s.periodDays) % 1) * Math.PI * 2;
-          const p = tiltXZ(Math.cos(a) * s.orbit, Math.sin(a) * s.orbit, s.incl);
-          s.posPivot.position.set(p.x, p.y, p.z);
-        } else if (s.type === "trojan") {
-          const a = angleAt("Jupiter", simJD) + 60 * D;
-          const orbit = planetByKey("Jupiter").mesh.position.x;
-          const p = tiltXZ(Math.cos(a) * orbit, Math.sin(a) * orbit, s.incl);
-          s.posPivot.position.set(p.x, p.y, p.z);
-        }
+        let p;
+        if (s.key === "Parker") p = eclToScene(parkerAt(simJD));
+        else if (s.key === "Juno") p = junoOffset(simJD).add(jupiter);
+        else if (s.key === "BepiColombo" && inMercuryOrbit) p = bepiOffset(simJD).add(mercury);
+        else p = keepOutsidePlanets(eclToScene(sample(s.key, simJD)));
+        s.posPivot.position.copy(p);
       });
+    }
+    /* Une sonde en plein survol est écartée du globe de la planète, très agrandi dans la scène. */
+    const planetPos = new THREE.Vector3();
+    function keepOutsidePlanets(p) {
+      planetPivots.forEach(pp => {
+        pp.mesh.getWorldPosition(planetPos);
+        const min = pp.hitRadius + 0.6;
+        if (p.distanceTo(planetPos) >= min) return;
+        const dir = p.clone().sub(planetPos);
+        if (dir.lengthSq() < 1e-6) dir.set(0, 1, 0);
+        p.copy(planetPos).addScaledVector(dir.normalize(), min);
+      });
+      return p;
     }
 
     /* ===== Étiquettes + panneau d'info + menu latéral ===== */
@@ -945,10 +892,10 @@
         '<li><span class="hero-about-swatch" style="color:var(--gold)"></span>Planètes et lunes</li>' +
         '<li><span class="hero-about-swatch" style="color:var(--amber)"></span>Sondes spatiales</li>' +
         '<li><span class="hero-about-swatch line" style="color:var(--line)"></span>Orbites des planètes et des lunes</li>' +
-        '<li><span class="hero-about-swatch line" style="color:var(--amber)"></span>Trajectoires des sondes (illustratives)</li>' +
+        '<li><span class="hero-about-swatch line" style="color:var(--amber)"></span>Trajectoires des sondes (JPL Horizons)</li>' +
         '<li><span class="hero-about-swatch line" style="color:#5b7bb0"></span>Constellations (88 figures IAU, données ouvertes)</li>' +
       '</ul>' +
-      '<p class="hero-info-note">Trajectoires des sondes simplifiées, à titre illustratif : non télémétrées en direct.</p>' +
+      '<p class="hero-info-note">Trajectoires des sondes d\'après JPL Horizons, distances compressées : pas de télémétrie en direct.</p>' +
       '</div>';
     hero.appendChild(aboutPanel);
     aboutPanel.querySelector(".hero-info-close").addEventListener("click", () => aboutPanel.classList.remove("visible"));
@@ -990,9 +937,13 @@
           sizeLine + "</ul>";
       } else if (b.kind === "spacecraft") {
         const c = b.craft;
-        const posNote = c.realPosition ?
-          '<p class="hero-info-note">Position réelle récupérée de JPL Horizons au chargement de la page (distance et direction réelles ; la trajectoire au-delà reste une projection illustrative).</p>' :
-          '<p class="hero-info-note">Position et trajectoire simplifiées, à titre illustratif — trop elliptiques/inclinées pour qu\'un relevé Horizons ponctuel les rende plus fidèles qu\'une approximation.</p>';
+        const coverage = {
+          Parker: " Orbite elliptique calculée depuis les éléments JPL, valable depuis novembre 2024. Le Soleil étant très agrandi dans la scène, la sonde paraît plus proche de lui qu'en réalité au plus près.",
+          BepiColombo: " L'orbite dessinée autour de Mercure est schématique ; données jusqu'en avril 2027.",
+          Juno: " Position relative à Jupiter ; données jusqu'en septembre 2028.",
+          Voyager1: " Données jusqu'à fin 2029.", Voyager2: " Données jusqu'à fin 2029.", NewHorizons: " Données jusqu'à fin 2029."
+        }[c.key] || " Données de novembre 2024 à fin 2029.";
+        const posNote = '<p class="hero-info-note">Position d\'après JPL Horizons (relevé du 16 déc. 2026) : directions fidèles, distances compressées comme le reste de la scène.' + coverage + "</p>";
         const modelLine = c.hasRealModel ?
           "<ul><li><span>Longueur (boîte englobante réelle)</span><strong>" + fmtSizeM(c.realLengthM) + "</strong></li></ul>" +
           '<p class="hero-info-note">Apparence et dimension réelles : modèle 3D officiel NASA (données CAO), chargé au démarrage.</p>' : "";
@@ -1186,8 +1137,6 @@
       const visible = [];
       Object.keys(allBodies).forEach(key => {
         const b = allBodies[key], el = labelEls[key];
-        // En vue "Proche", aucun nom : ils recouvrent le corps observé (la fiche l'identifie déjà).
-        if (focusKey && cameraMode === "nearby") { el.style.display = "none"; return; }
         const isMoonHidden = b.kind === "moon" && !moonGroupByPlanet[b.parentKey]?.visible;
         const isCraftMoonHidden = b.kind === "spacecraft" && b.parentKey && !moonGroupByPlanet[b.parentKey]?.visible;
         if (isMoonHidden || isCraftMoonHidden) { el.style.display = "none"; return; }
@@ -1454,6 +1403,7 @@
     layersPanel.className = "hero-layers";
     layersPanel.innerHTML =
       '<h4>Calques</h4>' +
+      '<label><input type="checkbox" id="layer-labels" checked> Noms</label>' +
       '<label><input type="checkbox" id="layer-planet-orbits" checked> Orbites des planètes</label>' +
       '<label><input type="checkbox" id="layer-moon-orbits" checked> Orbites des lunes</label>' +
       '<label><input type="checkbox" id="layer-spacecraft-trails" checked> Trajectoires des sondes</label>' +
@@ -1468,6 +1418,9 @@
       layersPanel.querySelector("#" + id).addEventListener("change", (e) => {
         layerGroups[id].forEach(l => { l.visible = e.target.checked; });
       });
+    });
+    layersPanel.querySelector("#layer-labels").addEventListener("change", (e) => {
+      labelLayer.style.display = e.target.checked ? "" : "none";
     });
     layersPanel.querySelector("#layer-constellations").addEventListener("change", (e) => {
       constellationsVisible = e.target.checked;
