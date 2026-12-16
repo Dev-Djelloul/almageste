@@ -76,14 +76,6 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .hero-legend-text p { margin: 0; }
 .hero-legend-text .hero-credit { color: var(--muted); font-size: 12.5px; margin-top: 12px; }
 
-.hero-scroll-hint {
-  position: absolute; left: 50%; bottom: 82px; width: max-content; max-width: 90vw; transform: translateX(-50%); z-index: 1;
-  color: var(--muted); font-size: 13px; letter-spacing: 0.04em; text-align: center; margin: 0;
-  pointer-events: none; text-shadow: 0 1px 10px rgba(0,0,0,0.7);
-  opacity: 0; transition: opacity 0.6s ease 0.3s;
-}
-.hero-3d.revealed .hero-scroll-hint { opacity: 1; }
-.hero-3d.no-3d .hero-scroll-hint { display: none; }
 
 /* Lien persistant vers l'atelier : indépendant de la révélation 3D, jamais une ancre # */
 .hero-nav {
@@ -228,17 +220,23 @@ p { margin: 0 0 12px; max-width: 68ch; }
   overflow-y: auto;
 }
 .hero-about.visible { opacity: 1; visibility: visible; pointer-events: auto; }
-.hero-about-inner { max-width: 760px; margin: 0 auto; }
-.hero-about h4 { font: 400 34px var(--display); color: var(--text); margin: 0 0 20px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
-.hero-about p { font-size: 16px; color: var(--muted); margin: 0 0 16px; line-height: 1.6; max-width: 56ch; }
-.hero-about-legend { list-style: none; margin: 24px 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.hero-about-inner { max-width: 900px; margin: 0 auto; }
+.hero-about h2 { font: 400 40px var(--display); color: var(--text); text-align: center; margin: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.hero-about h3 { font: 400 23px var(--display); color: var(--gold); text-align: center; margin: 0 0 26px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.hero-about h4 { font: 400 24px var(--display); color: var(--gold); margin: 32px 0 14px; }
+.hero-about p { font-size: 16px; color: var(--muted); margin: 0 0 16px; line-height: 1.65; max-width: none; }
+.hero-about strong, .hero-about b { color: var(--text); }
+.hero-about-tips { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.hero-about-tips li { font-size: 15.5px; color: var(--muted); line-height: 1.6; }
+.hero-about-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .hero-about-legend li { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--muted); }
 .hero-about-swatch { width: 16px; height: 16px; border-radius: 50%; flex: none; border: 1.5px solid currentColor; }
 .hero-about-swatch.line { border-radius: 2px; height: 2px; border: 0; background: currentColor; width: 18px; }
-.hero-about .hero-info-close { position: absolute; top: 24px; right: 32px; font-size: 20px; }
+.hero-about .hero-info-close { position: fixed; top: 24px; right: 32px; font-size: 20px; }
+@media (max-width: 640px) { .hero-about { padding: 60px 20px 32px; } .hero-about h2 { font-size: 30px; } .hero-about .hero-info-close { right: 16px; top: 16px; } }
 @media (max-width: 560px) {
   .hero-about { padding: 64px 20px 32px; }
-  .hero-about h4 { font-size: 26px; }
+  .hero-about h4 { font-size: 21px; }
 }
 
 /* Comparateur de tailles plein écran, façon "Compare Size" de NASA Eyes */
@@ -437,7 +435,6 @@ p { margin: 0 0 12px; max-width: 68ch; }
   .hero-3d > .hero-menu-toggle { right: 12px; }
   .nav-more { display: none; }
   .hero-legend { left: 16px; bottom: 16px; }
-  .hero-scroll-hint { bottom: 82px; width: 86vw; }
   .hero-timebar { gap: 6px; padding: 7px 12px; max-width: 94vw; }
   .tb-date { font-size: 11px; }
   .tb-rate, .tb-live { display: none; }

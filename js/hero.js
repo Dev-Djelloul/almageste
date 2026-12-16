@@ -897,20 +897,51 @@
     aboutPanel.className = "hero-about";
     aboutPanel.innerHTML =
       '<button type="button" class="hero-info-close">✕</button>' +
-      '<div class="hero-about-inner">' +
-      '<h4>Système solaire 3D</h4>' +
-      '<p>Positions réelles du jour (éphémérides képlériennes), textures NASA / Solar System Scope. Cliquez une planète, une lune ou une sonde pour ses détails ; la barre du bas pilote le temps simulé.</p>' +
-      '<ul class="hero-about-legend">' +
-        '<li><span class="hero-about-swatch" style="color:var(--gold)"></span>Planètes et lunes</li>' +
-        '<li><span class="hero-about-swatch" style="color:var(--amber)"></span>Sondes spatiales</li>' +
-        '<li><span class="hero-about-swatch line" style="color:var(--line)"></span>Orbites des planètes et des lunes</li>' +
-        '<li><span class="hero-about-swatch line" style="color:var(--amber)"></span>Trajectoires des sondes (JPL Horizons)</li>' +
-        '<li><span class="hero-about-swatch line" style="color:#5b7bb0"></span>Constellations (88 figures IAU, données ouvertes)</li>' +
-      '</ul>' +
-      '<p class="hero-info-note">Trajectoires des sondes d\'après JPL Horizons, distances compressées : pas de télémétrie en direct.</p>' +
-      '</div>';
+      `<div class="hero-about-inner">
+        <h2>Votre système solaire</h2>
+        <h3>En temps réel, avec des données réelles</h3>
+        <p>Bienvenue dans <strong>Almageste</strong>. Cette vue simulée du système solaire vous fait voyager parmi les planètes, leurs lunes, les astéroïdes, les comètes et les engins qui les explorent. Vous pouvez avancer ou remonter le temps, suivre une sonde en route vers sa cible, comparer la taille de deux mondes ou retrouver les constellations en arrière-plan.</p>
+        <p>Les planètes sont placées là où elles se trouvent aujourd'hui, et le menu rassemble plusieurs centaines d'objets à visiter, chacun avec sa fiche en français.</p>
+
+        <h4>Pour bien naviguer</h4>
+        <ul class="hero-about-tips">
+          <li><strong>Tourner.</strong> Cliquez et glissez, à la souris comme au trackpad ; sur téléphone, glissez un doigt. La vue tourne à 360°, y compris par-dessus et par-dessous le système.</li>
+          <li><strong>Zoomer.</strong> Sur ordinateur, molette, balayage à deux doigts ou pincement sur le trackpad. Sur téléphone, écartez ou rapprochez deux doigts. Les boutons <b>+</b> et <b>−</b> font la même chose.</li>
+          <li><strong>Voyager dans le temps.</strong> La barre du bas met en pause, accélère (⏩) ou inverse (⏪) l'écoulement du temps, du temps réel jusqu'à 20 000 jours par seconde. « Aujourd'hui » ramène à l'instant présent, signalé par « LIVE ».</li>
+          <li><strong>Visiter un astre.</strong> Cliquez sur un nom ou un objet pour vous y rendre et ouvrir sa fiche. « Proche », « Système » et « Suivre » changent le point de vue ; « « » replie la fiche, « ✕ » la ferme.</li>
+          <li><strong>Menu et recherche.</strong> « ☰ Explorer », en haut à droite, classe les planètes et lunes, les planètes naines et astéroïdes, les comètes, les sondes et satellites. Cherchez par nom ou parcourez les listes de A à Z.</li>
+          <li><strong>Récits.</strong> Dans le menu, chaque récit vous emmène à la date d'un événement de 2026 : Artemis II, le télescope Roman, Voyager 1 à un jour-lumière, BepiColombo à Mercure, Europa Clipper au-dessus de la Terre.</li>
+          <li><strong>Comparer les tailles.</strong> Le bouton « ⇄ Comparer » d'une fiche ou du menu place deux objets côte à côte à la même échelle.</li>
+          <li><strong>Calques.</strong> Le bouton <b>⧉</b> affiche ou masque les noms, les orbites, les trajectoires des sondes, les astéroïdes et comètes, les constellations.</li>
+          <li><strong>Affichage.</strong> <b>◐</b> passe d'un éclairage réaliste à un éclairage uniforme, <b>⛶</b> ouvre le plein écran, <b>↕</b> replie la barre d'outils. Le logo, en haut à gauche, ramène à l'accueil.</li>
+        </ul>
+
+        <h4>Légende</h4>
+        <ul class="hero-about-legend">
+          <li><span class="hero-about-swatch" style="color:var(--gold)"></span>Planètes et lunes</li>
+          <li><span class="hero-about-swatch" style="color:var(--amber)"></span>Sondes spatiales</li>
+          <li><span class="hero-about-swatch line" style="color:var(--line)"></span>Orbites des planètes et des lunes</li>
+          <li><span class="hero-about-swatch line" style="color:var(--amber)"></span>Trajectoires des sondes (JPL Horizons)</li>
+          <li><span class="hero-about-swatch line" style="color:#5b7bb0"></span>Constellations (88 figures de l'Union astronomique internationale)</li>
+        </ul>
+
+        <h4>Ce qui est fidèle, ce qui est simplifié</h4>
+        <ul class="hero-about-tips">
+          <li><strong>Positions.</strong> Les planètes suivent des éphémérides képlériennes ; les trajectoires des grandes sondes viennent de JPL Horizons. Il ne s'agit pas de télémétrie en direct.</li>
+          <li><strong>Échelles.</strong> Les distances et les tailles sont compressées pour que tout reste visible. Seul l'outil de comparaison respecte les proportions.</li>
+          <li><strong>Engins.</strong> Plusieurs sondes utilisent les modèles 3D officiels de la NASA. Les satellites du catalogue sont placés de façon schématique, et une mission terminée n'est pas représentée.</li>
+          <li><strong>Statuts.</strong> L'état des missions a été relevé le 16 décembre 2026 ; il peut avoir changé depuis.</li>
+        </ul>
+
+        <p class="hero-info-note">Sources : JPL Horizons, NASA (modèles 3D), agences spatiales et registre CelesTrak (statuts). Textures NASA / Solar System Scope, licence CC BY 4.0.</p>
+      </div>`;
     hero.appendChild(aboutPanel);
-    aboutPanel.querySelector(".hero-info-close").addEventListener("click", () => aboutPanel.classList.remove("visible"));
+    const closeAbout = () => {
+      aboutPanel.classList.remove("visible");
+      hero.querySelector("#tool-info")?.classList.remove("is-active");
+    };
+    aboutPanel.querySelector(".hero-info-close").addEventListener("click", closeAbout);
+    window.addEventListener("keydown", e => { if (e.key === "Escape" && aboutPanel.classList.contains("visible")) closeAbout(); });
 
     const CAM_MODES = [["nearby", "◎", "Proche"], ["system", "○", "Système"], ["follow", "⟳", "Suivre"]];
     function renderInfo(key) {
@@ -1138,8 +1169,21 @@
         if (found) selectBody(found[0]);
       }
     }
-    canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; downX = e.clientX; downY = e.clientY; });
+    /* Sur écran tactile : un doigt fait tourner, deux doigts qu'on écarte ou rapproche zooment. */
+    const fingers = new Map();
+    let pinch = null;
+    const spread = () => { const [p, q] = [...fingers.values()]; return Math.max(Math.hypot(p.x - q.x, p.y - q.y), 1); };
+    const lift = e => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; };
+    canvas.addEventListener("pointerdown", e => {
+      if (e.pointerType === "touch") {
+        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (fingers.size > 1) { dragging = false; if (fingers.size === 2) pinch = { distance: spread(), radius }; return; }
+      }
+      dragging = true; lastX = e.clientX; lastY = e.clientY; downX = e.clientX; downY = e.clientY;
+    });
+    window.addEventListener("pointercancel", e => { lift(e); dragging = false; });
     window.addEventListener("pointerup", e => {
+      lift(e);
       /* Un vrai clic bouge rarement de 0px, surtout au trackpad : un seuil de 6px traitait la
          plupart des clics comme des glissés de rotation, et un clic direct sur une planète ou
          une lune (par opposition à un clic sur son étiquette) ne sélectionnait jamais rien. */
@@ -1147,29 +1191,23 @@
       dragging = false;
     });
     window.addEventListener("pointermove", e => {
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && fingers.size === 2) { zoomTo(pinch.radius * pinch.distance / spread()); return; }
       if (!dragging) return;
       orbit(e.clientX - lastX, e.clientY - lastY);
       lastX = e.clientX; lastY = e.clientY;
     });
-    /* Comme sur NASA Eyes : au trackpad, deux doigts font tourner et le pincement zoome ;
-       à la souris, la molette zoome. Le type de geste est décidé à son premier événement. */
-    let wheelIsMouse = false, wheelAt = -1000;
+    /* Molette et balayage à deux doigts zooment ; le pincement du trackpad aussi. */
     canvas.addEventListener("wheel", e => {
       e.preventDefault();
-      if (e.timeStamp - wheelAt > 250) {
-        wheelIsMouse = e.deltaMode !== 0 ||
-          (e.deltaX === 0 && (e.wheelDeltaY ? e.wheelDeltaY % 120 === 0 : Math.abs(e.deltaY) >= 50));
-      }
-      wheelAt = e.timeStamp;
       const unit = e.deltaMode === 1 ? 40 : 1;
       if (e.ctrlKey) zoomTo(radius * Math.exp(Math.max(-25, Math.min(25, e.deltaY)) * 0.01)); // pincement
-      else if (wheelIsMouse) zoomTo(radius + e.deltaY * unit * 0.08);
-      else orbit(-e.deltaX * 0.6, -e.deltaY * 0.8);
+      else zoomTo(radius + e.deltaY * unit * 0.08);
     }, { passive: false });
     // Safari signale le pincement par ses propres événements.
     let pinchRadius = 0;
     canvas.addEventListener("gesturestart", e => { e.preventDefault(); pinchRadius = radius; });
-    canvas.addEventListener("gesturechange", e => { e.preventDefault(); zoomTo(pinchRadius / e.scale); });
+    canvas.addEventListener("gesturechange", e => { e.preventDefault(); if (!fingers.size) zoomTo(pinchRadius / e.scale); });
     window.addEventListener("resize", () => {
       camera.aspect = hero.clientWidth / Math.max(hero.clientHeight, 1);
       camera.updateProjectionMatrix();
@@ -1454,6 +1492,7 @@
     toolbar.querySelector("#tool-layers").addEventListener("click", toggleLayersPanel);
     toolbar.querySelector("#tool-info").addEventListener("click", (e) => {
       aboutPanel.classList.toggle("visible");
+      aboutPanel.scrollTop = 0;
       e.currentTarget.classList.toggle("is-active", aboutPanel.classList.contains("visible"));
     });
     toolbar.querySelector("#tool-zoom-in").addEventListener("click", zoomIn);
