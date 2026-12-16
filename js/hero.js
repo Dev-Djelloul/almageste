@@ -409,7 +409,10 @@
 
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(hero.clientWidth, hero.clientHeight), 0.55, 0.3, 0.72);
+    /* Seuil relevé et intensité réduite : les surfaces blanches/dorées non texturées des sondes
+       (bus, panneaux) partaient en bloom quasi plat sous l'éclairage direct du Soleil, effaçant
+       leur détail réel au point de ressembler à un simple polygone plein. */
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(hero.clientWidth, hero.clientHeight), 0.4, 0.3, 0.85);
     composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
 
