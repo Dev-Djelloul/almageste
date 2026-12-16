@@ -77,7 +77,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .hero-legend-text .hero-credit { color: var(--muted); font-size: 12.5px; margin-top: 12px; }
 
 .hero-scroll-hint {
-  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 1;
+  position: absolute; left: 50%; bottom: 82px; width: max-content; max-width: 90vw; transform: translateX(-50%); z-index: 1;
   color: var(--muted); font-size: 13px; letter-spacing: 0.04em; text-align: center; margin: 0;
   pointer-events: none; text-shadow: 0 1px 10px rgba(0,0,0,0.7);
   opacity: 0; transition: opacity 0.6s ease 0.3s;

@@ -1104,7 +1104,19 @@
     function updateCamera() {
       const t = currentTarget();
       camera.position.set(t.x + radius * Math.sin(phi) * Math.cos(theta), t.y + radius * Math.cos(phi), t.z + radius * Math.sin(phi) * Math.sin(theta));
+      // La verticale de l'écran suit la caméra : on peut passer par-dessus les pôles sans bascule.
+      camera.up.set(-Math.cos(phi) * Math.cos(theta), Math.sin(phi), -Math.cos(phi) * Math.sin(theta));
       camera.lookAt(t);
+    }
+
+    function orbit(dx, dy) {
+      const side = Math.sin(phi) < 0 ? -1 : 1; // tête en bas, le sens horizontal reste naturel
+      theta -= dx * 0.009 * side;
+      phi = (phi - dy * 0.005) % (Math.PI * 2);
+    }
+    function zoomTo(value) {
+      const { min, max } = zoomBounds();
+      radius = Math.min(Math.max(value, min), max);
     }
 
     document.getElementById("hero-enter")?.addEventListener("click", () => {
@@ -1136,18 +1148,28 @@
     });
     window.addEventListener("pointermove", e => {
       if (!dragging) return;
-      theta -= (e.clientX - lastX) * 0.009;
-      phi = Math.min(Math.max(phi - (e.clientY - lastY) * 0.005, 0.3), Math.PI - 0.3);
+      orbit(e.clientX - lastX, e.clientY - lastY);
       lastX = e.clientX; lastY = e.clientY;
     });
-    /* Molette/trackpad pour zoomer, sans modificateur : la page d'accueil est fixée à 100vh sans
-       rien en dessous à faire défiler (depuis la séparation accueil/atelier), donc rien n'entre
-       plus en conflit avec ce geste — l'exigence Ctrl/Cmd n'avait plus de raison d'être. */
+    /* Comme sur NASA Eyes : au trackpad, deux doigts font tourner et le pincement zoome ;
+       à la souris, la molette zoome. Le type de geste est décidé à son premier événement. */
+    let wheelIsMouse = false, wheelAt = -1000;
     canvas.addEventListener("wheel", e => {
       e.preventDefault();
-      const { min, max } = zoomBounds();
-      radius = Math.min(Math.max(radius + e.deltaY * 0.08, min), max);
+      if (e.timeStamp - wheelAt > 250) {
+        wheelIsMouse = e.deltaMode !== 0 ||
+          (e.deltaX === 0 && (e.wheelDeltaY ? e.wheelDeltaY % 120 === 0 : Math.abs(e.deltaY) >= 50));
+      }
+      wheelAt = e.timeStamp;
+      const unit = e.deltaMode === 1 ? 40 : 1;
+      if (e.ctrlKey) zoomTo(radius * Math.exp(Math.max(-25, Math.min(25, e.deltaY)) * 0.01)); // pincement
+      else if (wheelIsMouse) zoomTo(radius + e.deltaY * unit * 0.08);
+      else orbit(-e.deltaX * 0.6, -e.deltaY * 0.8);
     }, { passive: false });
+    // Safari signale le pincement par ses propres événements.
+    let pinchRadius = 0;
+    canvas.addEventListener("gesturestart", e => { e.preventDefault(); pinchRadius = radius; });
+    canvas.addEventListener("gesturechange", e => { e.preventDefault(); zoomTo(pinchRadius / e.scale); });
     window.addEventListener("resize", () => {
       camera.aspect = hero.clientWidth / Math.max(hero.clientHeight, 1);
       camera.updateProjectionMatrix();
