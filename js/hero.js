@@ -534,6 +534,7 @@
 
     /* ===== Registre unique de tout corps sélectionnable : Soleil, planètes, lunes, sondes ===== */
     const allBodies = {}; // key -> { mesh, kind, size, parentKey, real, moonGroup? }
+    window.__DEBUG_HERO = { scene, allBodies, SPACECRAFT, THREE };
     allBodies.Soleil = { mesh: sun, kind: "sun", size: 7 };
     planetPivots.forEach(pp => { allBodies[pp.elKey] = { mesh: pp.hit, kind: "planet", size: pp.size }; });
 
