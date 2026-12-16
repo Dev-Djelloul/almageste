@@ -1,6 +1,9 @@
 /* Objets du catalogue (astéroïdes, planètes naines, comètes, lunes, sondes) :
    créés dans la scène à la demande, pour ne pas l'encombrer. */
 import { SMALL, MOONS_ALL, CRAFT, CRAFT_EPHEM } from "./catalog.js?v=2";
+import { createShapes, NASA_SHAPES } from "./shapes.js?v=4";
+import { SB } from "./smallbodies.js?v=1";
+import { SMALL_DESC, RELATED_CRAFT, FAMILY, ORBIT_CLASS } from "./smallfacts.js?v=1";
 
 const D = Math.PI / 180;
 const K = 0.01720209895; // constante de Gauss (rad/jour, UA)
@@ -54,47 +57,6 @@ const FR_MOON = {
 };
 export const fold = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-/* Fiches des corps les plus connus ; les autres n'affichent que leurs données orbitales. */
-const SMALL_DESC = {
-  "1_ceres": "Le plus grand corps de la ceinture d'astéroïdes, visité par la sonde Dawn de 2015 à 2018.",
-  "134340_pluto": "Planète naine de la ceinture de Kuiper, survolée par New Horizons en juillet 2015.",
-  "136199_eris": "Planète naine lointaine, presque aussi grande que Pluton ; sa découverte a conduit à redéfinir le mot « planète ».",
-  "136108_haumea": "Planète naine allongée qui tourne sur elle-même en moins de quatre heures.",
-  "136472_makemake": "Planète naine glacée de la ceinture de Kuiper.",
-  "90377_sedna": "Objet très lointain, sur une orbite de plusieurs milliers d'années.",
-  "225088_gonggong": "Planète naine candidate, au-delà de Neptune.",
-  "4_vesta": "L'un des plus gros astéroïdes, cartographié par Dawn en 2011-2012.",
-  "16_psyche": "Astéroïde riche en métal, destination de la sonde Psyche.",
-  "101955_bennu": "Petit astéroïde géocroiseur dont OSIRIS-REx a rapporté des échantillons en 2023.",
-  "162173_ryugu": "Astéroïde géocroiseur échantillonné par la sonde japonaise Hayabusa 2.",
-  "25143_itokawa": "Premier astéroïde dont des échantillons ont été rapportés sur Terre (Hayabusa, 2010).",
-  "433_eros": "Astéroïde géocroiseur sur lequel NEAR Shoemaker s'est posée en 2001.",
-  "99942_apophis": "Géocroiseur qui passera très près de la Terre, sans danger, le 13 avril 2029.",
-  "65803_didymos": "Astéroïde double : sa petite lune Dimorphos a été déviée par la sonde DART en 2022.",
-  "152830_dinkinesh": "Petit astéroïde survolé par Lucy en 2023, qui lui a découvert une lune.",
-  "52246_donaldjohanson": "Astéroïde survolé par Lucy en avril 2025.",
-  "486958_arrokoth": "Corps en forme de bonhomme de neige, survolé par New Horizons le 1er janvier 2019.",
-  "243_ida": "Astéroïde survolé par Galileo ; premier chez qui l'on a découvert une lune.",
-  "951_gaspra": "Premier astéroïde jamais survolé par une sonde (Galileo, 1991).",
-  "253_mathilde": "Astéroïde sombre survolé par NEAR en 1997.",
-  "21_lutetia": "Astéroïde survolé par Rosetta en 2010.",
-  "2867_steins": "Astéroïde en forme de diamant, survolé par Rosetta en 2008.",
-  "11351_leucus": "Astéroïde troyen de Jupiter, au programme de la sonde Lucy.",
-  "15094_polymele": "Astéroïde troyen de Jupiter, au programme de la sonde Lucy.",
-  "21900_orus": "Astéroïde troyen de Jupiter, au programme de la sonde Lucy.",
-  "3548_eurybates": "Astéroïde troyen de Jupiter, au programme de la sonde Lucy.",
-  "617_patroclus": "Astéroïde troyen double de Jupiter, au programme de la sonde Lucy.",
-  "1p_halley": "La plus célèbre des comètes, de retour tous les 76 ans environ ; prochain passage en 2061.",
-  "67p_churyumov_gerasimenko": "Comète escortée par Rosetta, où l'atterrisseur Philae s'est posé en 2014.",
-  "9p_tempel_1": "Comète percutée par l'impacteur de Deep Impact en 2005.",
-  "81p_wild_2": "Comète dont Stardust a rapporté des poussières en 2006.",
-  "103p_hartley_2": "Petite comète très active, survolée en 2010.",
-  "c_1995_o1": "La grande comète de 1997, visible à l'œil nu pendant des mois.",
-  "c_2020_f3": "La belle comète de l'été 2020.",
-  "c_2025_n1": "Troisième objet interstellaire connu, découvert en juillet 2025 : il ne fait que traverser le Système solaire.",
-  "1i_oumuamua": "Premier objet interstellaire détecté, en 2017."
-};
-
 export const STORIES = [
   { date: "2026-04-01", label: "1er avril 2026", title: "Lancement d'Artemis II", target: "sc~artemis_2",
     text: "Le premier vol habité autour de la Lune depuis 1972." },
@@ -119,7 +81,8 @@ const TARGET_KEY = {
 };
 
 export function createExtras(ctx) {
-  const { THREE, scene, allBodies, planets, moons, eclToScene, auToSceneRadius, moonColor, real, spacecraft, keepOutsidePlanets, addLabel, getJD } = ctx;
+  const { THREE, scene, allBodies, planets, moons, eclToScene, auToSceneRadius, moonColor, real, spacecraft, keepOutsidePlanets, addLabel, getJD, mergeVertices, envMap } = ctx;
+  const shapes = createShapes(THREE, mergeVertices, envMap);
   const planet = key => planets.find(p => p.elKey === key);
   const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 10000) / 10000; };
   const fmt = (n, d) => n.toLocaleString("fr-FR", { maximumFractionDigits: d || 0 });
@@ -213,11 +176,19 @@ export function createExtras(ctx) {
     if (d.type === "small") {
       const s = d.s, comet = s.t === "comet";
       const color = comet ? 0x9fe3ea : s.t === "dwarf" ? 0xd9c7a8 : 0xa79a8a;
-      const size = s.r ? Math.min(Math.max(Math.pow(s.r, 0.4) * 0.045, 0.12), 0.6) : 0.14;
-      b.size = size; b.title = s.n; b.viewRadius = Math.max(size * 12, 4);
-      b.mesh = marker(key, s.n, new THREE.IcosahedronGeometry(size, s.t === "dwarf" ? 3 : 1), color, size + 0.15);
+      const size = s.r ? Math.min(Math.max(Math.pow(s.r, 0.4) * 0.06, 0.34), 0.7) : 0.36;
+      b.size = size; b.title = s.n; b.viewRadius = size * 6;
+      b.mesh = marker(key, s.n, null, color, size + 0.15);
+      const look = shapes.body(d.id, s.t, SB[d.id], size);
+      b.mesh.add(look.object);
       b.parts.push(smallOrbit(s.el, color));
-      b.place = jd => b.mesh.position.copy(keepOutsidePlanets(eclToScene(kepler(s.el, jd))));
+      b.offset = new THREE.Vector3(); // direction du Soleil : la caméra arrive du côté éclairé
+      b.place = jd => {
+        const at = kepler(s.el, jd);
+        b.mesh.position.copy(keepOutsidePlanets(eclToScene(at)));
+        b.offset.copy(b.mesh.position).negate();
+        look.animate(jd, b.mesh.position, Math.hypot(...at));
+      };
     } else if (d.type === "moon") {
       const planetHost = planet(d.host);
       const size = d.r ? Math.max(Math.min(Math.pow(d.r, 0.4) * 0.065, 0.5), 0.07) : 0.07;
@@ -229,10 +200,11 @@ export function createExtras(ctx) {
         const f = hi > lo ? (Math.log(d.a) - lo) / (hi - lo) : 0.5;
         orbit = rMin + Math.min(Math.max(f, 0), 1.1) * (rMax - rMin);
         b.parentKey = d.host;
-      } else orbit = (allBodies[d.host] || ensure(d.host)).size + 0.7 + hash(key) * 0.7;
+      } else orbit = (allBodies[d.host] || ensure(d.host)).size + 0.3 + hash(key) * 0.3;
       b.size = size; b.title = d.name; b.periodDays = d.P; b.viewRadius = Math.max(size * 14, 2.5);
       b.host = d.host;
-      b.mesh = marker(key, d.name, new THREE.SphereGeometry(size, 10, 10), moonColor(d.name), Math.max(size, 0.16) - 0.3);
+      if (planetHost) b.mesh = marker(key, d.name, new THREE.SphereGeometry(size, 10, 10), moonColor(d.name), Math.max(size, 0.16) - 0.3);
+      else { b.mesh = marker(key, d.name, null, 0, size + 0.15); b.mesh.add(shapes.moonlet(d.name, Math.max(size, 0.09))); }
       const ring = loop(Array.from({ length: 97 }, (_, i) => new THREE.Vector3(Math.cos(i / 96 * 2 * Math.PI) * orbit, 0, Math.sin(i / 96 * 2 * Math.PI) * orbit)), 0x8b93a8, 0.35, false);
       b.parts.push(ring);
       b.place = jd => {
@@ -346,23 +318,55 @@ export function createExtras(ctx) {
 
   /* ---------- Fiches ---------- */
   const row = (a, b) => "<li><span>" + a + "</span><strong>" + b + "</strong></li>";
+  const cell = (a, b, wide) => "<li" + (wide ? ' class="wide"' : "") + "><span>" + a + "</span><strong>" + b + "</strong></li>";
+  const MONTHS = { Jan: "janvier", Feb: "février", Mar: "mars", Apr: "avril", May: "mai", Jun: "juin", Jul: "juillet", Aug: "août", Sep: "septembre", Oct: "octobre", Nov: "novembre", Dec: "décembre" };
+  const frDate = text => { const [y, m, day] = String(text).split("-"); return MONTHS[m] ? (+day === 1 ? "1er" : +day) + " " + MONTHS[m] + " " + y : text; };
+  const length = km => km >= 1 ? fmt(km, km < 10 ? 2 : 0) + " km" : fmt(km * 1000) + " m";
+  const spin = hours => hours < 72 ? fmt(hours, 2) + " h" : fmt(hours / 24, 1) + " jours";
+  const chips = (label, keys) => keys.length ? '<p class="hero-info-related-label">' + label + '</p><div class="hero-info-related">' +
+    keys.map(([key, name]) => '<button type="button" class="hero-info-chip" data-goto="' + key + '">' + name + "</button>").join("") + "</div>" : "";
+  const nameOf = key => (items.find(it => it.key === key) || {}).name;
+
+  function smallInfo(d, jd) {
+    const s = d.s, data = SB[d.id] || {}, [e, q, i] = s.el, a = q / (1 - e), pos = kepler(s.el, jd);
+    const kind = s.t === "comet" ? "☄ Comète" : s.t === "dwarf" ? "● Planète naine" : s.neo ? "◆ Astéroïde géocroiseur" : s.tno ? "◆ Objet au-delà de Neptune" : "◆ Astéroïde";
+    const period = e < 0.999 ? 2 * Math.PI / (K / Math.pow(a, 1.5)) : null;
+    const diameter = data.d || (s.r ? s.r * 2 : 0);
+    const desc = SMALL_DESC[d.id] || [
+      ORBIT_CLASS[data.cls] ? (s.t === "comet" ? "Comète" : "Petit corps") + " (" + ORBIT_CLASS[data.cls].toLowerCase() + ")" : "Petit corps du Système solaire",
+      data.dd ? ", repéré le " + frDate(data.dd) + (data.loc ? " (" + data.loc + ")" : "") : "",
+      diameter ? ". Il mesure environ " + length(diameter) + "." : "."
+    ].join("");
+    let stats = "";
+    if (ORBIT_CLASS[data.cls]) stats += cell("Famille d'orbite", ORBIT_CLASS[data.cls], true);
+    if (diameter) stats += cell("Diamètre moyen", length(diameter));
+    if (data.ext) stats += cell("Dimensions (km)", String(data.ext).replace(/x/g, " × ").replace(/\./g, ","));
+    if (data.rot) stats += cell("Rotation", spin(data.rot));
+    stats += cell("Période orbitale", period ? (period < 1000 ? fmt(period) + " jours" : fmt(period / 365.25, period < 36525 ? 1 : 0) + " ans") : "sans retour prévu");
+    stats += cell("Distance au Soleil", fmt(Math.hypot(...pos), 2) + " UA") + cell("Périhélie", fmt(q, 3) + " UA");
+    if (period) stats += cell("Aphélie", fmt(a * (1 + e), 3) + " UA");
+    stats += cell("Excentricité", fmt(e, 3)) + cell("Inclinaison", fmt(i, 1) + "°");
+    if (data.alb) stats += cell("Albédo (réflexion)", fmt(data.alb * 100, 1) + " %");
+    if (data.spec) stats += cell("Type spectral", data.spec);
+    if (data.dens) stats += cell("Densité", fmt(data.dens, 2) + " g/cm³");
+    if (data.moid !== undefined) stats += cell("Écart min. avec l'orbite terrestre", data.moid < 0.1 ? fmt(data.moid * 149.6, 2) + " M km" : fmt(data.moid, 2) + " UA");
+    if (data.dd) stats += cell("Découverte", frDate(data.dd) + (data.who ? " · " + data.who : "") + (data.loc ? " · " + data.loc : ""), true);
+
+    const moonsOf = Object.keys(entries).filter(k => entries[k].type === "moon" && entries[k].host === "sb~" + d.id).map(k => [k, entries[k].name]);
+    const craft = (RELATED_CRAFT[d.id] || []).map(k => [k, nameOf(k)]).filter(c => c[1]);
+    const family = FAMILY.includes(d.id) ? FAMILY.filter(id => id !== d.id && entries["sb~" + id]).map(id => ["sb~" + id, entries["sb~" + id].s.n]) : [];
+    const look = NASA_SHAPES[d.id] ? "Forme : modèle 3D publié par la NASA ; teinte illustrative."
+      : "Apparence générée : la forme, le relief et la teinte sont illustratifs" + (data.ext ? " (proportions d'après les dimensions connues)" : "") + ".";
+    return "<h4>" + s.n + '</h4><p class="hero-info-sub">' + kind + (data.pha ? " · sous surveillance" : "") + "</p><p>" + desc + "</p>" +
+      '<ul class="hero-info-grid">' + stats + "</ul>" + chips("Lunes", moonsOf) + chips("Missions", craft) + chips("Autres cibles de Lucy", family) +
+      '<p class="hero-info-note">' + look + (s.t === "comet" ? " Chevelure et queue ne sont figurées que près du Soleil." : "") +
+      " Données : JPL (relevé du 16 déc. 2026) ; loin de cette date, la position est approximative.</p>";
+  }
+
   function info(key) {
     const d = entries[key], jd = getJD();
     if (!d) return "";
-    if (d.type === "small") {
-      const s = d.s, [e, q, i] = s.el;
-      const kind = s.t === "comet" ? "☄ Comète" : s.t === "dwarf" ? "● Planète naine" : s.neo ? "◆ Astéroïde géocroiseur" : s.tno ? "◆ Objet au-delà de Neptune" : "◆ Astéroïde";
-      const a = q / (1 - e), pos = kepler(s.el, jd);
-      const period = e < 0.999 ? 2 * Math.PI / (K / Math.pow(a, 1.5)) : null;
-      const desc = SMALL_DESC[d.id] ? "<p>" + SMALL_DESC[d.id] + "</p>" : "";
-      return "<h4>" + s.n + '</h4><p class="hero-info-sub">' + kind + "</p>" + desc + "<ul>" +
-        (s.r ? row("Diamètre approximatif", s.r >= 0.5 ? fmt(s.r * 2, s.r < 5 ? 1 : 0) + " km" : fmt(s.r * 2000) + " m") : "") +
-        row("Distance au Soleil", fmt(Math.hypot(...pos), 2) + " UA") +
-        row("Périhélie", fmt(q, 3) + " UA") +
-        row("Excentricité", fmt(e, 3)) + row("Inclinaison", fmt(i, 1) + "°") +
-        row("Période orbitale", period ? (period < 1000 ? fmt(period) + " jours" : fmt(period / 365.25, period < 36525 ? 1 : 0) + " ans") : "trajectoire sans retour prévisible") +
-        '</ul><p class="hero-info-note">Orbite d\'après JPL Horizons (éléments du 16 déc. 2026) ; loin de cette date, la position est approximative. Distances compressées comme le reste de la scène.</p>';
-    }
+    if (d.type === "small") return smallInfo(d, jd);
     if (d.type === "moon") {
       return "<h4>" + d.name + '</h4><p class="hero-info-sub">☾ Lune de ' + d.hostName + "</p><ul>" +
         row("Distance moyenne", d.a < 1000 ? fmt(d.a, 1) + " km" : fmt(d.a) + " km") +

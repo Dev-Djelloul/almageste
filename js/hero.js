@@ -16,9 +16,10 @@
     const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
     const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
     const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
+    const { mergeVertices } = await import("three/addons/utils/BufferGeometryUtils.js");
     const { EPHEM } = await import("./ephem.js?v=1");
     const { createCompare } = await import("./compare.js?v=2");
-    const { createExtras } = await import("./extras.js?v=2");
+    const { createExtras } = await import("./extras.js?v=3");
     const { createMenu } = await import("./menu.js?v=1");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
@@ -916,7 +917,7 @@
     });
 
     const extras = createExtras({ THREE, scene, allBodies, planets: planetPivots, moons: MOONS, eclToScene, auToSceneRadius, moonColor,
-      real: REAL, spacecraft: SPACECRAFT, keepOutsidePlanets, addLabel: (key, name) => addLabel(key, name, "", key.startsWith("sc~") ? " is-craft" : key.startsWith("mn~") ? " is-moon" : ""), getJD: () => simJD });
+      real: REAL, spacecraft: SPACECRAFT, keepOutsidePlanets, mergeVertices, envMap: craftEnvironment, addLabel: (key, name) => addLabel(key, name, "", key.startsWith("sc~") ? " is-craft" : key.startsWith("mn~") ? " is-moon" : ""), getJD: () => simJD });
 
     const infoPanel = document.createElement("div");
     infoPanel.className = "hero-info";
@@ -959,11 +960,12 @@
         <ul class="hero-about-tips">
           <li><strong>Positions.</strong> Les planètes suivent des éphémérides képlériennes ; les trajectoires des grandes sondes viennent de JPL Horizons. Il ne s'agit pas de télémétrie en direct.</li>
           <li><strong>Échelles.</strong> Les distances et les tailles sont compressées pour que tout reste visible. Seul l'outil de comparaison respecte les proportions.</li>
+          <li><strong>Petits corps.</strong> Neuf astéroïdes ont la forme publiée par la NASA. Les autres, comètes comprises, ont une apparence générée : leur relief et leur teinte sont illustratifs.</li>
           <li><strong>Engins.</strong> Plusieurs sondes utilisent les modèles 3D officiels de la NASA. Les satellites du catalogue sont placés de façon schématique, et une mission terminée n'est pas représentée.</li>
           <li><strong>Statuts.</strong> L'état des missions a été relevé le 16 décembre 2026 ; il peut avoir changé depuis.</li>
         </ul>
 
-        <p class="hero-info-note">Sources : JPL Horizons, NASA (modèles 3D), agences spatiales et registre CelesTrak (statuts). Textures NASA / Solar System Scope, licence CC BY 4.0.</p>
+        <p class="hero-info-note">Sources : JPL Horizons et Small-Body Database, NASA (modèles 3D), agences spatiales et registre CelesTrak (statuts). Textures NASA / Solar System Scope, licence CC BY 4.0.</p>
       </div>`;
     hero.appendChild(aboutPanel);
     const closeAbout = () => {

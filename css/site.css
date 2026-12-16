@@ -273,6 +273,11 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .cmp-zoom { display: flex; align-items: center; gap: 8px; }
 .cmp-scale { min-width: 56px; text-align: center; font-size: 12px; color: var(--muted); }
 .hero-info-compare { margin-top: 10px; }
+/* Fiches détaillées : données sur deux colonnes, libellé au-dessus de la valeur. */
+.hero-info ul.hero-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; margin: 9px 0; padding-top: 9px; }
+.hero-info .hero-info-grid li { display: block; font-size: 11px; line-height: 1.25; }
+.hero-info .hero-info-grid li.wide { grid-column: 1 / -1; }
+.hero-info .hero-info-grid strong { display: block; text-align: left; font-size: 13px; }
 /* Écran assez large : le lecteur temporel est à côté, le panneau peut descendre jusqu'en bas. */
 @media (min-width: 1240px) { .hero-info { max-height: calc(100% - 86px); } }
 /* Écran peu haut : la fiche se resserre pour tenir sans défilement. */
