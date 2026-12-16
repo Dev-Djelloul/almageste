@@ -1203,8 +1203,9 @@
     const menuToggle = document.createElement("button");
     menuToggle.type = "button";
     menuToggle.className = "hero-menu-toggle";
-    menuToggle.innerHTML = "☰ Explorer";
-    hero.appendChild(menuToggle);
+    menuToggle.innerHTML = '☰<span class="menu-word"> Explorer</span>';
+    menuToggle.setAttribute("aria-label", "Explorer");
+    hero.querySelector(".hero-topleft").appendChild(menuToggle);
 
     const menuPanel = document.createElement("div");
     menuPanel.className = "hero-menu";
@@ -1236,7 +1237,7 @@
 
     menuPanel.innerHTML =
       '<div class="hero-menu-overlay-head">' +
-        '<div class="hero-menu-brand">☉ Almageste — Explorer</div>' +
+        '<button type="button" class="hero-menu-brand" title="Revenir à l\'accueil">' + hero.querySelector(".hero-logo-mark").outerHTML + "Almageste</button>" +
         '<div class="hero-menu-search"><input type="search" id="menu-search" placeholder="Rechercher une planète, une lune, une sonde…" autocomplete="off"></div>' +
         '<button type="button" class="hero-menu-close" title="Fermer">✕</button>' +
       "</div>" +
@@ -1343,6 +1344,7 @@
     }
     menuPanel.addEventListener("click", (e) => {
       if (e.target.closest(".hero-menu-close")) { menuPanel.classList.remove("open"); return; }
+      if (e.target.closest(".hero-menu-brand")) { goHome(); return; }
       if (e.target.closest("#menu-open-compare")) { menuPanel.classList.remove("open"); comparePanel.classList.add("visible"); return; }
       const selBtn = e.target.closest("[data-select]");
       if (selBtn) { selectBody(selBtn.dataset.select); menuPanel.classList.remove("open"); }
@@ -1470,6 +1472,19 @@
         toolbar.querySelector("#tool-info").classList.remove("is-active");
       }
     });
+
+    /* Logo : retour à la page d'accueil sans recharger la scène (modèles 3D conservés). */
+    function goHome() {
+      menuPanel.classList.remove("open");
+      [comparePanel, aboutPanel, layersPanel].forEach(p => p.classList.remove("visible"));
+      toolbar.querySelectorAll("#tool-info, #tool-layers").forEach(b => b.classList.remove("is-active"));
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      selectBody(null);
+      theta = 0.9; phi = 1.15;
+      timebar.querySelector("#tb-now").click();
+      hero.classList.remove("revealed");
+    }
+    hero.querySelector(".hero-logo").addEventListener("click", e => { e.preventDefault(); goHome(); });
 
     updateCamera();
     updatePositions();
