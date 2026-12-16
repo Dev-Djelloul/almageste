@@ -322,6 +322,28 @@
         desc: "En orbite polaire autour de Jupiter depuis 2016, elle sonde son atmosphère et son champ magnétique." }
     ];
 
+    /* Sondes liées à chaque corps (Soleil et planètes), façon NASA Eyes : uniquement des liens
+       réels et vérifiables, pas une liste générique. Limité aux 8 sondes de SPACECRAFT — Terre et
+       Mars n'ont volontairement aucune entrée, faute d'une sonde pertinente dans ce jeu de
+       données, plutôt que d'en inventer une. */
+    const RELATED_SPACECRAFT = {
+      Soleil: ["Parker"],
+      Mercure: ["BepiColombo"],
+      Venus: ["Parker"], // survols répétés de Vénus pour ses assistances gravitationnelles
+      Jupiter: ["Juno", "Voyager1", "Voyager2", "NewHorizons", "EuropaClipper", "Lucy"],
+      Saturne: ["Voyager1", "Voyager2"],
+      Uranus: ["Voyager2"],
+      Neptune: ["Voyager2"]
+    };
+    function relatedChipsHtml(key) {
+      const keys = RELATED_SPACECRAFT[key] || [];
+      const chips = keys.map(ck => SPACECRAFT.find(s => s.key === ck))
+        .filter(Boolean)
+        .map(s => '<button type="button" class="hero-info-chip" data-goto="' + s.key + '">' + s.name + "</button>")
+        .join("");
+      return chips ? '<p class="hero-info-related-label">Sondes liées</p><div class="hero-info-related">' + chips + "</div>" : "";
+    }
+
     /* Identifiants NAIF JPL Horizons de chaque sonde, vérifiés un par un contre l'API elle-même
        (OBJ_DATA) plutôt que recopiés d'une source tierce. Seules les sondes "escaping"
        (interstellaires, loin du Soleil) reçoivent une vraie position Horizons au chargement :
@@ -702,10 +724,21 @@
        Un seul relevé par session : ces fichiers ne changent pas, inutile de les recharger.
        Échec (réseau, fichier déplacé) : la sonde garde silencieusement son octaèdre stylisé,
        jamais d'erreur visible pour l'utilisateur. La taille d'affichage dans la scène reste
-       volontairement exagérée et uniforme entre sondes (même esprit que les planètes, dont la
-       taille affichée n'est pas non plus à l'échelle de leur distance) ; la vraie dimension
-       mesurée sur le modèle sert, elle, au comparateur de tailles et à la fiche de la sonde. */
-    const DISPLAY_SIZE = 1.1;
+       volontairement exagérée par rapport à la distance réelle entre sondes (même esprit que les
+       planètes) ; la vraie dimension mesurée sur le modèle sert, elle, au comparateur de tailles
+       et à la fiche de la sonde. */
+    /* Taille affichée désormais proportionnelle à la vraie longueur mesurée sur chaque modèle,
+       au lieu d'une seule constante appliquée à toutes les sondes : Europa Clipper (30,5 m, avec
+       ses grands panneaux solaires) et New Horizons (3,0 m, sonde compacte) s'affichaient
+       auparavant à la taille identique, contrairement à NASA Eyes où leur différence de taille
+       réelle saute aux yeux. Bornes calées sur les longueurs réelles mesurées cette session :
+       New Horizons (3,0 m, la plus petite) à Europa Clipper (30,5 m, la plus grande). */
+    const SIZE_REF_MIN_M = 3, SIZE_REF_MAX_M = 31;
+    const SIZE_MIN = 0.65, SIZE_MAX = 2.15;
+    function displaySizeFor(realLengthM) {
+      const t = Math.min(Math.max((realLengthM - SIZE_REF_MIN_M) / (SIZE_REF_MAX_M - SIZE_REF_MIN_M), 0), 1);
+      return SIZE_MIN + t * (SIZE_MAX - SIZE_MIN);
+    }
     SPACECRAFT.forEach(s => {
       const url = SPACECRAFT_MODEL[s.key];
       if (!url) return;
@@ -739,7 +772,7 @@
         model.position.sub(center);
         const wrapper = new THREE.Group();
         wrapper.add(model);
-        const scale = DISPLAY_SIZE / realLengthM;
+        const scale = displaySizeFor(realLengthM) / realLengthM;
         wrapper.scale.setScalar(scale);
 
         const b = allBodies[s.key];
@@ -918,7 +951,8 @@
       if (key === "Soleil") {
         const r = REAL.Soleil;
         html += '<h4>Soleil</h4><p class="hero-info-sub">☉ Étoile</p><p>' + r.desc + "</p>" +
-          '<ul><li><span>Diamètre</span><strong>' + Math.round(r.diameterKm).toLocaleString("fr-FR") + " km</strong></li></ul>";
+          '<ul><li><span>Diamètre</span><strong>' + Math.round(r.diameterKm).toLocaleString("fr-FR") + " km</strong></li></ul>" +
+          relatedChipsHtml("Soleil");
       } else if (b.kind === "planet") {
         const r = REAL[key];
         const earthD = REAL.Terre.diameterKm;
@@ -928,7 +962,8 @@
           '<li><span>Distance au Soleil</span><strong>' + fmtDist(r.distKm) + " (" + r.au.toString().replace(".", ",") + " UA)</strong></li>" +
           '<li><span>Période orbitale</span><strong>' + fmtPeriod(r.periodDays) + "</strong></li>" +
           '<li><span>Lunes connues</span><strong>' + r.moons + "</strong></li></ul>" +
-          (MOONS[key] ? '<p class="hero-info-note">' + MOONS[key].length + " lunes nommées affichées ci-contre, à l'échelle logarithmique.</p>" : "");
+          (MOONS[key] ? '<p class="hero-info-note">' + MOONS[key].length + " lunes nommées affichées ci-contre, à l'échelle logarithmique.</p>" : "") +
+          relatedChipsHtml(key);
       } else if (b.kind === "moon") {
         const parentLabel = REAL[b.parentKey].label, mr = b.real;
         const parentD = REAL[b.parentKey].diameterKm;
@@ -957,6 +992,7 @@
         e.currentTarget.textContent = infoPanel.classList.contains("is-collapsed") ? "»" : "«";
       });
       infoPanel.querySelectorAll(".cam-btn").forEach(btn => btn.addEventListener("click", () => setCameraMode(btn.dataset.cam)));
+      infoPanel.querySelectorAll(".hero-info-chip").forEach(btn => btn.addEventListener("click", () => selectBody(btn.dataset.goto)));
     }
 
     let focusKey = null;

@@ -13,6 +13,10 @@
   --amber: #e7a25a;
   --display: "Fraunces", "Iowan Old Style", Georgia, serif;
   --body: "Literata", "Iowan Old Style", Georgia, serif;
+  /* Police dédiée aux panneaux de données de l'univers 3D (info sonde/planète, calques, horloge) :
+     un sans-serif net et condensé, à la manière des overlays de NASA Eyes, pour que les chiffres
+     et libellés denses restent lisibles sans la lourdeur du serif éditorial du reste du site. */
+  --ui: "Inter", -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -110,13 +114,16 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .planet-label.is-craft { color: var(--amber); }
 .planet-label.is-craft .planet-label-name { color: var(--amber); }
 
-/* Panneau d'information du corps sélectionné : à gauche, façon NASA Eyes, repliable */
+/* Panneau d'information du corps sélectionné : à gauche, façon NASA Eyes, repliable.
+   Élargi et aéré (ancien max-width 270px jugé trop exigu, éléments "ramassés"), avec sa propre
+   police sans-serif (--ui) pour les libellés/valeurs et notes, distincte du serif éditorial du
+   reste du site — plus proche d'un vrai panneau de contrôle, plus lisible à cette densité. */
 .hero-info {
-  position: absolute; top: 90px; left: 24px; z-index: 3; max-width: 270px;
-  background: rgba(19,28,51,0.82); border: 1px solid var(--line); border-radius: 12px;
-  padding: 16px 18px; opacity: 0; visibility: hidden; transform: translateY(6px); pointer-events: none;
+  position: absolute; top: 90px; left: 24px; z-index: 3; max-width: 340px;
+  background: rgba(19,28,51,0.88); border: 1px solid var(--line); border-radius: 14px;
+  padding: 22px 26px; opacity: 0; visibility: hidden; transform: translateY(6px); pointer-events: none;
   transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s, width 0.25s ease, padding 0.25s ease;
-  backdrop-filter: blur(6px); max-height: 60vh; overflow-y: auto;
+  backdrop-filter: blur(6px); max-height: 64vh; overflow-y: auto;
 }
 .hero-info.visible { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
 .hero-info.is-collapsed { width: 40px; max-width: 40px; padding: 10px 8px; overflow: hidden; }
@@ -125,19 +132,23 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .hero-info.is-collapsed h4,
 .hero-info.is-collapsed p,
 .hero-info.is-collapsed ul,
+.hero-info.is-collapsed .hero-info-related,
 .hero-info.is-collapsed .hero-info-sub { display: none; }
 .hero-info-collapse {
   background: none; border: 0; color: var(--muted); font-size: 15px; cursor: pointer;
   padding: 2px 6px; line-height: 1; border-radius: 6px; flex: none;
 }
 .hero-info-collapse:hover { color: var(--gold); background: rgba(255,255,255,0.06); }
-.hero-info h4 { font: 600 22px var(--display); color: var(--gold); margin: 8px 0 10px; }
-.hero-info-sub { font-size: 12.5px; color: var(--muted); margin: -6px 0 10px; }
+.hero-info h4 { font: 600 25px var(--display); color: var(--gold); margin: 14px 0 8px; }
+.hero-info-sub {
+  font: 500 12px var(--ui); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 14px;
+}
 .hero-info-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hero-cam-modes { display: flex; gap: 3px; background: rgba(0,0,0,0.25); border-radius: 8px; padding: 2px; }
 .cam-btn {
   display: flex; flex-direction: column; align-items: center; gap: 1px;
-  font: 600 9.5px var(--body); color: var(--muted); background: none; border: 0; border-radius: 6px;
+  font: 600 9.5px var(--ui); color: var(--muted); background: none; border: 0; border-radius: 6px;
   padding: 4px 9px; cursor: pointer; white-space: nowrap;
 }
 .cam-btn-icon { font-size: 15px; line-height: 1; }
@@ -159,11 +170,33 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .hero-info-close { font-size: 13px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 2px 4px; line-height: 1; }
 .hero-info-close:hover { color: var(--gold); }
 
-.hero-info ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.hero-info li { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; color: var(--muted); }
-.hero-info li strong { color: var(--text); font-weight: 600; text-align: right; }
-.hero-info p { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; }
-.hero-info-note { font-size: 11.5px !important; color: var(--muted); opacity: 0.8; font-style: italic; margin-top: 10px !important; }
+.hero-info ul {
+  list-style: none; margin: 14px 0; padding: 14px 0 0; border-top: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 11px;
+}
+.hero-info li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  font: 400 12.5px var(--ui); color: var(--muted);
+}
+.hero-info li span { letter-spacing: 0.01em; }
+.hero-info li strong { font: 600 14px var(--ui); color: var(--text); text-align: right; }
+.hero-info p { font-size: 14.5px; line-height: 1.55; color: var(--muted); margin: 0 0 4px; }
+.hero-info-note {
+  font: 400 11.5px/1.5 var(--ui) !important; color: var(--muted); opacity: 0.8;
+  font-style: italic; margin-top: 12px !important;
+}
+.hero-info-related-label {
+  font: 600 11px var(--ui) !important; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted) !important; opacity: 0.85; margin: 16px 0 10px !important;
+  font-style: normal !important; padding-top: 12px; border-top: 1px solid var(--line);
+}
+.hero-info-related { display: flex; flex-wrap: wrap; gap: 8px; }
+.hero-info-chip {
+  font: 500 12px var(--ui); color: var(--text); background: rgba(255,255,255,0.05);
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.hero-info-chip:hover { border-color: var(--gold); color: var(--gold); background: rgba(215,178,116,0.1); }
 
 /* Panneau "À propos du système" : décrit la scène elle-même, pas un corps précis */
 /* Page pleine largeur, façon "Your Solar System" de NASA Eyes : un panneau d'à-propos n'est
