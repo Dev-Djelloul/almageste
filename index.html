@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Literata:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=19">
+<link rel="stylesheet" href="css/site.css?v=20">
 </head>
 <body>
 
@@ -34,7 +34,7 @@
     </a>
   </div>
 
-  <a class="hero-nav" href="atelier.html">Entrer dans l'atelier →</a>
+  <a class="hero-nav" href="atelier.html" aria-label="Astrologie : votre thème natal"><span aria-hidden="true">✶</span> Astrologie<span class="nav-more"> : votre thème natal</span> →</a>
 
   <div class="hero-overlay">
     <svg class="hero-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
@@ -52,9 +52,15 @@
       <circle cx="49" cy="22.5" r="2.1" fill="currentColor"/>
     </svg>
     <h1 class="hero-title">Almageste</h1>
-    <p class="hero-tag">Astrologie et astronomie, dans le même ciel : un système solaire à explorer, et un atelier pour lire les thèmes qu'il inspire.</p>
     <button class="hero-cta" type="button" id="hero-enter">Explorer l'Univers</button>
-    <p class="hero-credit">Planètes positionnées selon les éphémérides du jour · textures NASA / Solar System Scope, licence CC BY 4.0</p>
+
+    <details class="hero-legend">
+      <summary title="Lire la légende" aria-label="Lire la légende"><span aria-hidden="true">i</span></summary>
+      <div class="hero-legend-text">
+        <p>Astrologie et astronomie,<br>dans le même ciel&nbsp;:<br>un système solaire à explorer,<br>et l'astrologie pour lire<br>les thèmes qu'il inspire.</p>
+        <p class="hero-credit">Planètes positionnées selon<br>les éphémérides du jour.<br>Textures NASA / Solar System Scope,<br>licence CC BY 4.0.</p>
+      </div>
+    </details>
   </div>
 
   <p class="hero-scroll-hint">Glissez pour tourner autour du système — molette ou trackpad pour zoomer</p>
