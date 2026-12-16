@@ -15,6 +15,7 @@
     const { UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js");
     const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
     const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+    const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
     const { EPHEM } = await import("./ephem.js?v=1");
     const { createCompare } = await import("./compare.js?v=2");
     const { createExtras } = await import("./extras.js?v=2");
@@ -447,6 +448,34 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.85;
 
+    /* Lumière d'appoint réservée aux sondes : sans environnement à refléter, leurs métaux et
+       leurs faces à l'ombre sortaient presque noirs sur le fond du ciel. */
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const craftEnvironment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    function lightUpCraft(object) {
+      const lit = new Map(); // copies : le comparateur, autre moteur de rendu, garde les originaux
+      const brighten = source => {
+        if (!source.isMeshStandardMaterial) return source;
+        if (!lit.has(source)) {
+          const m = source.clone();
+          m.envMap = craftEnvironment;
+          m.envMapIntensity = 0.85;
+          m.metalness = Math.min(m.metalness, 0.55);
+          m.roughness = Math.max(m.roughness, 0.5);
+          m.color.multiplyScalar(0.8); // les blancs restent sous le seuil du halo lumineux
+          if (!m.emissiveMap && m.emissive.getHex() === 0) { // légère lueur propre, dans ses vraies couleurs
+            m.emissive.copy(m.color);
+            m.emissiveMap = m.map;
+            m.emissiveIntensity = 0.1;
+          }
+          lit.set(source, m);
+        }
+        return lit.get(source);
+      };
+      object.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(brighten) : brighten(o.material); });
+    }
+
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     /* Seuil relevé et intensité réduite : les surfaces blanches/dorées non texturées des sondes
@@ -786,6 +815,7 @@
         s.hasRealModel = true;
         if (focusKey === s.key) renderInfo(s.key); // affiche la longueur réelle si la fiche est déjà ouverte
         addSpacecraftToComparator(s, wrapper);
+        lightUpCraft(wrapper); // après la copie destinée au comparateur
       }, undefined, () => { /* échec silencieux : le placeholder reste en place */ });
     });
 
