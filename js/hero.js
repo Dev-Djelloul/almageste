@@ -443,7 +443,11 @@
 
     const sun = new THREE.Mesh(new THREE.SphereGeometry(7, 48, 48), new THREE.MeshBasicMaterial({ map: loadTex("2k_sun.jpg", true) }));
     scene.add(sun);
-    const sunLight = new THREE.PointLight(0xfff3d6, 2.4, 0, 0);
+    /* Intensité réduite (2,4 → 2,0) : sans atténuation par la distance (decay 0, volontaire pour
+       que les planètes lointaines restent visibles), cette lumière s'applique à la même force
+       partout — trop forte, elle aplatissait les grands panneaux non texturés des sondes en un
+       unique ton surexposé, sans dégradé perceptible. */
+    const sunLight = new THREE.PointLight(0xfff3d6, 2.0, 0, 0);
     scene.add(sunLight);
     const ambientLight = new THREE.AmbientLight(0x404868, 0.4);
     scene.add(ambientLight);
