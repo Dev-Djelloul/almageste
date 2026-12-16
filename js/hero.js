@@ -1231,7 +1231,7 @@
     menuToggle.className = "hero-menu-toggle";
     menuToggle.innerHTML = '☰<span class="menu-word"> Explorer</span>';
     menuToggle.setAttribute("aria-label", "Explorer");
-    hero.querySelector(".hero-topleft").appendChild(menuToggle);
+    hero.appendChild(menuToggle);
 
     /* ===== Comparateur de tailles, façon "Compare Size" de NASA Eyes =====
        Limité au Soleil, aux planètes et aux lunes majeures mesurées : seuls corps dont on a un

@@ -95,6 +95,9 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .hero-nav:hover { border-color: var(--gold); color: var(--gold); }
 /* Le menu Explorer n'apparaît qu'une fois dans l'Univers. */
 .hero-3d:not(.revealed) .hero-menu-toggle { display: none; }
+.hero-3d > .hero-menu-toggle { position: absolute; top: 20px; right: 24px; z-index: 4; }
+/* Menu ouvert : ni le bouton ni le logo du fond ne doivent recouvrir son en-tête. */
+.hero-3d:has(.hero-menu.open) > .hero-menu-toggle, .hero-3d:has(.hero-menu.open) > .hero-topleft { visibility: hidden; }
 /* L'accès à l'astrologie reste sur l'accueil : dans l'Univers, il gênait. */
 .hero-3d.revealed .hero-nav { display: none; }
 
@@ -420,6 +423,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
   .hero-logo-mark { width: 34px; height: 34px; }
   .hero-menu-toggle { padding: 9px 13px; }
   .hero-nav { right: 12px; }
+  .hero-3d > .hero-menu-toggle { right: 12px; }
   .nav-more { display: none; }
   .hero-legend { left: 16px; bottom: 16px; }
   .hero-scroll-hint { bottom: 82px; width: 86vw; }
