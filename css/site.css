@@ -92,6 +92,16 @@ p { margin: 0 0 12px; max-width: 68ch; }
   content: ""; width: 6px; height: 6px; flex: 0 0 auto;
   border: 1.5px solid currentColor; border-radius: 50%; box-shadow: 0 0 4px rgba(0,0,0,0.8);
 }
+.constellation-labels {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity 0.6s ease 0.2s, visibility 0.6s;
+}
+.hero-3d.revealed .constellation-labels { opacity: 1; visibility: visible; }
+.constellation-label {
+  position: absolute; top: 0; left: 0; transform: translate(-50%, -50%);
+  font: 500 10px var(--body); letter-spacing: 0.18em; text-transform: uppercase;
+  color: #6f8ebd; opacity: 0.75; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+}
 .planet-label:hover { color: var(--gold); }
 .planet-label-dist { font-size: 9.5px; letter-spacing: 0.02em; text-transform: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 .planet-label-dist::before { content: "· "; }
