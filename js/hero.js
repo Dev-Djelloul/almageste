@@ -16,6 +16,7 @@
     const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
     const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
     const { EPHEM } = await import("./ephem.js?v=1");
+    const { createCompare } = await import("./compare.js?v=1");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
@@ -41,7 +42,7 @@
       const w = wv * D - Om, cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(Om), sO = Math.sin(Om), cI = Math.cos(I), sI = Math.sin(I);
       const x = (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp;
       const y = (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp;
-      return [x, y];
+      return [x, y, sw * sI * xp + cw * sI * yp];
     }
     function angleAt(elKey, JD) {
       const T = (JD - 2451545) / 36525;
@@ -782,7 +783,7 @@
         s.realLengthM = realLengthM;
         s.hasRealModel = true;
         if (focusKey === s.key) renderInfo(s.key); // affiche la longueur réelle si la fiche est déjà ouverte
-        addSpacecraftToComparator(s);
+        addSpacecraftToComparator(s, wrapper);
       }, undefined, () => { /* échec silencieux : le placeholder reste en place */ });
     });
 
@@ -951,6 +952,7 @@
           '<p class="hero-info-note">Apparence et dimension réelles : modèle 3D officiel NASA (données CAO), chargé au démarrage.</p>' : "";
         html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">🛰 Sonde · Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" + modelLine + posNote;
       }
+      if (COMPARE_ITEMS.some(it => it.key === key)) html += '<button type="button" class="hero-info-chip hero-info-compare">⇄ Comparer sa taille</button>';
       infoPanel.innerHTML = html;
       infoPanel.classList.add("visible");
       infoPanel.querySelector(".hero-info-close").addEventListener("click", () => selectBody(null));
@@ -959,7 +961,8 @@
         e.currentTarget.textContent = infoPanel.classList.contains("is-collapsed") ? "»" : "«";
       });
       infoPanel.querySelectorAll(".cam-btn").forEach(btn => btn.addEventListener("click", () => setCameraMode(btn.dataset.cam)));
-      infoPanel.querySelectorAll(".hero-info-chip").forEach(btn => btn.addEventListener("click", () => selectBody(btn.dataset.goto)));
+      infoPanel.querySelector(".hero-info-compare")?.addEventListener("click", () => compare.open(key));
+      infoPanel.querySelectorAll(".hero-info-chip[data-goto]").forEach(btn => btn.addEventListener("click", () => selectBody(btn.dataset.goto)));
     }
 
     let focusKey = null;
@@ -1233,7 +1236,7 @@
         '<div class="hero-menu-col-list">' + items.join("") + "</div>" +
         '<div class="hero-menu-col-footer">' + countLabel + "</div></div>";
     }
-    const compareItems = ['<button type="button" class="hero-menu-item" id="menu-open-compare">⇄ Comparer deux objets</button>'];
+    const compareItems = ['<button type="button" class="hero-menu-item" id="menu-open-compare">⇄ Comparer tailles et distance</button>'];
 
     menuPanel.innerHTML =
       '<div class="hero-menu-overlay-head">' +
@@ -1274,68 +1277,45 @@
     function fmtNum(n, d) { return n.toLocaleString("fr-FR", { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); }
     function fmtSizeM(m) { return m >= 1000 ? fmtNum(m / 1000) + " km" : fmtNum(m, 1) + " m"; }
 
-    const comparePanel = document.createElement("div");
-    comparePanel.className = "hero-compare";
-    function buildCompareOptions() {
-      const groups = {};
-      COMPARE_ITEMS.forEach((it, i) => { (groups[it.group] = groups[it.group] || []).push({ ...it, i }); });
-      return Object.keys(groups).map(g =>
-        "<optgroup label=\"" + g + "\">" +
-        groups[g].map(it => '<option value="' + it.i + '">' + it.label + (it.sub ? " (" + it.sub + ")" : "") + "</option>").join("") +
-        "</optgroup>").join("");
-    }
-    comparePanel.innerHTML =
-      '<button type="button" class="hero-info-close">✕</button>' +
-      '<div class="hero-about-inner">' +
-      "<h4>Comparer deux tailles</h4>" +
-      '<p>Dimension réelle du Soleil, des planètes, des lunes majeures mesurées, et des sondes dont le vrai modèle 3D NASA a pu être chargé — à l\'échelle l\'une de l\'autre.</p>' +
-      '<div class="hero-compare-selects">' +
-        '<label>Premier objet<select id="hero-cmp-a">' + buildCompareOptions() + "</select></label>" +
-        '<label>Second objet<select id="hero-cmp-b">' + buildCompareOptions() + "</select></label>" +
-      "</div>" +
-      '<div id="hero-cmp-result"></div>' +
-      "</div>";
-    hero.appendChild(comparePanel);
-    comparePanel.querySelector(".hero-info-close").addEventListener("click", () => comparePanel.classList.remove("visible"));
+    COMPARE_ITEMS.forEach(it => {
+      it.type = it.key === "Soleil" ? "Étoile" : it.group === "Lunes" ? "Lune de " + it.sub
+        : ["Jupiter", "Saturne"].includes(it.key) ? "Géante gazeuse" : ["Uranus", "Neptune"].includes(it.key) ? "Géante de glace" : "Tellurique";
+    });
 
-    function renderHeroCompare() {
-      const selA = comparePanel.querySelector("#hero-cmp-a"), selB = comparePanel.querySelector("#hero-cmp-b");
-      const a = COMPARE_ITEMS[Number(selA.value)], b = COMPARE_ITEMS[Number(selB.value)];
-      if (!a || !b) return;
-      const out = comparePanel.querySelector("#hero-cmp-result");
-      const maxD = Math.max(a.sizeM, b.sizeM);
-      const da = Math.max((a.sizeM / maxD) * 120, 6), db = Math.max((b.sizeM / maxD) * 120, 6);
-      const ratio = a.sizeM / b.sizeM, big = ratio >= 1 ? ratio : 1 / ratio;
-      const winner = ratio >= 1 ? a.label : b.label;
-      const body = (x, size) => '<div class="compare-body">' +
-        '<div class="compare-circle" style="width:' + size + 'px;height:' + size + 'px"></div>' +
-        '<div class="compare-name">' + x.label + "</div></div>";
-      out.innerHTML =
-        '<div class="hero-compare-visual">' + body(a, da) + body(b, db) + "</div>" +
-        '<div class="compare-headline">' + fmtNum(big, big >= 10 ? 0 : 1) + "×<span class=\"sub\">" + winner + " est plus grand</span></div>" +
-        '<ul class="hero-compare-stats">' +
-          "<li><span>" + a.label + " — " + a.statLabel + "</span><strong>" + fmtSizeM(a.sizeM) + "</strong></li>" +
-          "<li><span>" + b.label + " — " + b.statLabel + "</span><strong>" + fmtSizeM(b.sizeM) + "</strong></li>" +
-        "</ul>";
+    /* Position héliocentrique écliptique (UA) à la date affichée ; une lune est prise au centre de sa planète. */
+    const AU_KM = 1.495978707e8;
+    function positionAU(key) {
+      const base = key.split(":")[0];
+      if (base === "Soleil") return [0, 0, 0];
+      if (EL3D[base]) return helio3D(base, (simJD - 2451545) / 36525);
+      if (base === "Parker") return parkerAt(simJD);
+      if (base === "Juno") return sample("Juno", simJD).map((v, i) => v + positionAU("Jupiter")[i]);
+      return sample(base, simJD);
     }
-    comparePanel.querySelector("#hero-cmp-a").value = COMPARE_ITEMS.findIndex(it => it.key === "Terre");
-    comparePanel.querySelector("#hero-cmp-b").value = COMPARE_ITEMS.findIndex(it => it.key === "Terre:Lune");
-    comparePanel.querySelectorAll("select").forEach(s => s.addEventListener("change", renderHeroCompare));
-    renderHeroCompare();
+    function distanceBetween(ka, kb) {
+      const [pa, ia] = ka.split(":"), [pb, ib] = kb.split(":");
+      const day = "Calculée pour le " + new Date((simJD - 2440587.5) * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+      if (pa === pb && (ia || ib)) { // lune ↔ sa planète, ou deux lunes d'une même planète
+        const orbit = name => MOONS[pa].find(m => m.name === name).aKm;
+        if (!ia || !ib) { const km = orbit(ia || ib); return { km, text: f => f(km), note: "Distance moyenne de l'orbite" }; }
+        const lo = Math.abs(orbit(ia) - orbit(ib)), hi = orbit(ia) + orbit(ib);
+        return { text: f => "de " + f(lo) + " à " + f(hi), note: "Varie selon la place des deux lunes sur leurs orbites" };
+      }
+      const pair = [ka, kb].sort().join("+");
+      if (pair === "BepiColombo+Mercure" && simJD >= BEPI_MOI_JD) return { text: () => "en orbite autour de Mercure", note: "Orbite de transfert, quelques milliers à quelques dizaines de milliers de km" };
+      const a = positionAU(ka), b = positionAU(kb);
+      const km = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * AU_KM;
+      return { km, text: f => "≈ " + f(Number(km.toPrecision(3))), note: day + (ia || ib ? " (lune prise au centre de sa planète)" : "") };
+    }
+    const compare = createCompare({ THREE, hero, items: COMPARE_ITEMS, loadTex, moonColor, distance: distanceBetween });
 
-    /* Ajoute une sonde au comparateur une fois son vrai modèle 3D chargé et sa longueur
-       mesurée — les options des deux sélecteurs sont reconstruites, en conservant le choix
-       déjà fait par l'utilisateur. */
-    function addSpacecraftToComparator(s) {
-      COMPARE_ITEMS.push({ key: s.key, label: s.name, group: "Sondes", sizeM: s.realLengthM, statLabel: "Longueur (boîte englobante)" });
-      ["#hero-cmp-a", "#hero-cmp-b"].forEach(id => {
-        const sel = comparePanel.querySelector(id);
-        const prevKey = COMPARE_ITEMS[Number(sel.value)]?.key;
-        sel.innerHTML = buildCompareOptions();
-        const restored = COMPARE_ITEMS.findIndex(it => it.key === prevKey);
-        if (restored !== -1) sel.value = restored;
-      });
-      renderHeroCompare();
+    /* Ajoute une sonde au comparateur une fois son vrai modèle 3D chargé et sa longueur mesurée. */
+    function addSpacecraftToComparator(s, wrapper) {
+      const model = wrapper.children[0].clone(true); // modèle centré, en mètres, sans l'échelle d'affichage de la scène
+      const holder = new THREE.Group();
+      holder.add(model);
+      COMPARE_ITEMS.push({ key: s.key, label: s.name, group: "Sondes", sizeM: s.realLengthM, type: "Sonde spatiale", model: holder });
+      compare.refresh();
     }
 
     function updateMenuSelection(key) {
@@ -1345,7 +1325,7 @@
     menuPanel.addEventListener("click", (e) => {
       if (e.target.closest(".hero-menu-close")) { menuPanel.classList.remove("open"); return; }
       if (e.target.closest(".hero-menu-brand")) { goHome(); return; }
-      if (e.target.closest("#menu-open-compare")) { menuPanel.classList.remove("open"); comparePanel.classList.add("visible"); return; }
+      if (e.target.closest("#menu-open-compare")) { menuPanel.classList.remove("open"); compare.open(focusKey); return; }
       const selBtn = e.target.closest("[data-select]");
       if (selBtn) { selectBody(selBtn.dataset.select); menuPanel.classList.remove("open"); }
     });
@@ -1476,7 +1456,8 @@
     /* Logo : retour à la page d'accueil sans recharger la scène (modèles 3D conservés). */
     function goHome() {
       menuPanel.classList.remove("open");
-      [comparePanel, aboutPanel, layersPanel].forEach(p => p.classList.remove("visible"));
+      compare.close();
+      [aboutPanel, layersPanel].forEach(p => p.classList.remove("visible"));
       toolbar.querySelectorAll("#tool-info, #tool-layers").forEach(b => b.classList.remove("is-active"));
       if (document.fullscreenElement) document.exitFullscreen?.();
       selectBody(null);
@@ -1503,7 +1484,7 @@
       updateLabels();
       updateConstellationLabels();
       if (now - lastUiRefresh > 1000) { refreshTimebar(); lastUiRefresh = now; }
-      composer.render();
+      if (!compare.isOpen()) composer.render(); // la scène, cachée, n'est pas redessinée
     }
     requestAnimationFrame(animate);
   } catch (err) {
