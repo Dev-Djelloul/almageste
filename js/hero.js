@@ -343,6 +343,19 @@
         .join("");
       return chips ? '<p class="hero-info-related-label">Sondes liées</p><div class="hero-info-related">' + chips + "</div>" : "";
     }
+    /* Lunes réelles de la planète, en puces cliquables — limité aux lunes "majeures" (celles dont
+       le rayon est connu, déjà individuellement nommées/étiquetées dans la scène) plutôt qu'aux
+       164 lunes nommées au total : lister aussi les dizaines de lunes mineures et irrégulières
+       rendrait la fiche illisible. Affiché pour toute planète qui en a, pas seulement celles ayant
+       une sonde liée (Terre et Mars, sans aucune sonde liée, ont désormais leur propre section). */
+    function moonChipsHtml(planetKey) {
+      const moons = (MOONS[planetKey] || []).filter(m => m.radiusKm);
+      if (!moons.length) return "";
+      const chips = moons.map(m =>
+        '<button type="button" class="hero-info-chip" data-goto="' + planetKey + ":" + m.name + '">' + m.name + "</button>"
+      ).join("");
+      return '<p class="hero-info-related-label">Lunes</p><div class="hero-info-related">' + chips + "</div>";
+    }
 
     /* Identifiants NAIF JPL Horizons de chaque sonde, vérifiés un par un contre l'API elle-même
        (OBJ_DATA) plutôt que recopiés d'une source tierce. Seules les sondes "escaping"
@@ -963,6 +976,7 @@
           '<li><span>Période orbitale</span><strong>' + fmtPeriod(r.periodDays) + "</strong></li>" +
           '<li><span>Lunes connues</span><strong>' + r.moons + "</strong></li></ul>" +
           (MOONS[key] ? '<p class="hero-info-note">' + MOONS[key].length + " lunes nommées affichées ci-contre, à l'échelle logarithmique.</p>" : "") +
+          moonChipsHtml(key) +
           relatedChipsHtml(key);
       } else if (b.kind === "moon") {
         const parentLabel = REAL[b.parentKey].label, mr = b.real;
