@@ -534,7 +534,6 @@
 
     /* ===== Registre unique de tout corps sélectionnable : Soleil, planètes, lunes, sondes ===== */
     const allBodies = {}; // key -> { mesh, kind, size, parentKey, real, moonGroup? }
-    window.__DEBUG_HERO = { scene, allBodies, SPACECRAFT, THREE };
     allBodies.Soleil = { mesh: sun, kind: "sun", size: 7 };
     planetPivots.forEach(pp => { allBodies[pp.elKey] = { mesh: pp.hit, kind: "planet", size: pp.size }; });
 
@@ -673,8 +672,6 @@
         if (b && b.mesh) {
           if (s.placeholderMesh) s.placeholderMesh.visible = false;
           b.mesh.add(wrapper);
-          console.log("[DEBUG-MODEL]", s.key, "immediately after hide, visible=", s.placeholderMesh?.visible, "wrapper in scene graph?", b.mesh.children.includes(wrapper));
-          setTimeout(() => console.log("[DEBUG-MODEL]", s.key, "2s later, visible=", s.placeholderMesh?.visible, "still in hit.children?", b.mesh.children.includes(s.placeholderMesh)), 2000);
         }
         s.realLengthM = realLengthM;
         s.hasRealModel = true;
