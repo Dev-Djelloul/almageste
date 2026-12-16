@@ -965,6 +965,12 @@
       }
       if (COMPARE_ITEMS.some(it => it.key === key)) html += '<button type="button" class="hero-info-chip hero-info-compare">⇄ Comparer sa taille</button>';
       infoPanel.innerHTML = html;
+      // Le nom prend place dans l'en-tête, les modes de caméra sur leur propre ligne dessous.
+      const head = infoPanel.querySelector(".hero-info-head");
+      const title = infoPanel.querySelector(":scope > h4");
+      if (title) head.insertBefore(title, head.querySelector(".hero-info-close"));
+      head.after(head.querySelector(".hero-cam-modes"));
+      infoPanel.scrollTop = 0;
       infoPanel.classList.add("visible");
       infoPanel.querySelector(".hero-info-close").addEventListener("click", () => selectBody(null));
       infoPanel.querySelector(".hero-info-collapse").addEventListener("click", (e) => {
@@ -1320,7 +1326,7 @@
         const note = document.createElement("p");
         note.className = "hero-info-story";
         note.innerHTML = "<strong>" + story.label + " · " + story.title + "</strong><br>" + story.text;
-        infoPanel.querySelector(".hero-info-head").after(note);
+        infoPanel.querySelector(".hero-cam-modes").after(note);
       }
     });
     function updateMenuSelection(key) { menu.setActive(key); }
