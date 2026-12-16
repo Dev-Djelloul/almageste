@@ -17,7 +17,7 @@
     const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
     const { EPHEM } = await import("./ephem.js?v=1");
     const { createCompare } = await import("./compare.js?v=2");
-    const { createExtras } = await import("./extras.js?v=1");
+    const { createExtras } = await import("./extras.js?v=2");
     const { createMenu } = await import("./menu.js?v=1");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */

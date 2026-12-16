@@ -1,6 +1,6 @@
 /* Objets du catalogue (astéroïdes, planètes naines, comètes, lunes, sondes) :
    créés dans la scène à la demande, pour ne pas l'encombrer. */
-import { SMALL, MOONS_ALL, CRAFT, CRAFT_EPHEM } from "./catalog.js?v=1";
+import { SMALL, MOONS_ALL, CRAFT, CRAFT_EPHEM } from "./catalog.js?v=2";
 
 const D = Math.PI / 180;
 const K = 0.01720209895; // constante de Gauss (rad/jour, UA)
@@ -379,7 +379,7 @@ export function createExtras(ctx) {
     else if (c.p === "V" || c.p === "H") note = "Position d'après JPL Horizons (relevé du 16 déc. 2026) ; distances compressées comme la scène.";
     else note = "Placement schématique près de " + c.to + " : ce n'est pas la position réelle à cet instant.";
     return "<h4>" + c.n + '</h4><p class="hero-info-sub">🛰 ' + status + (c.y ? " · Lancement : " + c.y : "") + "</p><p>" + c.d + "</p>" +
-      '<p class="hero-info-note">' + note + "</p>";
+      '<p class="hero-info-note">' + note + " Statut relevé le 16 déc. 2026 (agences spatiales et registre CelesTrak).</p>";
   }
 
   /* Pour le comparateur : corps de taille connue et notable. */
