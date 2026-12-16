@@ -544,6 +544,7 @@
 
     /* ===== Registre unique de tout corps sélectionnable : Soleil, planètes, lunes, sondes ===== */
     const allBodies = {}; // key -> { mesh, kind, size, parentKey, real, moonGroup? }
+    window.__DEBUG_HERO = { scene, allBodies, SPACECRAFT, THREE };
     allBodies.Soleil = { mesh: sun, kind: "sun", size: 7 };
     planetPivots.forEach(pp => { allBodies[pp.elKey] = { mesh: pp.hit, kind: "planet", size: pp.size }; });
 
@@ -678,7 +679,17 @@
            clipper_spacecraft.glb, qui n'ont donc pas ce problème. */
         const stray = [];
         model.traverse(o => { if (o.isMesh && o.name === "_root") stray.push(o); });
-        stray.forEach(o => o.parent?.remove(o));
+        stray.forEach(o => {
+          const parent = o.parent;
+          if (!parent) return;
+          /* Si "_root" porte lui-même de vrais enfants (hiérarchie d'export où le repère
+             englobant sert aussi de nœud racine), on les ressort d'abord vers son propre
+             parent, en gardant leur transform monde intacte — sinon les retirer avec lui
+             aurait effacé toute la géométrie réelle (cas rencontré en test : le modèle
+             disparaissait entièrement). */
+          [...o.children].forEach(child => parent.attach(child));
+          parent.remove(o);
+        });
 
         const box = new THREE.Box3().setFromObject(model);
         const size = box.getSize(new THREE.Vector3());
