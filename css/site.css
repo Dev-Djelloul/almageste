@@ -279,7 +279,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .hero-info .hero-info-grid li.wide { grid-column: 1 / -1; }
 .hero-info .hero-info-grid strong { display: block; text-align: left; font-size: 13px; }
 /* Écran assez large : le lecteur temporel est à côté, le panneau peut descendre jusqu'en bas. */
-@media (min-width: 1240px) { .hero-info { max-height: calc(100% - 86px); } }
+@media (min-width: 1360px) { .hero-info { max-height: calc(100% - 86px); } }
 /* Écran peu haut : la fiche se resserre pour tenir sans défilement. */
 @media (min-width: 641px) and (max-height: 700px) {
   .hero-info { padding-top: 10px; padding-bottom: 10px; }
