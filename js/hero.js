@@ -15,11 +15,15 @@
     const { UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js");
     const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
     const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+    const { DRACOLoader } = await import("three/addons/loaders/DRACOLoader.js");
     const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
     const { mergeVertices } = await import("three/addons/utils/BufferGeometryUtils.js");
     const { EPHEM } = await import("./ephem.js?v=1");
     const { createCompare } = await import("./compare.js?v=2");
-    const { createExtras } = await import("./extras.js?v=4");
+    const { createExtras } = await import("./extras.js?v=5");
+    const { setupTimeDock } = await import("./timedock.js?v=1");
+    const { missionHtml } = await import("./missions.js?v=1");
+    const { BUILDERS, stripFrames } = await import("./craftmodels.js?v=1");
     const { createMenu } = await import("./menu.js?v=1");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
@@ -362,9 +366,8 @@
 
     /* Vrais modèles 3D NASA (CAO, format glTF), vérifiés un par un : existence, et surtout
        accessibilité CORS réelle depuis notre propre domaine (testé par requête, pas supposé).
-       Lucy (NASA ne publie que ses instruments, pas la sonde entière) et BepiColombo (mission
-       ESA/JAXA, absente du catalogue NASA Science) n'ont pas de source confirmée — elles gardent
-       leur octaèdre stylisé plutôt qu'un modèle de remplacement improvisé. */
+       Lucy (la NASA ne publie que ses instruments) et BepiColombo (mission ESA/JAXA) n'ont pas
+       de modèle officiel libre : elles sont reconstruites dans craftmodels.js, et signalées. */
     const SPACECRAFT_MODEL = {
       Voyager1: "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/v/Voyager.glb",
       Voyager2: "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/v/Voyager.glb",
@@ -374,6 +377,8 @@
       Juno: "https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/j/Juno.glb"
     };
     const gltfLoader = new GLTFLoader();
+    /* La plupart des modèles du dépôt NASA sont compressés (Draco) : le décodeur vient avec Three.js. */
+    gltfLoader.setDRACOLoader(new DRACOLoader().setDecoderPath("https://unpkg.com/three@0.159.0/examples/jsm/libs/draco/gltf/"));
 
     /* Distance héliocentrique réelle (UA) → rayon de scène : interpolation logarithmique entre la
        surface du Soleil et les orbites des planètes telles que dessinées (PLANET_3D). */
@@ -760,63 +765,49 @@
       const t = Math.min(Math.max((realLengthM - SIZE_REF_MIN_M) / (SIZE_REF_MAX_M - SIZE_REF_MIN_M), 0), 1);
       return SIZE_MIN + t * (SIZE_MAX - SIZE_MIN);
     }
-    SPACECRAFT.forEach(s => {
-      const url = SPACECRAFT_MODEL[s.key];
-      if (!url) return;
-      gltfLoader.load(url, (gltf) => {
-        const model = gltf.scene;
-        /* Voyager.glb, New_Horizons.glb et Juno.glb contiennent chacun une maille "_root" :
-           un repère englobant laissé par l'outil d'export de NASA (quelques sommets à peine,
-           dimensionné sur tout le modèle), jamais destiné à être visible — c'est lui, pas une
-           vraie pièce de la sonde, qui apparaissait comme un losange plat identique d'une sonde
-           à l'autre. Confirmé en inspectant chaque modèle un par un : absent de PSP.glb et de
-           clipper_spacecraft.glb, qui n'ont donc pas ce problème. */
-        const stray = [];
-        model.traverse(o => { if (o.isMesh && o.name === "_root") stray.push(o); });
-        stray.forEach(o => {
-          const parent = o.parent;
-          if (!parent) return;
-          /* Si "_root" porte lui-même de vrais enfants (hiérarchie d'export où le repère
-             englobant sert aussi de nœud racine), on les ressort d'abord vers son propre
-             parent, en gardant leur transform monde intacte — sinon les retirer avec lui
-             aurait effacé toute la géométrie réelle (cas rencontré en test : le modèle
-             disparaissait entièrement). */
-          [...o.children].forEach(child => parent.attach(child));
-          parent.remove(o);
-        });
+    function attachCraft(s, model, official, lengthM) {
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const realLengthM = lengthM || Math.max(size.x, size.y, size.z);
+      if (!realLengthM || !isFinite(realLengthM)) return;
+      model.position.sub(center);
+      const wrapper = new THREE.Group();
+      wrapper.add(model);
+      const scale = displaySizeFor(realLengthM) / Math.max(size.x, size.y, size.z);
+      wrapper.scale.setScalar(scale);
 
-        const box = new THREE.Box3().setFromObject(model);
-        const size = box.getSize(new THREE.Vector3());
-        const center = box.getCenter(new THREE.Vector3());
-        const realLengthM = Math.max(size.x, size.y, size.z);
-        if (!realLengthM || !isFinite(realLengthM)) return;
-        model.position.sub(center);
-        const wrapper = new THREE.Group();
-        wrapper.add(model);
-        const scale = displaySizeFor(realLengthM) / realLengthM;
-        wrapper.scale.setScalar(scale);
-
-        const b = allBodies[s.key];
-        if (b && b.mesh) {
-          if (s.placeholderMesh) s.placeholderMesh.visible = false;
-          b.mesh.add(wrapper);
-          /* La sphère de clic invisible (rayon fixe 0.9) ne couvrait pas forcément toute
-             l'étendue réelle du modèle une fois chargé — certaines sondes (Juno, de forme large
-             et plate) dépassaient de cette zone cliquable sur leurs bords, les rendant
-             sélectionnables seulement en leur centre, voire pas du tout. Rayon recalculé sur la
-             vraie diagonale du modèle affiché, avec une marge. */
-          const diag = Math.sqrt(size.x ** 2 + size.y ** 2 + size.z ** 2) * scale;
-          const neededRadius = diag / 2 + 0.15;
-          if (neededRadius > b.mesh.geometry.parameters.radius) {
-            b.mesh.geometry.dispose();
-            b.mesh.geometry = new THREE.SphereGeometry(neededRadius, 10, 10);
-          }
+      const b = allBodies[s.key];
+      if (b && b.mesh) {
+        if (s.placeholderMesh) s.placeholderMesh.visible = false;
+        b.mesh.add(wrapper);
+        /* La sphère de clic invisible (rayon fixe 0.9) ne couvrait pas forcément toute
+           l'étendue réelle du modèle une fois chargé — certaines sondes (Juno, de forme large
+           et plate) dépassaient de cette zone cliquable sur leurs bords, les rendant
+           sélectionnables seulement en leur centre, voire pas du tout. Rayon recalculé sur la
+           vraie diagonale du modèle affiché, avec une marge. */
+        const diag = Math.sqrt(size.x ** 2 + size.y ** 2 + size.z ** 2) * scale;
+        const neededRadius = diag / 2 + 0.15;
+        if (neededRadius > b.mesh.geometry.parameters.radius) {
+          b.mesh.geometry.dispose();
+          b.mesh.geometry = new THREE.SphereGeometry(neededRadius, 10, 10);
         }
-        s.realLengthM = realLengthM;
-        s.hasRealModel = true;
-        if (focusKey === s.key) renderInfo(s.key); // affiche la longueur réelle si la fiche est déjà ouverte
-        addSpacecraftToComparator(s, wrapper);
-        lightUpCraft(wrapper); // après la copie destinée au comparateur
+      }
+      s.realLengthM = official || lengthM ? realLengthM : null;
+      s.hasRealModel = official;
+      s.rebuilt = !official;
+      if (focusKey === s.key) renderInfo(s.key); // affiche la longueur réelle si la fiche est déjà ouverte
+      if (s.realLengthM) addSpacecraftToComparator(s, wrapper);
+      lightUpCraft(wrapper); // après la copie destinée au comparateur
+    }
+    SPACECRAFT.forEach(s => {
+      const url = SPACECRAFT_MODEL[s.key], built = BUILDERS[s.key];
+      /* Différé : le comparateur et la fiche n'existent pas encore à ce stade. */
+      if (built) setTimeout(() => attachCraft(s, built.build(THREE), false, built.lengthM), 0);
+      if (!url) return;
+      gltfLoader.load(url, gltf => {
+        stripFrames(gltf.scene);
+        attachCraft(s, gltf.scene, true);
       }, undefined, () => { /* échec silencieux : le placeholder reste en place */ });
     });
 
@@ -917,7 +908,7 @@
     });
 
     const extras = createExtras({ THREE, scene, allBodies, planets: planetPivots, moons: MOONS, eclToScene, auToSceneRadius, moonColor,
-      real: REAL, spacecraft: SPACECRAFT, keepOutsidePlanets, mergeVertices, envMap: craftEnvironment, addLabel: (key, name) => addLabel(key, name, "", key.startsWith("sc~") ? " is-craft" : key.startsWith("mn~") ? " is-moon" : ""), getJD: () => simJD });
+      real: REAL, spacecraft: SPACECRAFT, keepOutsidePlanets, mergeVertices, envMap: craftEnvironment, lightCraft: lightUpCraft, gltfLoader, addLabel: (key, name) => addLabel(key, name, "", key.startsWith("sc~") ? " is-craft" : key.startsWith("mn~") ? " is-moon" : ""), getJD: () => simJD });
 
     const infoPanel = document.createElement("div");
     infoPanel.className = "hero-info";
@@ -943,6 +934,7 @@
           <li><strong>Menu et recherche.</strong> « ☰ Explorer », en haut à droite, classe les planètes et lunes, les planètes naines et astéroïdes, les comètes, les sondes et satellites. Cherchez par nom ou parcourez les listes de A à Z.</li>
           <li><strong>Récits.</strong> Dans le menu, chaque récit vous emmène à la date d'un événement de 2026 : Artemis II, le télescope Roman, Voyager 1 à un jour-lumière, BepiColombo à Mercure, Europa Clipper au-dessus de la Terre.</li>
           <li><strong>Comparer les tailles.</strong> Le bouton « ⇄ Comparer » d'une fiche ou du menu place deux objets côte à côte à la même échelle.</li>
+          <li><strong>Barre du temps.</strong> Faites-la glisser par la poignée ⠿ ; « – » la réduit en un bouton « Live », que l'on peut aussi déplacer.</li>
           <li><strong>Calques.</strong> Le bouton <b>⧉</b> affiche ou masque les noms, les orbites, les trajectoires des sondes, les astéroïdes et comètes, les constellations.</li>
           <li><strong>Affichage.</strong> <b>◐</b> passe d'un éclairage réaliste à un éclairage uniforme, <b>⛶</b> ouvre le plein écran, <b>↕</b> replie la barre d'outils. Le logo, en haut à gauche, ramène à l'accueil.</li>
         </ul>
@@ -961,7 +953,7 @@
           <li><strong>Positions.</strong> Les planètes suivent des éphémérides képlériennes ; les trajectoires des grandes sondes viennent de JPL Horizons. Il ne s'agit pas de télémétrie en direct.</li>
           <li><strong>Échelles.</strong> Les distances et les tailles sont compressées pour que tout reste visible. Seul l'outil de comparaison respecte les proportions.</li>
           <li><strong>Petits corps.</strong> Neuf astéroïdes ont la forme publiée par la NASA. Les autres, comètes comprises, ont une apparence générée : leur relief et leur teinte sont illustratifs.</li>
-          <li><strong>Engins.</strong> Plusieurs sondes utilisent les modèles 3D officiels de la NASA. Les satellites du catalogue sont placés de façon schématique, et une mission terminée n'est pas représentée.</li>
+          <li><strong>Engins.</strong> Plusieurs sondes utilisent les modèles 3D officiels de la NASA. Les satellites du catalogue sont placés de façon schématique, et le modèle d'une mission terminée est montré à titre d'illustration. Lucy, BepiColombo, Psyche et JUICE sont des reconstructions simplifiées.</li>
           <li><strong>Statuts.</strong> L'état des missions a été relevé le 16 décembre 2026 ; il peut avoir changé depuis.</li>
         </ul>
 
@@ -1023,8 +1015,11 @@
         const posNote = '<p class="hero-info-note">Position d\'après JPL Horizons (relevé du 16 déc. 2026) : directions fidèles, distances compressées comme le reste de la scène.' + coverage + "</p>";
         const modelLine = c.hasRealModel ?
           "<ul><li><span>Longueur (boîte englobante réelle)</span><strong>" + fmtSizeM(c.realLengthM) + "</strong></li></ul>" +
-          '<p class="hero-info-note">Apparence et dimension réelles : modèle 3D officiel NASA (données CAO), chargé au démarrage.</p>' : "";
-        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">🛰 Sonde · Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" + modelLine + posNote;
+          '<p class="hero-info-note">Apparence et dimension réelles : modèle 3D officiel NASA (données CAO), chargé au démarrage.</p>' :
+          c.rebuilt ? (c.realLengthM ? "<ul><li><span>Envergure publiée</span><strong>" + fmtSizeM(c.realLengthM) + "</strong></li></ul>" : "") +
+          '<p class="hero-info-note">Modèle reconstruit d\'après les caractéristiques publiées : représentation simplifiée, pas un modèle officiel.</p>' : "";
+        const eph = EPHEM[c.key], range = c.key === "Parker" ? [2460615, 2462502] : eph && eph.v ? [eph.jd0, eph.jd0 + eph.step * (eph.v.length / 3 - 1)] : null;
+        html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">🛰 Sonde · Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" + modelLine + posNote + missionHtml(c.key, range, nowJD());
       }
       if (COMPARE_ITEMS.some(it => it.key === key)) html += '<button type="button" class="hero-info-chip hero-info-compare">⇄ Comparer sa taille</button>';
       infoPanel.innerHTML = html;
@@ -1042,6 +1037,7 @@
       });
       infoPanel.querySelectorAll(".cam-btn").forEach(btn => btn.addEventListener("click", () => setCameraMode(btn.dataset.cam)));
       infoPanel.querySelector(".hero-info-compare")?.addEventListener("click", () => compare.open(key));
+      infoPanel.querySelectorAll(".ev-go").forEach(btn => btn.addEventListener("click", () => goToDate(+btn.dataset.jd)));
       infoPanel.querySelectorAll(".hero-info-chip[data-goto]").forEach(btn => btn.addEventListener("click", () => selectBody(btn.dataset.goto)));
     }
 
@@ -1405,15 +1401,20 @@
       compare.refresh();
     }
 
+    /* Place la scène à une date, en pause (événements de mission, actualités). */
+    function goToDate(jd) {
+      simJD = jd;
+      rateIdx = RATE_LADDER.indexOf(REAL_RATE); simRunning = false; followsNow = false;
+      refreshTimebar(); updatePositions();
+    }
+
     const menu = createMenu({
       hero, items: extras.items, stories: extras.stories, brandIcon: hero.querySelector(".hero-logo-mark").outerHTML,
       onSelect: key => selectBody(key),
       onCompare: () => compare.open(focusKey),
       onHome: () => goHome(),
       onStory: story => {
-        simJD = Date.parse(story.date + "T12:00:00Z") / 86400000 + 2440587.5;
-        rateIdx = RATE_LADDER.indexOf(REAL_RATE); simRunning = false; followsNow = false;
-        refreshTimebar(); updatePositions();
+        goToDate(Date.parse(story.date + "T12:00:00Z") / 86400000 + 2440587.5);
         selectBody(story.target);
         const note = document.createElement("p");
         note.className = "hero-info-story";
@@ -1437,6 +1438,7 @@
       '<span class="tb-rate" id="tb-rate"></span>' +
       '<button type="button" class="tb-btn tb-now" id="tb-now" title="Revenir à maintenant">⦿ Aujourd\'hui</button>';
     hero.appendChild(timebar);
+    const timeDock = setupTimeDock(hero, timebar);
     const tbPlay = timebar.querySelector("#tb-play"), tbDate = timebar.querySelector("#tb-date"), tbRate = timebar.querySelector("#tb-rate"), tbLive = timebar.querySelector("#tb-live");
     function refreshTimebar() {
       const d = new Date((simJD - 2440587.5) * 86400000);
@@ -1447,6 +1449,7 @@
       tbRate.textContent = !simRunning ? "PAUSE" : isRealRate ? "TEMPS RÉEL" + (r < 0 ? " ◂" : "") : "× " + Math.abs(r).toLocaleString("fr-FR") + " J/S" + (r < 0 ? " ◂" : "");
       tbPlay.textContent = simRunning ? "⏸" : "▶";
       tbLive.classList.toggle("is-live", followsNow);
+      timeDock.setLive(followsNow);
     }
     timebar.querySelector("#tb-play").addEventListener("click", () => { simRunning = !simRunning; followsNow = false; refreshTimebar(); });
     timebar.querySelector("#tb-rw").addEventListener("click", () => { rateIdx = Math.max(rateIdx - 1, 0); simRunning = true; followsNow = false; refreshTimebar(); });

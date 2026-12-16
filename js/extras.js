@@ -3,6 +3,8 @@
 import { SMALL, MOONS_ALL, CRAFT, CRAFT_EPHEM } from "./catalog.js?v=2";
 import { createShapes, NASA_SHAPES } from "./shapes.js?v=5";
 import { SB } from "./smallbodies.js?v=1";
+import { NASA_CRAFT, BUILDERS, stripFrames } from "./craftmodels.js?v=1";
+import { missionHtml } from "./missions.js?v=1";
 import { SMALL_DESC, RELATED_CRAFT, FAMILY, ORBIT_CLASS } from "./smallfacts.js?v=2";
 
 const D = Math.PI / 180;
@@ -81,7 +83,7 @@ const TARGET_KEY = {
 };
 
 export function createExtras(ctx) {
-  const { THREE, scene, allBodies, planets, moons, eclToScene, auToSceneRadius, moonColor, real, spacecraft, keepOutsidePlanets, addLabel, getJD, mergeVertices, envMap } = ctx;
+  const { THREE, scene, allBodies, planets, moons, eclToScene, auToSceneRadius, moonColor, real, spacecraft, keepOutsidePlanets, addLabel, getJD, mergeVertices, envMap, lightCraft, gltfLoader } = ctx;
   const shapes = createShapes(THREE, mergeVertices, envMap);
   const planet = key => planets.find(p => p.elKey === key);
   const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 10000) / 10000; };
@@ -221,11 +223,13 @@ export function createExtras(ctx) {
       b.placed = placed;
       if (target.startsWith("Terre:") || target.startsWith("Saturne:")) b.parentKey = target.split(":")[0];
       else if (tp) b.parentKey = target;
-      b.mesh = marker(key, c.n, placed ? new THREE.OctahedronGeometry(0.22, 0) : null, 0xf0b35a, 0.5);
-      if (!placed) {
+      const id = c.k.slice(3), has3d = !!(NASA_CRAFT[id] || BUILDERS[id]);
+      b.mesh = marker(key, c.n, placed && !has3d ? new THREE.OctahedronGeometry(0.22, 0) : null, 0xf0b35a, 0.5);
+      if (has3d) attachModel(b, id);
+      if (!placed && !has3d) {
         b.viewRadius = tp ? Math.max(tp.size * 8, 12) : target === "Soleil" ? 40 : 6;
         b.place = () => b.mesh.position.copy(worldOf(target));
-      } else if (c.p === "V") {
+      } else if (placed && c.p === "V") {
         const pts = [];
         for (let i = 0; i < eph.v.length; i += 3) pts.push(eclToScene(eph.v.slice(i, i + 3)));
         b.parts.push(loop(pts, 0xf0b35a, 0.45, false));
@@ -233,10 +237,10 @@ export function createExtras(ctx) {
           const n = eph.v.length / 3, f = Math.min(Math.max((jd - eph.jd0) / eph.step, 0), n - 1), i = Math.min(Math.floor(f), n - 2), u = f - i;
           b.mesh.position.copy(keepOutsidePlanets(eclToScene([0, 1, 2].map(k => eph.v[i * 3 + k] * (1 - u) + eph.v[i * 3 + 3 + k] * u))));
         };
-      } else if (c.p === "H") {
+      } else if (placed && c.p === "H") {
         b.parts.push(smallOrbit(c.el, 0xf0b35a));
         b.place = jd => b.mesh.position.copy(keepOutsidePlanets(eclToScene(kepler(c.el, jd))));
-      } else if (c.p === "L1" || c.p === "L2") {
+      } else if (placed && (c.p === "L1" || c.p === "L2")) {
         const earth = planet("Terre"), jitter = ringOffset(key, 0.55, 1);
         b.place = () => {
           const e = worldOf("Terre"), sunward = e.clone().normalize().multiplyScalar(c.p === "L1" ? -1 : 1);
@@ -244,7 +248,7 @@ export function createExtras(ctx) {
         };
       } else {
         const body = () => allBodies[target] || ensure(target);
-        const r = c.p === "S" ? (tp ? tp.size * 1.04 : body().size + 0.05) : tp ? tp.hitRadius + 0.5 + hash(key + "r") * 0.6 : 0.6 + hash(key + "r") * 0.4;
+        const r = target === "Soleil" ? 11 + hash(key + "r") * 4 : c.p === "S" ? (tp ? tp.size * 1.04 : body().size + 0.05) : tp ? tp.hitRadius + 0.5 + hash(key + "r") * 0.6 : 0.6 + hash(key + "r") * 0.4;
         /* Placé du côté éclairé de l'astre, avec un écart propre à chaque engin. */
         const spread = (hash(key) - 0.5) * 1.5, lift = (hash(key + "y") - 0.5) * (c.p === "S" ? 0.8 : 0.5);
         const off = new THREE.Vector3();
@@ -256,12 +260,40 @@ export function createExtras(ctx) {
         };
         b.viewRadius = tp ? Math.max(tp.size * 6, 6) : 4;
       }
+      if (has3d) {
+        b.viewRadius = 2.6;
+        if (!b.offset) { // trajectoire : la caméra arrive du côté éclairé
+          const place = b.place;
+          b.offset = new THREE.Vector3();
+          b.place = jd => { place(jd); b.offset.copy(b.mesh.position).negate(); };
+        }
+      }
     }
     b.mesh.visible = true;
     b.real = null;
     built[key] = b;
     allBodies[key] = b;
     return b;
+  }
+
+  /* Modèle 3D d'un engin du catalogue, chargé la première fois qu'on le consulte. */
+  async function attachModel(b, id) {
+    try {
+      let model;
+      if (BUILDERS[id]) model = BUILDERS[id].build(THREE);
+      else { model = (await gltfLoader.loadAsync(NASA_CRAFT[id])).scene; stripFrames(model); }
+      const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
+      const top = Math.max(size.x, size.y, size.z);
+      if (!top || !isFinite(top)) throw new Error("modèle vide");
+      model.position.sub(box.getCenter(new THREE.Vector3()));
+      const wrapper = new THREE.Group();
+      wrapper.add(model);
+      wrapper.scale.setScalar(0.9 / top);
+      lightCraft(wrapper);
+      b.mesh.add(wrapper);
+    } catch { // repli : le repère en losange
+      b.mesh.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: 0xf0b35a, emissive: 0xf0b35a, emissiveIntensity: 0.25 })));
+    }
   }
 
   function ensure(key) {
@@ -377,13 +409,18 @@ export function createExtras(ctx) {
     const c = d.c, b = built[key];
     let status = PLACE_TEXT[c.p];
     if (c.p === "O" || c.p === "S") status += c.p === "O" ? " autour de " + c.to : " (" + c.to + ")";
+    const id = c.k.slice(3), has3d = !!(NASA_CRAFT[id] || BUILDERS[id]);
+    const look = NASA_CRAFT[id] ? " Modèle 3D publié par la NASA." : BUILDERS[id] ? " Modèle reconstruit d'après les caractéristiques publiées (simplifié)." : "";
     let note;
-    if (b && !b.placed) note = c.p === "X" ? "Mission terminée : l'engin n'est pas représenté ; la vue montre sa destination."
+    if (b && !b.placed && has3d) note = (c.p === "X" ? "Mission terminée" : c.p === "C" ? "Pas encore en vol" : "Position précise non disponible") + " : le modèle est montré à titre d'illustration près de sa destination.";
+    else if (b && !b.placed) note = c.p === "X" ? "Mission terminée : l'engin n'est pas représenté ; la vue montre sa destination."
       : c.p === "C" ? "Pas encore en vol : la vue montre sa destination." : "Position précise non disponible ici : la vue montre sa destination.";
     else if (c.p === "V" || c.p === "H") note = "Position d'après JPL Horizons (relevé du 16 déc. 2026) ; distances compressées comme la scène.";
     else note = "Placement schématique près de " + c.to + " : ce n'est pas la position réelle à cet instant.";
+    const eph = CRAFT_EPHEM[c.k], range = eph ? [eph.jd0, eph.jd0 + eph.step * (eph.v.length / 3 - 1)] : null;
     return "<h4>" + c.n + '</h4><p class="hero-info-sub">🛰 ' + status + (c.y ? " · Lancement : " + c.y : "") + "</p><p>" + c.d + "</p>" +
-      '<p class="hero-info-note">' + note + " Statut relevé le 16 déc. 2026 (agences spatiales et registre CelesTrak).</p>";
+      '<p class="hero-info-note">' + note + look + " Statut relevé le 16 déc. 2026 (agences spatiales et registre CelesTrak).</p>" +
+      missionHtml(key, range, Date.now() / 86400000 + 2440587.5);
   }
 
   /* Pour le comparateur : corps de taille connue et notable. */
