@@ -318,7 +318,7 @@
         desc: "En tournée des astéroïdes troyens de Jupiter — des corps piégés sur son orbite, 60° en avance ou en retard." },
       /* orbit relevé de 5,2 à 8,6 : à 5,2, Juno orbitait à l'intérieur de la sphère de clic
          invisible de Jupiter (rayon ~6,48) — un clic sur Juno retombait toujours sur Jupiter. */
-      { key: "Juno", name: "Juno", type: "moon", parent: "Jupiter", orbit: 8.6, periodDays: 53, color: 0xd8c08a,
+      { key: "Juno", name: "Juno", type: "moon", parent: "Jupiter", orbit: 8.6, periodDays: 53, launch: "5 août 2011", color: 0xd8c08a,
         desc: "En orbite polaire autour de Jupiter depuis 2016, elle sonde son atmosphère et son champ magnétique." }
     ];
 
