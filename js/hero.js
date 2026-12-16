@@ -1101,7 +1101,10 @@
       camera.lookAt(t);
     }
 
-    document.getElementById("hero-enter")?.addEventListener("click", () => { hero.classList.add("revealed"); });
+    document.getElementById("hero-enter")?.addEventListener("click", () => {
+      hero.querySelector(".hero-legend")?.removeAttribute("open"); // l'accueil se retrouve légende fermée
+      hero.classList.add("revealed");
+    });
 
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();

@@ -95,6 +95,8 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .hero-nav:hover { border-color: var(--gold); color: var(--gold); }
 /* Le menu Explorer n'apparaît qu'une fois dans l'Univers. */
 .hero-3d:not(.revealed) .hero-menu-toggle { display: none; }
+/* L'accès à l'astrologie reste sur l'accueil : dans l'Univers, il gênait. */
+.hero-3d.revealed .hero-nav { display: none; }
 
 /* Étiquettes de navigation planète par planète, projetées depuis la scène 3D */
 .planet-labels {
