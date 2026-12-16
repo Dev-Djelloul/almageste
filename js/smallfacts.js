@@ -32,7 +32,7 @@ export const SMALL_DESC = {
   "4179_toutatis": "Géocroiseur en deux lobes à la rotation désordonnée, observé au radar puis survolé par la sonde chinoise Chang'e 2 en 2012.",
   "216_kleopatra": "Astéroïde en forme d'os, révélé par les observations radar, accompagné de deux petites lunes.",
   "3200_phaethon": "Astéroïde qui passe très près du Soleil, à l'origine de la pluie d'étoiles filantes des Géminides.",
-  "98943_torifune": "Petit géocroiseur survolé par Hayabusa 2 en juillet 2026, au cours de sa mission prolongée.",
+  "98943_torifune": "Petit géocroiseur fait de deux lobes accolés, survolé par Hayabusa 2 le 5 juillet 2026, à moins d'un kilomètre de son centre, au cours de sa mission prolongée.",
   "3548_eurybates": "Troyen de Jupiter, principal fragment d'une ancienne collision, avec une petite lune, Queta. La sonde Lucy doit le survoler en août 2027.",
   "15094_polymele": "Petit troyen de Jupiter, lui aussi accompagné d'un satellite. La sonde Lucy doit le survoler en septembre 2027.",
   "11351_leucus": "Troyen de Jupiter à la rotation très lente, plus de dix-huit jours. La sonde Lucy doit le survoler en 2028.",

@@ -1,9 +1,9 @@
 /* Objets du catalogue (astéroïdes, planètes naines, comètes, lunes, sondes) :
    créés dans la scène à la demande, pour ne pas l'encombrer. */
 import { SMALL, MOONS_ALL, CRAFT, CRAFT_EPHEM } from "./catalog.js?v=2";
-import { createShapes, NASA_SHAPES } from "./shapes.js?v=4";
+import { createShapes, NASA_SHAPES } from "./shapes.js?v=5";
 import { SB } from "./smallbodies.js?v=1";
-import { SMALL_DESC, RELATED_CRAFT, FAMILY, ORBIT_CLASS } from "./smallfacts.js?v=1";
+import { SMALL_DESC, RELATED_CRAFT, FAMILY, ORBIT_CLASS } from "./smallfacts.js?v=2";
 
 const D = Math.PI / 180;
 const K = 0.01720209895; // constante de Gauss (rad/jour, UA)

@@ -221,7 +221,7 @@ export function createShapes(THREE, mergeVertices, envMap) {
 
   function generated(id, type, data, radius) {
     const tint = tintFor(id, data, type), group = new THREE.Group();
-    if (id === "486958_arrokoth" || id === "67p_churyumov_gerasimenko") { // deux lobes soudés
+    if (id === "486958_arrokoth" || id === "67p_churyumov_gerasimenko" || id === "98943_torifune") { // deux lobes soudés
       const flat = id === "486958_arrokoth";
       const lobe = (size, x, y, scaleY, suffix) => {
         const m = ball(radius * size, 24, { seed: id + suffix, irregular: 0.14, craters: 14, depth: 0.12, tint, axes: [1, scaleY, 0.92] });
