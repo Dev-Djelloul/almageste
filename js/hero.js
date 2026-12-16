@@ -544,7 +544,6 @@
 
     /* ===== Registre unique de tout corps sélectionnable : Soleil, planètes, lunes, sondes ===== */
     const allBodies = {}; // key -> { mesh, kind, size, parentKey, real, moonGroup? }
-    window.__DEBUG_HERO = { scene, allBodies, SPACECRAFT, THREE };
     allBodies.Soleil = { mesh: sun, kind: "sun", size: 7 };
     planetPivots.forEach(pp => { allBodies[pp.elKey] = { mesh: pp.hit, kind: "planet", size: pp.size }; });
 
@@ -618,7 +617,18 @@
         pivot.add(hit);
         allBodies[s.key] = { mesh: hit, kind: "spacecraft", size: 0.6, parentKey: s.parent, pivot, periodDays: s.periodDays, craft: s };
       } else {
-        spacecraftGroup.add(hit);
+        /* Chaque sonde "escaping"/"orbiting"/"trojan" a son propre pivot de position : elles
+           partageaient auparavant un seul groupe (spacecraftGroup) dont updatePositions()
+           réécrivait la position à chaque frame pour CHAQUE sonde tour à tour — en pratique,
+           seule la dernière traitée (Lucy) gagnait, et les six autres, restées à (0,0,0) dans ce
+           même groupe, se retrouvaient toutes rigidement calées sur sa position. C'est ce qui
+           faisait apparaître, à côté de n'importe quelle sonde sélectionnée, la silhouette d'une
+           autre (souvent plate et dorée) — ce n'était jamais un reste de l'octaèdre ni une pièce
+           du modèle réel, mais une sonde entièrement différente, superposée au même point. */
+        const posPivot = new THREE.Object3D();
+        spacecraftGroup.add(posPivot);
+        posPivot.add(hit);
+        s.posPivot = posPivot;
         allBodies[s.key] = { mesh: hit, kind: "spacecraft", size: 0.6, craft: s };
         // Tracé de trajectoire, incliné comme le déplacement réel de la sonde (voir plus haut).
         if (s.type === "orbiting") {
@@ -773,16 +783,16 @@
           const r = auToSceneRadius(dist);
           const a = s.angleDeg * D;
           const p = tiltXZ(Math.cos(a) * r, Math.sin(a) * r, s.incl);
-          b.mesh.parent.position.set(p.x, p.y, p.z);
+          s.posPivot.position.set(p.x, p.y, p.z);
         } else if (s.type === "orbiting") {
           const a = ((simJD / s.periodDays) % 1) * Math.PI * 2;
           const p = tiltXZ(Math.cos(a) * s.orbit, Math.sin(a) * s.orbit, s.incl);
-          b.mesh.parent.position.set(p.x, p.y, p.z);
+          s.posPivot.position.set(p.x, p.y, p.z);
         } else if (s.type === "trojan") {
           const a = angleAt("Jupiter", simJD) + 60 * D;
           const orbit = planetByKey("Jupiter").mesh.position.x;
           const p = tiltXZ(Math.cos(a) * orbit, Math.sin(a) * orbit, s.incl);
-          b.mesh.parent.position.set(p.x, p.y, p.z);
+          s.posPivot.position.set(p.x, p.y, p.z);
         }
       });
     }
