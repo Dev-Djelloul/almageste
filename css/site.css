@@ -111,7 +111,7 @@ p { margin: 0 0 12px; max-width: 68ch; }
   position: absolute; top: 0; left: 0; pointer-events: auto; cursor: pointer;
   display: flex; align-items: center; gap: 5px;
   background: none; border: 0; padding: 2px 3px;
-  font: 700 10.5px var(--body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text); white-space: nowrap;
+  font: 700 10.5px 'Montserrat', var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); white-space: nowrap;
   text-shadow: 0 1px 4px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.7);
 }
 .planet-label::before {
@@ -131,9 +131,10 @@ p { margin: 0 0 12px; max-width: 68ch; }
 .planet-label:hover { color: var(--gold); }
 .planet-label-dist { font-size: 9.5px; letter-spacing: 0.02em; text-transform: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 .planet-label-dist::before { content: "· "; }
-.planet-label.is-moon { font-size: 9px; }
+/* Planètes : Montserrat en capitales ; sondes : Montserrat ; lunes : Literata, sans capitales. */
+.planet-label.is-moon { font: 500 11.5px var(--body); letter-spacing: 0.01em; text-transform: none; }
 .planet-label.is-moon::before { width: 4px; height: 4px; }
-.planet-label.is-craft { color: var(--amber); }
+.planet-label.is-craft { color: var(--amber); font-weight: 600; font-size: 11px; letter-spacing: 0.01em; text-transform: none; }
 .planet-label.is-craft .planet-label-name { color: var(--amber); }
 
 /* Panneau d'information du corps sélectionné : à gauche, façon NASA Eyes, repliable.
