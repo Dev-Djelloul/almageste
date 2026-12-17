@@ -760,3 +760,29 @@ td.num { text-align: right; }
 .vega-tour.is-mini .vega-tour-count { white-space: nowrap; }
 .vega-tour.is-mini .vega-tour-btn { padding: 4px 10px; }
 @media (max-width: 900px) { .vega-tour.is-mini { right: auto; } }
+
+/* Images de recherche et pièces jointes */
+.vega-pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.vega-pics a { display: block; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: rgba(255,255,255,0.04); text-decoration: none; }
+.vega-pics img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.vega-pics span { display: block; padding: 3px 8px 4px; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vega-pics a:hover { border-color: var(--gold); }
+.vega-form { position: relative; }
+.vega-plus { flex: none; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; background: rgba(255,255,255,0.05); color: var(--muted); font: 300 22px/1 var(--ui); cursor: pointer; }
+.vega-plus:hover, .vega-plus[aria-expanded="true"] { color: var(--gold); border-color: var(--gold); }
+.vega-menu { position: absolute; left: 12px; bottom: calc(100% - 2px); z-index: 3; min-width: 250px; padding: 6px; background: rgba(14,21,40,0.98); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,0.5); }
+.vega-menu[hidden], .vega-atts[hidden], .vega-plus[hidden] { display: none; }
+.vega-menu-item { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; width: 100%; text-align: left; font: 13.5px var(--ui); color: var(--text); background: none; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+.vega-menu-item small { grid-column: 2; font-size: 11px; color: var(--muted); }
+.vega-menu-item:hover { background: rgba(255,255,255,0.07); }
+.vega-atts { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
+.vega-att { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 4px 3px 4px; font-size: 12px; color: var(--text); background: rgba(255,255,255,0.07); border: 1px solid var(--line); border-radius: 10px; }
+.vega-att img { width: 30px; height: 30px; object-fit: cover; border-radius: 6px; }
+.vega-att i { font-style: normal; padding: 0 4px; color: var(--gold); }
+.vega-att > span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vega-att button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 2px 6px; }
+.vega-att button:hover { color: var(--gold); }
+.vega-attnote { width: 100%; font-size: 11.5px; color: var(--gold); }
+.vega-sent { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.vega-sent img { max-width: 140px; max-height: 110px; border-radius: 8px; object-fit: cover; }
+.vega.is-drop { outline: 2px dashed var(--gold); outline-offset: -6px; }

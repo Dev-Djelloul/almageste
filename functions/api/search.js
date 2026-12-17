@@ -12,6 +12,35 @@ function tooMany(ip) {
   hits.set(ip, recent);
   return bad;
 }
+/* Image principale (og:image) d'une page source : la recherche web ne renvoie que du texte. */
+const publicHost = h => h.includes(".") && !h.includes(":") && !/^[\d.]+$/.test(h) && !/(^localhost$|\.local$|\.internal$|\.lan$)/i.test(h);
+async function pageImage(u) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 3500);
+  try {
+    const url = new URL(u);
+    if (url.protocol !== "https:" || !publicHost(url.hostname)) return null;
+    const r = await fetch(url, { signal: ctl.signal, headers: { "User-Agent": "AlmagesteBot/1.0 (+https://almageste.digitalblueskye.com)", Accept: "text/html" } });
+    if (!r.ok || !/text\/html/i.test(r.headers.get("content-type") || "")) return null;
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let html = "";
+    while (html.length < 150000) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      html += dec.decode(value, { stream: true });
+      if (/<\/head>/i.test(html)) break;
+    }
+    reader.cancel().catch(() => {});
+    for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
+      if (!/(?:property|name)\s*=\s*["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["']/i.test(tag)) continue;
+      const m = tag.match(/content\s*=\s*["']([^"']+)["']/i);
+      if (!m) continue;
+      const img = new URL(m[1].replace(/&amp;/g, "&"), url);
+      if (img.protocol === "https:" && publicHost(img.hostname)) return { src: img.href, page: u };
+    }
+    return null;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
 const keyOf = env => env.OPENROUTER_API_KEY || (/^sk-or-/.test(env.ANTHROPIC_API_KEY || "") ? env.ANTHROPIC_API_KEY : "");
 
 export async function onRequestGet({ env }) { return json({ ready: !!keyOf(env) }); }
@@ -53,7 +82,12 @@ export async function onRequestPost({ request, env }) {
       const u = a?.url_citation;
       if (a?.type === "url_citation" && u && /^https?:\/\//.test(u.url || "") && !seen.has(u.url) && sources.length < 5) { seen.add(u.url); sources.push({ url: u.url, title: String(u.title || "").slice(0, 120) }); }
     });
+    const found = (await Promise.all(sources.slice(0, 4).map(async src => {
+      const img = await pageImage(src.url);
+      return img ? { ...img, title: src.title } : null;
+    }))).filter(Boolean);
+    const images = found.filter((im, i) => found.findIndex(o => o.src === im.src) === i);
     if (!text) return json({ code: "empty", why: JSON.stringify(data).slice(0, 700) }, 424);
-    return json({ text, sources });
+    return json({ text, sources, images });
   } catch (e) { return json({ code: "server", why: String(e && e.message || e).slice(0, 160) }, 424); }
 }
