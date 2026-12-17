@@ -886,7 +886,7 @@ td.num { text-align: right; }
 .iss-earth { width: min(46vmin, 400px); aspect-ratio: 1; border-radius: 50%;
   background: url("../textures/2k_earth_daymap.jpg") 0 50% / 200% 100% repeat-x;
   box-shadow: inset -34px -20px 70px 24px rgba(0,0,6,0.92), inset 10px 6px 26px rgba(160,200,255,0.18), 0 0 70px 6px rgba(110,160,255,0.22);
-  animation: issTurn 38s linear infinite; }
+  animation: issTurn 12s linear infinite; /* un tour complet pendant le chargement */ }
 @keyframes issTurn { to { background-position: -200% 50%; } }
 @media (prefers-reduced-motion: reduce) { .iss-earth { animation: none; } }
 

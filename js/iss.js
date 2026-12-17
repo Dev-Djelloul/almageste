@@ -517,7 +517,7 @@ export async function openISS(hero, view = "orbite") {
       built.viewer.render();
       setView(view);
       refreshPanel();
-      await hold(Math.max(0, 6660 - (performance.now() - t0)));
+      await hold(Math.max(0, 12000 - (performance.now() - t0)));
       load.hidden = true;
     } catch (err) {
       load.querySelector("span").textContent = "Impossible de charger le globe (" + (err && err.message ? err.message : "réseau") + "). Vérifiez la connexion et réessayez.";

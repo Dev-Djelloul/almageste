@@ -1022,6 +1022,7 @@
         const eph = EPHEM[c.key], range = c.key === "Parker" ? [2460615, 2462502] : eph && eph.v ? [eph.jd0, eph.jd0 + eph.step * (eph.v.length / 3 - 1)] : null;
         html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">🛰 Sonde · Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" + modelLine + posNote + missionHtml(c.key, range, nowJD());
       }
+      if (key === "sc~iss") html += '<button type="button" class="hero-info-chip hero-info-issmap">🌍 Voir la carte du monde ISS (en direct)</button>';
       if (COMPARE_ITEMS.some(it => it.key === key)) html += '<button type="button" class="hero-info-chip hero-info-compare">⇄ Comparer sa taille</button>';
       html += '<button type="button" class="hero-info-chip hero-info-vega">✦ Demander à Véga</button>';
       infoPanel.innerHTML = html;
@@ -1038,6 +1039,7 @@
         e.currentTarget.textContent = infoPanel.classList.contains("is-collapsed") ? "»" : "«";
       });
       infoPanel.querySelectorAll(".cam-btn").forEach(btn => btn.addEventListener("click", () => setCameraMode(btn.dataset.cam)));
+      infoPanel.querySelector(".hero-info-issmap")?.addEventListener("click", () => { showISS("orbite").catch(() => {}); });
       infoPanel.querySelector(".hero-info-compare")?.addEventListener("click", () => compare.open(key));
       infoPanel.querySelector(".hero-info-vega").addEventListener("click", () => companion.open());
       infoPanel.querySelectorAll(".ev-go").forEach(btn => btn.addEventListener("click", () => goToDate(+btn.dataset.jd)));
@@ -1683,12 +1685,12 @@
       menu.close(); compare.close();
       const btn = toolbar.querySelector("#tool-iss");
       btn.classList.add("is-active");
-      try { const m = await import("./iss.js?v=11"); return await m.openISS(hero, view); }
+      try { const m = await import("./iss.js?v=12"); return await m.openISS(hero, view); }
       finally { btn.classList.remove("is-active"); }
     };
     toolbar.querySelector("#tool-iss").addEventListener("click", () => { showISS("orbite").catch(() => {}); });
     let issWarm = false;
-    const warmISS = () => { if (issWarm) return; issWarm = true; import("./iss.js?v=11").then(m => m.preloadISS()).catch(() => { issWarm = false; }); };
+    const warmISS = () => { if (issWarm) return; issWarm = true; import("./iss.js?v=12").then(m => m.preloadISS()).catch(() => { issWarm = false; }); };
     ["pointerenter", "focus", "touchstart"].forEach(ev => toolbar.querySelector("#tool-iss").addEventListener(ev, warmISS, { passive: true }));
     /* ISS en 3D autour de la Terre : maquette (échelle volontairement agrandie, ~2500×) sur son orbite réelle
        (inclinaison 51,6°, période 92,9 min, rythmée par l'horloge de la scène). Position schématique :
@@ -1715,9 +1717,9 @@
     planetByKey("Terre").mesh.add(issOrbit);
     const issTag = document.createElement("button");
     issTag.type = "button"; issTag.className = "iss-pin"; issTag.hidden = true;
-    issTag.title = "Station spatiale internationale (échelle et position schématiques) : cliquer pour la vue en direct";
+    issTag.title = "Station spatiale internationale (échelle et position schématiques) : cliquer pour sa fiche";
     issTag.innerHTML = "<i></i><span>ISS</span>";
-    issTag.addEventListener("click", () => { showISS("orbite").catch(() => {}); });
+    issTag.addEventListener("click", () => selectBody("sc~iss")); // la fiche s'ouvre ; elle propose le lien vers la carte en direct
     hero.appendChild(issTag);
     const tA = new THREE.Vector3(), tB = new THREE.Vector3(), tC = new THREE.Vector3(), tR = new THREE.Vector3(), tX = new THREE.Vector3(), tY = new THREE.Vector3(), tZ = new THREE.Vector3(), tM = new THREE.Matrix4();
     updateIssPin = () => {
