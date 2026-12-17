@@ -30,17 +30,30 @@ async function pageImage(u) {
       if (/<\/head>/i.test(html)) break;
     }
     reader.cancel().catch(() => {});
+    let title = "", src = "";
+    const decode = v => v.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
     for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
-      if (!/(?:property|name)\s*=\s*["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["']/i.test(tag)) continue;
-      const m = tag.match(/content\s*=\s*["']([^"']+)["']/i);
-      if (!m) continue;
-      const img = new URL(m[1].replace(/&amp;/g, "&"), url);
-      if (img.protocol === "https:" && publicHost(img.hostname)) return { src: img.href, page: u };
+      const m = tag.match(/content\s*=\s*"([^"]*)"|content\s*=\s*'([^']*)'/i);
+      const v = m ? decode(m[1] ?? m[2]).trim() : "";
+      if (!v) continue;
+      if (!src && /(?:property|name)\s*=\s*["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["']/i.test(tag)) {
+        try { const img = new URL(v, url); if (img.protocol === "https:" && publicHost(img.hostname)) src = img.href; } catch { /* adresse d'image invalide */ }
+      } else if (!title && /(?:property|name)\s*=\s*["'](?:og:title|twitter:title)["']/i.test(tag)) title = v.slice(0, 140);
     }
-    return null;
+    if (!title) title = decode((html.match(/<title[^>]*>([^<]{1,200})<\/title>/i) || [])[1] || "").trim().slice(0, 140);
+    return src ? { src, page: u, title } : null;
   } catch { return null; } finally { clearTimeout(timer); }
 }
 
+const peeks = new Map();
+function tooManyPeeks(ip) {
+  const now = Date.now(), recent = (peeks.get(ip) || []).filter(t => now - t < 3600000);
+  const bad = recent.length >= 240 || recent.filter(t => now - t < 60000).length >= 30;
+  if (!bad) recent.push(now);
+  if (peeks.size > 5000) peeks.clear();
+  peeks.set(ip, recent);
+  return bad;
+}
 const keyOf = env => env.OPENROUTER_API_KEY || (/^sk-or-/.test(env.ANTHROPIC_API_KEY || "") ? env.ANTHROPIC_API_KEY : "");
 
 export async function onRequestGet({ env }) { return json({ ready: !!keyOf(env) }); }
@@ -50,9 +63,15 @@ export async function onRequestPost({ request, env }) {
   if (!origin || new URL(origin).host !== new URL(request.url).host) return json({ code: "origin" }, 403);
   const key = keyOf(env);
   if (!key) return json({ code: "config" }, 503);
-  if (tooMany(request.headers.get("CF-Connecting-IP") || "local")) return json({ code: "limit" }, 429);
-  let q;
-  try { q = String((await request.json()).q || "").trim().slice(0, 240); } catch { return json({ code: "bad" }, 400); }
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  let payload;
+  try { payload = await request.json(); } catch { return json({ code: "bad" }, 400); }
+  if (payload && typeof payload.url === "string") { // aperçu d'un lien : image et titre de la page
+    if (tooManyPeeks(ip)) return json({ code: "limit" }, 429);
+    return json({ image: await pageImage(payload.url.slice(0, 600)) });
+  }
+  if (tooMany(ip)) return json({ code: "limit" }, 429);
+  const q = String(payload && payload.q || "").trim().slice(0, 240);
   if (q.length < 3) return json({ code: "bad" }, 400);
 
   try {
