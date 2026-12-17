@@ -1783,6 +1783,7 @@
       hero.classList.remove("revealed");
     }
     hero.querySelector(".hero-logo").addEventListener("click", e => { e.preventDefault(); goHome(); });
+    hero.querySelector(".hero-back")?.addEventListener("click", goHome);
 
     updateCamera();
     updatePositions();

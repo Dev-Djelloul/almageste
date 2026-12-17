@@ -925,3 +925,6 @@ body.iss-open .pwa-install, .hero-cmp ~ .pwa-install { display: none; }
 .back-arrow:hover { border-color: var(--gold); background: var(--gold); color: var(--bg); }
 .back-arrow.tb-back { position: static; flex: none; width: 34px; height: 34px; }
 @media print { .back-arrow { display: none; } }
+.hero-back { display: none; align-items: center; justify-content: center; width: 38px; height: 38px; flex: none; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: rgba(19,28,51,0.75); color: var(--gold); font: 400 22px/1 var(--ui); cursor: pointer; backdrop-filter: blur(6px); }
+.hero-3d.revealed .hero-back { display: inline-flex; }
+.hero-back:hover { background: var(--gold); border-color: var(--gold); color: var(--bg); }
