@@ -36,7 +36,7 @@ wrangler pages deploy . --project-name=almageste
 
 ## Véga, la guide IA
 
-Un bouton dans l'univers 3D ouvre une conversation (Claude Opus 5.5) qui connaît l'objet et la date affichés, pilote la scène et cherche sur le web. Le relais est `functions/api/vega.js` ; la clé n'est jamais dans le dépôt.
+Un bouton dans l'univers 3D ouvre une conversation (Claude Opus 5.5) qui connaît l'objet et la date affichés, pilote la scène et cherche sur le web. Le relais est `functions/api/vega.js`, assemblé depuis `server/vega.js` avec le SDK Anthropic (`sh server/build.sh`) pour que Cloudflare n'ait aucun paquet à installer ; la clé n'est jamais dans le dépôt.
 
 Activation (une fois) :
 
