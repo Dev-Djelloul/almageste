@@ -20,7 +20,7 @@
     const { mergeVertices } = await import("three/addons/utils/BufferGeometryUtils.js");
     const { EPHEM } = await import("./ephem.js?v=1");
     const { createCompare } = await import("./compare.js?v=3");
-    const { createExtras } = await import("./extras.js?v=8");
+    const { createExtras } = await import("./extras.js?v=10");
     const { setupTimeDock } = await import("./timedock.js?v=1");
     const { missionHtml } = await import("./missions.js?v=2");
     const { BUILDERS, stripFrames, NASA_CRAFT } = await import("./craftmodels.js?v=1");
@@ -909,7 +909,7 @@
     });
 
     const extras = createExtras({ THREE, scene, allBodies, planets: planetPivots, moons: MOONS, eclToScene, auToSceneRadius, moonColor,
-      real: REAL, spacecraft: SPACECRAFT, keepOutsidePlanets, mergeVertices, envMap: craftEnvironment, lightCraft: lightUpCraft, gltfLoader, addLabel: (key, name) => addLabel(key, name, "", key.startsWith("sc~") ? " is-craft" : key.startsWith("mn~") ? " is-moon" : ""), getJD: () => simJD });
+      real: REAL, spacecraft: SPACECRAFT, keepOutsidePlanets, mergeVertices, envMap: craftEnvironment, lightCraft: lightUpCraft, gltfLoader, addLabel: (key, name) => addLabel(key, name, "", (key === "sc~iss" ? " is-iss-hidden" : "") + (key.startsWith("sc~") ? " is-craft" : key.startsWith("mn~") ? " is-moon" : "")), getJD: () => simJD });
 
     const infoPanel = document.createElement("div");
     infoPanel.className = "hero-info";
@@ -1714,6 +1714,8 @@
     cyl(44, 2.2, 0, 5, white); cyl(14, 2.2, -27, 5, grey); cyl(10, 1.8, 27, 5, grey);
     part(new THREE.CylinderGeometry(2, 2, 12, 14), white, 0, 0, 11).rotation.x = Math.PI / 2;
     issOrbit.add(issModel);
+    const issWorldPos = new THREE.Vector3();
+    extras.follow.iss = () => { issModel.updateWorldMatrix(true, false); return issModel.getWorldPosition(issWorldPos); };
     planetByKey("Terre").mesh.add(issOrbit);
     const issTag = document.createElement("button");
     issTag.type = "button"; issTag.className = "iss-pin"; issTag.hidden = true;

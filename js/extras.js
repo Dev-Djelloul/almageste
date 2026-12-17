@@ -85,6 +85,7 @@ const TARGET_KEY = {
 export function createExtras(ctx) {
   const { THREE, scene, allBodies, planets, moons, eclToScene, auToSceneRadius, moonColor, real, spacecraft, keepOutsidePlanets, addLabel, getJD, mergeVertices, envMap, lightCraft, gltfLoader } = ctx;
   const shapes = createShapes(THREE, mergeVertices, envMap);
+  const follow = {};
   const planet = key => planets.find(p => p.elKey === key);
   const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 10000) / 10000; };
   const fmt = (n, d) => n.toLocaleString("fr-FR", { maximumFractionDigits: d || 0 });
@@ -251,7 +252,8 @@ export function createExtras(ctx) {
       else if (tp) b.parentKey = target;
       const id = c.k.slice(3), has3d = !!(NASA_CRAFT[id] || BUILDERS[id]);
       b.mesh = marker(key, c.n, placed && !has3d ? new THREE.OctahedronGeometry(0.22, 0) : null, 0xf0b35a, 0.5);
-      if (has3d) attachModel(b, id);
+      const isIss = c.k === "sc:iss"; // la station est dessinée par la scène elle-même (modèle stylisé autour de la Terre)
+      if (has3d && !isIss) attachModel(b, id);
       if (!placed && !has3d) {
         b.viewRadius = tp ? Math.max(tp.size * 8, 12) : target === "Soleil" ? 40 : 6;
         b.place = () => b.mesh.position.copy(worldOf(target));
@@ -293,6 +295,10 @@ export function createExtras(ctx) {
           b.offset = new THREE.Vector3();
           b.place = jd => { place(jd); b.offset.copy(b.mesh.position).negate(); };
         }
+      }
+      if (isIss) { // la fiche et la caméra suivent le modèle de la scène, sans second modèle ni second repère
+        const base = b.place;
+        b.place = jd => { base(jd); const p = follow.iss && follow.iss(); if (p) b.mesh.position.copy(p); if (b.offset) b.offset.copy(b.mesh.position).negate(); };
       }
     }
     b.mesh.visible = true;
@@ -464,7 +470,7 @@ export function createExtras(ctx) {
     let status = PLACE_TEXT[c.p];
     if (c.p === "O" || c.p === "S") status += c.p === "O" ? " autour de " + c.to : " (" + c.to + ")";
     const id = c.k.slice(3), has3d = !!(NASA_CRAFT[id] || BUILDERS[id]);
-    const look = NASA_CRAFT[id] ? " Modèle 3D publié par la NASA." : BUILDERS[id] ? " Modèle reconstruit d'après les caractéristiques publiées (simplifié)." : "";
+    const look = id === "iss" ? " Modèle stylisé ; le modèle 3D publié par la NASA est visible dans le comparateur de tailles." : NASA_CRAFT[id] ? " Modèle 3D publié par la NASA." : BUILDERS[id] ? " Modèle reconstruit d'après les caractéristiques publiées (simplifié)." : "";
     let note;
     if (b && !b.placed && has3d) note = (c.p === "X" ? "Mission terminée" : c.p === "C" ? "Pas encore en vol" : "Position précise non disponible") + " : le modèle est montré à titre d'illustration près de sa destination.";
     else if (b && !b.placed) note = c.p === "X" ? "Mission terminée : l'engin n'est pas représenté ; la vue montre sa destination."
@@ -498,7 +504,7 @@ export function createExtras(ctx) {
 
   return {
     items, stories: STORIES, compareItems, lines, cloud,
-    has: key => !!entries[key], ensure, focus, update, info, positionAU,
+    follow, has: key => !!entries[key], ensure, focus, update, info, positionAU,
     setOrbits(on) { orbitsOn = on; lines.forEach(l => { l.visible = lineOn(l) && !!l.userData.shown; }); },
     setSmallOrbits(on) { smallOrbitsOn = on; allOrbits.visible = on; lines.forEach(l => { l.visible = lineOn(l) && !!l.userData.shown; }); },
     refreshCloud() { cloudJD = -1e9; }

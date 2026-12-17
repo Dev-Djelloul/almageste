@@ -907,3 +907,6 @@ td.num { text-align: right; }
   .iss-pass.is-folded { left: auto; width: auto; }
   .iss-data.is-folded { width: auto; }
 }
+
+/* Le repère orange du catalogue pour l'ISS est masqué : la scène dessine déjà la station et son mot « ISS ». */
+.planet-label.is-iss-hidden { display: none !important; }
