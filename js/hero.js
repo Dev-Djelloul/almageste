@@ -25,7 +25,7 @@
     const { missionHtml } = await import("./missions.js?v=2");
     const { BUILDERS, stripFrames } = await import("./craftmodels.js?v=1");
     const { createMenu } = await import("./menu.js?v=1");
-    const { setupCompanion } = await import("./companion.js?v=16");
+    const { setupCompanion } = await import("./companion.js?v=17");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
@@ -1474,6 +1474,13 @@
         return cv.toDataURL("image/jpeg", quality);
       },
       has: query => !!findObject(query),
+      async openISS(view) {
+        try {
+          hero.classList.add("revealed");
+          const text = await showISS(view);
+          return { ok: true, note: "🛰 Vue de la station spatiale", data: text };
+        } catch { return { ok: false, data: "La vue de la station n'a pas pu se charger (globe CesiumJS ou réseau indisponible)." }; }
+      },
       goTo(query) {
         const item = findObject(query);
         if (!item) return { ok: false, data: "Objet introuvable dans la scène : " + query };
@@ -1581,6 +1588,7 @@
       '<button type="button" class="tool-btn" id="tool-zoom-in" title="Zoomer">+</button>' +
       '<button type="button" class="tool-btn" id="tool-zoom-out" title="Dézoomer">−</button>' +
       '<button type="button" class="tool-btn" id="tool-brightness" title="Éclairage : realiste / lumineux">◐</button>' +
+      '<button type="button" class="tool-btn" id="tool-iss" title="Station spatiale internationale en direct"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 7v10M3 9h6v6H3zM15 9h6v6h-6zM9 12h6"/></svg></button>' +
       '<button type="button" class="tool-btn" id="tool-fullscreen" title="Plein écran">⛶</button>' +
       '<span class="tool-sep"></span>' +
       '<button type="button" class="tool-btn" id="tool-collapse" title="Replier la barre d\'outils">↕</button>';
@@ -1652,6 +1660,13 @@
     toolbar.querySelector("#tool-zoom-in").addEventListener("click", zoomIn);
     toolbar.querySelector("#tool-zoom-out").addEventListener("click", zoomOut);
     toolbar.querySelector("#tool-fullscreen").addEventListener("click", toggleFullscreen);
+    const showISS = async (view) => {
+      const btn = toolbar.querySelector("#tool-iss");
+      btn.classList.add("is-active");
+      try { const m = await import("./iss.js?v=6"); return await m.openISS(hero, view); }
+      finally { btn.classList.remove("is-active"); }
+    };
+    toolbar.querySelector("#tool-iss").addEventListener("click", () => { showISS("orbite").catch(() => {}); });
     toolbar.querySelector("#tool-brightness").addEventListener("click", (e) => {
       toggleBrightMode();
       e.currentTarget.classList.toggle("is-active", brightMode);
@@ -1700,7 +1715,7 @@
       updateLabels();
       updateConstellationLabels();
       if (now - lastUiRefresh > 1000) { refreshTimebar(); lastUiRefresh = now; }
-      if (!compare.isOpen()) composer.render(); // la scène, cachée, n'est pas redessinée
+      if (!compare.isOpen() && !document.body.classList.contains("iss-open")) composer.render(); // la scène, cachée, n'est pas redessinée
     }
     requestAnimationFrame(animate);
   } catch (err) {

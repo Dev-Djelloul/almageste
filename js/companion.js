@@ -312,11 +312,12 @@ export function setupCompanion(hero, api) {
   }
 
   /* ---- Outils de la scène ---- */
-  function runTool(name, args = {}) {
+  async function runTool(name, args = {}) {
     let r;
     if (name === "aller_vers" && typeof args.objet === "string") r = api.goTo(args.objet);
     else if (name === "changer_date" && typeof args.date === "string") r = api.setDate(args.date);
     else if (name === "afficher_calque" && LAYERS[args.calque] && typeof args.visible === "boolean") r = api.setLayer(LAYERS[args.calque], args.visible);
+    else if (name === "afficher_iss") r = await api.openISS(["terre", "orbite", "station", "cupola"].includes(args.vue) ? args.vue : "orbite");
     else if (name === "composer_visite") r = startTour(args);
     else r = { ok: false, data: "Arguments invalides." };
     if (r.ok && r.note) { const n = document.createElement("div"); n.className = "vega-action"; n.textContent = r.note; log.appendChild(n); scrollDown(); refresh(); }
@@ -381,7 +382,7 @@ export function setupCompanion(hero, api) {
       const calls = done.content.filter(b => b.type === "tool_use");
       if (calls.some(b => b.name === "rechercher_web")) ui.status("Véga cherche sur le web…");
       turn.push({ role: "user", content: await Promise.all(calls.map(async b => {
-        const r = b.name === "rechercher_web" ? await searchWeb(b.input && b.input.requete, signal) : runTool(b.name, b.input);
+        const r = b.name === "rechercher_web" ? await searchWeb(b.input && b.input.requete, signal) : await runTool(b.name, b.input);
         (r.sources || []).forEach(s => { if (/^https?:\/\//.test(s.url || "")) cited.set(s.url, { url: s.url, title: s.title }); });
         (r.images || []).forEach(p => pics.set(p.src, p));
         return { type: "tool_result", tool_use_id: b.id, content: r.data, is_error: !r.ok };
@@ -398,14 +399,15 @@ export function setupCompanion(hero, api) {
     messages[0] = { role: "user", content: INSTRUCTIONS + "\n\n" + messages[0].content };
     const tool = (name, description, properties) => ({ name, description,
       inputSchema: { type: "object", properties, required: Object.keys(properties) },
-      execute: input => ({ resultat: runTool(name, input).data.slice(0, 1500) }) });
+      execute: async input => ({ resultat: (await runTool(name, input)).data.slice(0, 1500) }) });
     const res = await sampler(messages, { signal, modelTier: "complex", onText: ({ text }) => ui.text(text), tools: [
       tool("aller_vers", "Centre la vue sur un objet (planète, lune, astéroïde, comète, sonde) et renvoie sa fiche.", { objet: { type: "string" } }),
       tool("changer_date", "Place la scène à une date AAAA-MM-JJ (1800-2050), ou « maintenant ».", { date: { type: "string" } }),
       tool("afficher_calque", "Affiche ou masque un calque.", { calque: { type: "string", enum: Object.keys(LAYERS) }, visible: { type: "boolean" } }),
+      tool("afficher_iss", "Ouvre la vue en direct de la Station spatiale internationale (position réelle calculée à l'instant) : terre, orbite, station ou cupola.", { vue: { type: "string", enum: ["terre", "orbite", "station", "cupola"] } }),
       { name: "composer_visite", description: "Compose une visite guidée de 4 à 6 étapes (objet, date AAAA-MM-JJ ou chaîne vide, titre court, texte de deux phrases au plus), parcourue avec Précédent et Suivant. Après l'appel, réponds en une phrase.",
         inputSchema: { type: "object", properties: { titre: { type: "string" }, etapes: { type: "array", items: { type: "object", properties: { objet: { type: "string" }, date: { type: "string" }, titre: { type: "string" }, texte: { type: "string" } }, required: ["objet", "date", "titre", "texte"] } } }, required: ["titre", "etapes"] },
-        execute: input => ({ resultat: runTool("composer_visite", input).data.slice(0, 1500) }) }
+        execute: async input => ({ resultat: (await runTool("composer_visite", input)).data.slice(0, 1500) }) }
     ] });
     return { text: res.text, sources: [], images: [] };
   }
