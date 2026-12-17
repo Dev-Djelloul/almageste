@@ -38,10 +38,11 @@ wrangler pages deploy . --project-name=almageste
 
 Un bouton dans l'univers 3D ouvre une conversation (Claude Opus 5.5) qui connaît l'objet et la date affichés, pilote la scène et cherche sur le web. Le relais est `functions/api/vega.js`, assemblé depuis `server/vega.js` avec le SDK Anthropic (`sh server/build.sh`) pour que Cloudflare n'ait aucun paquet à installer ; la clé n'est jamais dans le dépôt.
 
-Activation (une fois) :
+Activation (une fois), au choix :
 
-1. Créer une clé d'API dans la [Console Claude](https://platform.claude.com/) et y fixer une limite de dépense mensuelle (la clé est facturée à l'usage).
-2. Cloudflare → Workers & Pages → `almageste` → Settings → Variables and Secrets : ajouter le secret `ANTHROPIC_API_KEY` (environnement Production).
-3. Redéployer (Deployments → dernier déploiement → Retry deployment).
+- **OpenRouter** : créer une clé (avec une limite de crédit), puis l'ajouter dans Cloudflare (Workers & Pages → `almageste` → Settings → Variables and Secrets) comme secret `OPENROUTER_API_KEY`, environnement Production. Sans recherche web dans ce mode.
+- **Anthropic directement** : clé de la [Console Claude](https://platform.claude.com/) avec une limite de dépense mensuelle, ajoutée de la même façon sous le nom `ANTHROPIC_API_KEY` (recherche web comprise). Elle l'emporte si les deux sont présentes.
 
-Le bouton apparaît alors tout seul. `?vega=1` montre l'interface avant activation. La variable facultative `VEGA_MODEL` choisit un autre modèle (par exemple `claude-haiku-5-5`, bien moins cher).
+Puis redéployer (Deployments → dernier déploiement → Retry deployment). Le bouton apparaît alors tout seul. `?vega=1` montre l'interface avant activation.
+
+Le modèle se choisit avec la variable `VEGA_MODEL` (texte, pas un secret). Par défaut : Claude Opus 5.5. Chez OpenRouter, l'identifiant est de la forme `anthropic/claude-haiku-5.5` (liste sur openrouter.ai/models).
