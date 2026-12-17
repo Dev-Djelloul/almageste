@@ -1662,14 +1662,18 @@
     toolbar.querySelector("#tool-zoom-out").addEventListener("click", zoomOut);
     toolbar.querySelector("#tool-fullscreen").addEventListener("click", toggleFullscreen);
     const showISS = async (view) => {
+      /* On quitte l'univers 3D : ses panneaux ouverts (calques, à propos, menu) se referment. */
+      layersPanel.classList.remove("visible"); aboutPanel.classList.remove("visible");
+      toolbar.querySelectorAll("#tool-info, #tool-layers").forEach(b => b.classList.remove("is-active"));
+      menu.close(); compare.close();
       const btn = toolbar.querySelector("#tool-iss");
       btn.classList.add("is-active");
-      try { const m = await import("./iss.js?v=9"); return await m.openISS(hero, view); }
+      try { const m = await import("./iss.js?v=10"); return await m.openISS(hero, view); }
       finally { btn.classList.remove("is-active"); }
     };
     toolbar.querySelector("#tool-iss").addEventListener("click", () => { showISS("orbite").catch(() => {}); });
     let issWarm = false;
-    const warmISS = () => { if (issWarm) return; issWarm = true; import("./iss.js?v=9").then(m => m.preloadISS()).catch(() => { issWarm = false; }); };
+    const warmISS = () => { if (issWarm) return; issWarm = true; import("./iss.js?v=10").then(m => m.preloadISS()).catch(() => { issWarm = false; }); };
     ["pointerenter", "focus", "touchstart"].forEach(ev => toolbar.querySelector("#tool-iss").addEventListener(ev, warmISS, { passive: true }));
     /* ISS en 3D autour de la Terre : maquette (échelle volontairement agrandie, ~2500×) sur son orbite réelle
        (inclinaison 51,6°, période 92,9 min, rythmée par l'horloge de la scène). Position schématique :

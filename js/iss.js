@@ -492,9 +492,12 @@ export async function openISS(hero, view = "orbite") {
   }
   state.root.hidden = false;
   hero.classList.add("iss-open"); document.body.classList.add("iss-open");
-  if (state.viewer) { state.viewer.useDefaultRenderLoop = true; state.viewer.resize(); setView(view); return issSummary(); }
-  if (state.busy) { await state.busy; setView(view); return issSummary(); }
   const load = state.root.querySelector(".iss-load");
+  const hold = ms => new Promise(ok => setTimeout(ok, ms));
+  /* La Terre reste à l'écran quelques secondes, pour le style (et laisser les images se poser). */
+  if (state.viewer) { load.hidden = false; state.viewer.useDefaultRenderLoop = true; state.viewer.resize(); setView(view); await hold(1500); load.hidden = true; return issSummary(); }
+  if (state.busy) { await state.busy; setView(view); return issSummary(); }
+  const t0 = performance.now();
   load.hidden = false; load.querySelector("span").textContent = "Chargement du globe…";
   state.busy = (async () => {
     try {
@@ -512,9 +515,10 @@ export async function openISS(hero, view = "orbite") {
       state.timer = setInterval(refreshPanel, 500);
       // premier calcul de position avant d'afficher
       built.viewer.render();
-      load.hidden = true;
       setView(view);
       refreshPanel();
+      await hold(Math.max(0, 3500 - (performance.now() - t0)));
+      load.hidden = true;
     } catch (err) {
       load.querySelector("span").textContent = "Impossible de charger le globe (" + (err && err.message ? err.message : "réseau") + "). Vérifiez la connexion et réessayez.";
       state.busy = null;
