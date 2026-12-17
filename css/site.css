@@ -876,7 +876,34 @@ td.num { text-align: right; }
   .iss-credit { display: none; }
 }
 
-.iss-pin { position: absolute; left: 0; top: 0; z-index: 3; display: flex; align-items: center; gap: 5px; padding: 5px 10px 5px 8px; border-radius: 999px; border: 1px solid rgba(215,178,116,0.7); background: rgba(14,21,40,0.88); color: var(--gold); font: 600 12px var(--ui); cursor: pointer; backdrop-filter: blur(4px); box-shadow: 0 0 14px rgba(215,178,116,0.3); }
+.iss-pin { position: absolute; left: 0; top: 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 3px 4px; border: 0; background: transparent; color: #ffd98a; font: 700 12px var(--ui); letter-spacing: 0.06em; cursor: pointer; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+.iss-pin i { width: 6px; height: 6px; border-radius: 50%; background: #ffd98a; box-shadow: 0 0 8px #ffd98a; }
 .iss-pin[hidden] { display: none; }
-.iss-pin:hover { background: var(--gold); color: var(--bg); }
+.iss-pin:hover span { text-decoration: underline; }
 .hero-3d.iss-open .iss-pin { display: none; }
+
+/* Écran de chargement : une Terre qui tourne, au centre. */
+.iss-earth { width: min(46vmin, 400px); aspect-ratio: 1; border-radius: 50%;
+  background: url("../textures/2k_earth_daymap.jpg") 0 50% / 200% 100% repeat-x;
+  box-shadow: inset -34px -20px 70px 24px rgba(0,0,6,0.92), inset 10px 6px 26px rgba(160,200,255,0.18), 0 0 70px 6px rgba(110,160,255,0.22);
+  animation: issTurn 38s linear infinite; }
+@keyframes issTurn { to { background-position: -200% 50%; } }
+@media (prefers-reduced-motion: reduce) { .iss-earth { animation: none; } }
+
+/* Panneaux latéraux repliables */
+.iss-fold { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--muted); cursor: pointer; padding: 0; z-index: 1; }
+.iss-fold::before { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border-left: 2px solid currentColor; border-top: 2px solid currentColor; transform: translate(-50%, -30%) rotate(45deg); }
+.iss-fold:hover { color: var(--gold); border-color: var(--gold); }
+.iss-fold-label { display: none; font-size: 12.5px; font-weight: 600; color: var(--text); margin-right: 34px; white-space: nowrap; }
+.iss-data, .iss-pass { transition: padding 0.15s ease; }
+.iss-data .iss-grid, .iss-pass .iss-pass-btn { margin-top: 2px; padding-right: 30px; }
+.iss-pass .iss-pass-btn { width: calc(100% - 0px); }
+.iss-data.is-folded, .iss-pass.is-folded { width: auto; max-height: none; overflow: hidden; padding: 9px 12px; }
+.iss-data.is-folded > :not(.iss-fold):not(.iss-fold-label), .iss-pass.is-folded > :not(.iss-fold):not(.iss-fold-label) { display: none; }
+.iss-data.is-folded .iss-fold-label, .iss-pass.is-folded .iss-fold-label { display: block; }
+.iss-data.is-folded .iss-fold::before, .iss-pass.is-folded .iss-fold::before { transform: translate(-50%, -70%) rotate(225deg); }
+.iss-pass .iss-pass-btn { padding-right: 38px; }
+@media (max-width: 820px) {
+  .iss-pass.is-folded { left: auto; width: auto; }
+  .iss-data.is-folded { width: auto; }
+}

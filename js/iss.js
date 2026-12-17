@@ -38,6 +38,10 @@ function loadScript(src) {
   }));
   return scripts.get(src);
 }
+let tlePromise = null;
+const tleOnce = () => tlePromise || (tlePromise = getTle());
+/* À appeler dès qu'on devine que la vue va s'ouvrir (survol du bouton, approche de la Terre) : télécharge en avance. */
+export function preloadISS() { loadLibs().catch(() => {}); tleOnce(); }
 async function loadLibs() {
   window.CESIUM_BASE_URL = CBASE;
   if (!document.getElementById("cesium-css")) {
@@ -145,13 +149,14 @@ function buildDom(hero) {
   root.innerHTML =
     '<div class="iss-globe"></div>' +
     '<div class="iss-cupola" hidden></div>' +
-    '<div class="iss-load"><div class="iss-spin"></div><span>Chargement du globe…</span></div>' +
+    '<div class="iss-load"><div class="iss-earth" aria-hidden="true"></div><span>Chargement du globe…</span></div>' +
     '<header class="iss-top">' +
       '<div class="iss-title"><b>Station spatiale internationale</b><span class="iss-live" id="iss-live">● EN DIRECT</span></div>' +
       '<div class="iss-views" role="tablist"></div>' +
       '<button type="button" class="iss-close" aria-label="Fermer la vue de la station" title="Fermer (Échap)">✕</button>' +
     '</header>' +
-    '<aside class="iss-data" aria-live="off">' +
+    '<aside class="iss-data" id="iss-data" aria-live="off">' +
+      '<button type="button" class="iss-fold" aria-expanded="true" title="Replier ce panneau"></button><span class="iss-fold-label">Position</span>' +
       '<div class="iss-grid">' +
         '<div><small>Latitude</small><b id="iss-lat">—</b></div><div><small>Longitude</small><b id="iss-lon">—</b></div>' +
         '<div><small>Altitude</small><b id="iss-alt">—</b></div><div><small>Vitesse</small><b id="iss-spd">—</b></div>' +
@@ -159,7 +164,8 @@ function buildDom(hero) {
       '<div class="iss-sun" id="iss-sun"></div>' +
       '<div class="iss-meta" id="iss-meta"></div>' +
     '</aside>' +
-    '<aside class="iss-pass">' +
+    '<aside class="iss-pass" id="iss-passbox">' +
+      '<button type="button" class="iss-fold" aria-expanded="true" title="Replier ce panneau"></button><span class="iss-fold-label">Passages visibles</span>' +
       '<button type="button" class="iss-pass-btn" id="iss-pass-btn">Quand la voir depuis chez moi ?</button>' +
       '<form class="iss-pass-form" id="iss-pass-form"><input id="iss-pass-in" inputmode="decimal" placeholder="ou latitude, longitude (48.85, 2.35)" aria-label="Latitude et longitude"><button type="submit">OK</button></form>' +
       '<div class="iss-pass-out" id="iss-pass-out"></div>' +
@@ -231,13 +237,7 @@ async function buildViewer() {
   base.dayAlpha = 1; base.nightAlpha = 0.18; // la face nuit reste sombre
   const night = layers.addImageryProvider(tile(GIBS + "/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png", 8, "NASA GIBS · VIIRS Black Marble"));
   night.dayAlpha = 0; night.nightAlpha = 1; night.brightness = 1.6;
-  const date = await pickDailyDate();
-  let day = null;
-  if (date) {
-    day = layers.addImageryProvider(tile(GIBS + "/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/" + date + "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg", 9, "NASA GIBS · VIIRS " + date));
-    day.show = false; day.nightAlpha = 0.1;
-  }
-  return { viewer, night, day, date };
+  return { viewer, night, layers, tile };
 }
 
 /* Maquette simplifiée de la station : x = sens de marche, y = poutre, z = vers la Terre. */
@@ -471,6 +471,15 @@ export async function openISS(hero, view = "orbite") {
   if (!state.root) {
     state.root = buildDom(hero);
     state.root.querySelector(".iss-close").addEventListener("click", closeISS);
+    /* Les deux panneaux latéraux se replient ; le choix est mémorisé. */
+    let folded = {};
+    try { folded = JSON.parse(localStorage.getItem("almageste-iss-fold")) || {}; } catch { folded = {}; }
+    state.root.querySelectorAll("aside").forEach(box => {
+      const btn = box.querySelector(".iss-fold");
+      const set = on => { box.classList.toggle("is-folded", on); btn.setAttribute("aria-expanded", String(!on)); btn.title = on ? "Déplier ce panneau" : "Replier ce panneau"; };
+      set(!!folded[box.id]);
+      btn.addEventListener("click", () => { const on = !box.classList.contains("is-folded"); set(on); folded[box.id] = on; try { localStorage.setItem("almageste-iss-fold", JSON.stringify(folded)); } catch { /* mémoire indisponible */ } });
+    });
     state.root.querySelector(".iss-views").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setView(b.dataset.view); });
     state.root.querySelector("#iss-pass-btn").addEventListener("click", locate);
     state.root.querySelector("#iss-pass-form").addEventListener("submit", e => {
@@ -489,8 +498,9 @@ export async function openISS(hero, view = "orbite") {
   load.hidden = false; load.querySelector("span").textContent = "Chargement du globe…";
   state.busy = (async () => {
     try {
+      const tleP = tleOnce();
       await loadLibs();
-      const [tle, built] = await Promise.all([getTle(), buildViewer()]);
+      const [tle, built] = await Promise.all([tleP, buildViewer()]);
       state.tle = tle;
       state.orbit = makeOrbit(tle);
       const ctx = { ...built, orbit: state.orbit, tle };
@@ -506,7 +516,6 @@ export async function openISS(hero, view = "orbite") {
       setView(view);
       refreshPanel();
     } catch (err) {
-      load.querySelector(".iss-spin").style.display = "none";
       load.querySelector("span").textContent = "Impossible de charger le globe (" + (err && err.message ? err.message : "réseau") + "). Vérifiez la connexion et réessayez.";
       state.busy = null;
       throw err;
@@ -530,8 +539,17 @@ function bindControls(built) {
   $("iss-o-track").addEventListener("change", e => state.ctx.lines.forEach(l => { l.show = e.target.checked; }));
   $("iss-o-night").addEventListener("change", e => { built.night.show = e.target.checked; });
   const day = $("iss-o-day");
-  if (!built.day) { day.disabled = true; day.parentElement.title = "Imagerie de la veille indisponible pour le moment."; }
-  day.addEventListener("change", e => { if (built.day) built.day.show = e.target.checked; });
+  day.addEventListener("change", async e => {
+    if (built.day === undefined) { // choisie à la demande : évite une requête au chargement
+      day.disabled = true;
+      const date = await pickDailyDate();
+      built.day = date ? built.layers.addImageryProvider(built.tile(GIBS + "/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/" + date + "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg", 9, "NASA GIBS · VIIRS " + date)) : null;
+      if (built.day) built.day.nightAlpha = 0.1; else day.parentElement.title = "Imagerie de la veille indisponible pour le moment.";
+      day.disabled = !built.day && true;
+      if (!built.day) { day.checked = false; return; }
+    }
+    if (built.day) built.day.show = day.checked;
+  });
 }
 
 export function closeISS() {

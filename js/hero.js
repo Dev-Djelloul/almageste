@@ -1664,32 +1664,71 @@
     const showISS = async (view) => {
       const btn = toolbar.querySelector("#tool-iss");
       btn.classList.add("is-active");
-      try { const m = await import("./iss.js?v=7"); return await m.openISS(hero, view); }
+      try { const m = await import("./iss.js?v=9"); return await m.openISS(hero, view); }
       finally { btn.classList.remove("is-active"); }
     };
     toolbar.querySelector("#tool-iss").addEventListener("click", () => { showISS("orbite").catch(() => {}); });
-    /* Repère « ISS » près de la Terre, visible quand on s'en approche : ouvre la vue en direct. */
-    const issPin = document.createElement("button");
-    issPin.type = "button"; issPin.className = "iss-pin"; issPin.hidden = true;
-    issPin.title = "Station spatiale internationale : vue en direct";
-    issPin.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 7v10M3 9h6v6H3zM15 9h6v6h-6zM9 12h6"/></svg><span>ISS</span>';
-    issPin.addEventListener("click", () => { showISS("orbite").catch(() => {}); });
-    hero.appendChild(issPin);
-    const pinA = new THREE.Vector3(), pinB = new THREE.Vector3(), pinR = new THREE.Vector3();
+    let issWarm = false;
+    const warmISS = () => { if (issWarm) return; issWarm = true; import("./iss.js?v=9").then(m => m.preloadISS()).catch(() => { issWarm = false; }); };
+    ["pointerenter", "focus", "touchstart"].forEach(ev => toolbar.querySelector("#tool-iss").addEventListener(ev, warmISS, { passive: true }));
+    /* ISS en 3D autour de la Terre : maquette (échelle volontairement agrandie, ~2500×) sur son orbite réelle
+       (inclinaison 51,6°, période 92,9 min, rythmée par l'horloge de la scène). Position schématique :
+       la position exacte se lit dans la vue en direct, qu'ouvre un clic sur « ISS ». */
+    const issOrbit = new THREE.Group();
+    const ISS_R = 1.5 * 1.24, ISS_K = 0.5 / 109, ISS_PERIOD_D = 92.9 / 1440;
+    issOrbit.rotation.x = 51.6 * Math.PI / 180;
+    const issRing = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 129 }, (_, i) => new THREE.Vector3(Math.cos(i / 128 * Math.PI * 2) * ISS_R, 0, Math.sin(i / 128 * Math.PI * 2) * ISS_R))),
+      new THREE.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.28, depthWrite: false }));
+    issOrbit.add(issRing);
+    const issModel = new THREE.Group(), issBody = new THREE.Group();
+    issBody.scale.setScalar(ISS_K); issModel.add(issBody);
+    const m = (color, extra) => new THREE.MeshStandardMaterial({ color, metalness: 0.45, roughness: 0.5, ...extra });
+    const grey = m(0xb9bcc4, { emissive: 0x3a3e48 }), white = m(0xe8e8ee, { emissive: 0x4a4d57 }), panel = m(0x2a58c0, { emissive: 0x143a8a, metalness: 0.5, roughness: 0.4 });
+    const part = (geo, mat, x, y, z, rz) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (rz) o.rotation.z = rz; issBody.add(o); return o; };
+    part(new THREE.BoxGeometry(3, 109, 3), grey, 0, 0, 0);
+    [-45.5, -28.5, 28.5, 45.5].forEach(y => [-18.5, 18.5].forEach(x => part(new THREE.BoxGeometry(35, 12, 0.5), panel, x, y, -2)));
+    [-12, 12].forEach(y => part(new THREE.BoxGeometry(10, 3, 7), white, 0, y, 3));
+    const cyl = (len, r, x, z, mat) => part(new THREE.CylinderGeometry(r, r, len, 14), mat, x, 0, z, Math.PI / 2);
+    cyl(44, 2.2, 0, 5, white); cyl(14, 2.2, -27, 5, grey); cyl(10, 1.8, 27, 5, grey);
+    part(new THREE.CylinderGeometry(2, 2, 12, 14), white, 0, 0, 11).rotation.x = Math.PI / 2;
+    issOrbit.add(issModel);
+    planetByKey("Terre").mesh.add(issOrbit);
+    const issTag = document.createElement("button");
+    issTag.type = "button"; issTag.className = "iss-pin"; issTag.hidden = true;
+    issTag.title = "Station spatiale internationale (échelle et position schématiques) : cliquer pour la vue en direct";
+    issTag.innerHTML = "<i></i><span>ISS</span>";
+    issTag.addEventListener("click", () => { showISS("orbite").catch(() => {}); });
+    hero.appendChild(issTag);
+    const tA = new THREE.Vector3(), tB = new THREE.Vector3(), tC = new THREE.Vector3(), tR = new THREE.Vector3(), tX = new THREE.Vector3(), tY = new THREE.Vector3(), tZ = new THREE.Vector3(), tM = new THREE.Matrix4();
     updateIssPin = () => {
       const earth = allBodies.Terre;
-      if (!earth || !hero.classList.contains("revealed") || document.body.classList.contains("iss-open") || compare.isOpen()) { issPin.hidden = true; return; }
-      earth.mesh.getWorldPosition(pinA);
-      pinR.setFromMatrixColumn(camera.matrixWorld, 0);
-      pinB.copy(pinA).addScaledVector(pinR, 1.5);
-      pinA.project(camera); pinB.project(camera);
-      if (pinA.z > 1 || pinA.z < -1) { issPin.hidden = true; return; }
+      const hide = !earth || !hero.classList.contains("revealed") || document.body.classList.contains("iss-open") || compare.isOpen();
+      issOrbit.visible = !hide;
+      if (hide) { issTag.hidden = true; return; }
+      const th = (simJD / ISS_PERIOD_D) * Math.PI * 2;
+      const c = Math.cos(th), s = Math.sin(th);
+      issModel.position.set(c * ISS_R, 0, -s * ISS_R);
+      tX.set(s, 0, c);                       // sens de marche
+      tZ.set(-c, 0, s);                      // vers la Terre
+      tY.crossVectors(tZ, tX);
+      issModel.quaternion.setFromRotationMatrix(tM.makeBasis(tX, tY, tZ));
+      issModel.getWorldPosition(tA);
+      earth.mesh.getWorldPosition(tC);
+      tR.setFromMatrixColumn(camera.matrixWorld, 0);
+      tB.copy(tC).addScaledVector(tR, 1.5);
+      const cam = camera.position;
+      /* Cachée derrière la Terre ? (le segment caméra → station traverse la sphère) */
+      const d = tA.clone().sub(cam), len = d.length(); d.divideScalar(len);
+      const oc = tC.clone().sub(cam), t = oc.dot(d), dist2 = oc.lengthSq() - t * t;
+      const behind = t > 0 && t < len && dist2 < 1.5 * 1.5;
+      tA.project(camera); tC.project(camera); tB.project(camera);
       const w = hero.clientWidth, hh = hero.clientHeight;
-      const rpx = Math.hypot((pinB.x - pinA.x) * w / 2, (pinB.y - pinA.y) * hh / 2);
-      const x = (pinA.x * 0.5 + 0.5) * w + rpx * 0.78, y = (1 - (pinA.y * 0.5 + 0.5)) * hh - rpx * 0.78;
-      if (rpx < 44 || x < 20 || x > w - 60 || y < 20 || y > hh - 20) { issPin.hidden = true; return; }
-      issPin.hidden = false;
-      issPin.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) translate(-50%, -50%)";
+      const rpx = Math.hypot((tB.x - tC.x) * w / 2, (tB.y - tC.y) * hh / 2);
+      const x = (tA.x * 0.5 + 0.5) * w, y = (1 - (tA.y * 0.5 + 0.5)) * hh;
+      if (behind || tA.z > 1 || rpx < 40 || x < 20 || x > w - 40 || y < 30 || y > hh - 20) { issTag.hidden = true; return; }
+      issTag.hidden = false; warmISS();
+      issTag.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) translate(-50%, 14px)";
     };
     toolbar.querySelector("#tool-brightness").addEventListener("click", (e) => {
       toggleBrightMode();
