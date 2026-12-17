@@ -208,7 +208,7 @@ export async function onRequestPost({ request, env }) {
         send({ t: "done", content: message.content, stop_reason: message.stop_reason, container: message.container?.id });
       } catch (err) {
         console.error("vega", err?.status, err?.message);
-        const code = err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError || err?.status === 402 ||
+        const code = /balance for files/i.test(err?.message || "") ? "files" : err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError || err?.status === 402 ||
           /credit balance/i.test(err?.message || "") ? "config"
           : err instanceof Anthropic.RateLimitError || err?.status === 529 ? "busy" : "server";
         try { send({ t: "error", code, why: String(err?.status || "") + " " + String(err?.message || "").replace(/\s+/g, " ").slice(0, 260) }); } catch { /* lecteur parti */ }

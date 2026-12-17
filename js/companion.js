@@ -28,6 +28,7 @@ const ERRORS = {
   busy: "Le service est très sollicité : réessayez dans un instant.",
   consent: "Pour discuter avec Véga, autorisez cette page à interroger Claude.",
   refusal: "Je ne peux pas répondre à cette demande.",
+  files: "Les PDF demandent au moins 0,50 $ de crédit sur le compte OpenRouter du site. Essayez sans le PDF, ou avec une image ou un fichier texte.",
   server: "La réponse n'a pas abouti. Réessayez."
 };
 
