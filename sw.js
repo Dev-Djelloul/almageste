@@ -3,7 +3,7 @@
    - Fichiers du site : réponse immédiate depuis le cache, mise à jour en arrière-plan.
    - Polices et bibliothèques de CDN (Three.js, CesiumJS) : mêmes règles, après un premier chargement.
    - Données vivantes (/api/, éphémérides, imagerie NASA, TLE) : jamais mises en cache ici. */
-const VERSION = "almageste-v2";
+const VERSION = "almageste-v3";
 const SHELL = [
   "./", "index.html", "atelier.html", "tetrabible.html", "css/tetrabible.css", "css/site.css", "manifest.webmanifest", "favicon.ico",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg", "icons/apple-touch-icon.png",

@@ -921,3 +921,7 @@ body.iss-open .pwa-install, .hero-cmp ~ .pwa-install { display: none; }
 /* Bandeau de la bibliothèque : renvoie vers la Tétrabible */
 .tb-banner { max-width: 1120px; margin: 0 auto; padding: 12px 16px; font: 14px/1.55 var(--ui); color: var(--muted); border-bottom: 1px solid var(--line); background: rgba(215,178,116,0.07); }
 .tb-banner strong { color: var(--gold); } .tb-banner a { color: var(--gold); }
+.back-arrow { position: fixed; top: 10px; left: 12px; z-index: 30; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: rgba(19,28,51,0.85); color: var(--gold); font: 400 22px/1 var(--ui, sans-serif); text-decoration: none; }
+.back-arrow:hover { border-color: var(--gold); background: var(--gold); color: var(--bg); }
+.back-arrow.tb-back { position: static; flex: none; width: 34px; height: 34px; }
+@media print { .back-arrow { display: none; } }
