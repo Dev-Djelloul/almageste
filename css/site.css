@@ -658,7 +658,17 @@ td.num { text-align: right; }
 }
 .hero-3d:not(.timebar-mini) .vega { bottom: 86px; height: min(540px, calc(100% - 166px)); }
 .hero-3d.revealed .vega.is-open { display: flex; }
+/* poignées de redimensionnement : quatre bords et quatre coins */
+.vega-grip { position: absolute; z-index: 3; touch-action: none; }
+.vega-grip-n, .vega-grip-s { left: 14px; right: 14px; height: 8px; cursor: ns-resize; }
+.vega-grip-e, .vega-grip-w { top: 14px; bottom: 14px; width: 8px; cursor: ew-resize; }
+.vega-grip-n { top: 0; } .vega-grip-s { bottom: 0; } .vega-grip-e { right: 0; } .vega-grip-w { left: 0; }
+.vega-grip-ne, .vega-grip-nw, .vega-grip-se, .vega-grip-sw { width: 16px; height: 16px; }
+.vega-grip-ne { top: 0; right: 0; cursor: nesw-resize; } .vega-grip-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.vega-grip-nw { top: 0; left: 0; cursor: nwse-resize; } .vega-grip-se { bottom: 0; right: 0; cursor: nwse-resize; }
+.vega-grip-se::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); opacity: 0.6; }
 .vega-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vega-dots { color: var(--muted); font-size: 15px; line-height: 1; margin-right: -4px; }
 .vega-id { flex: 1; min-width: 0; line-height: 1.2; }
 .vega-id strong { display: block; font: 400 18px var(--display); color: var(--gold); }
 .vega-id small { font-size: 11px; color: var(--muted); }
@@ -694,5 +704,9 @@ td.num { text-align: right; }
   .vega-orb-name { display: none; }
   .vega, .hero-3d:not(.timebar-mini) .vega { left: 8px; right: 8px; bottom: 8px; width: auto; height: min(62%, 520px); }
   .vega-head { cursor: default; }
+  .vega-dots { display: none; }
+  .vega-grip { display: none; }
+  .vega-grip-n { display: block; left: 30%; right: 30%; top: 0; height: 18px; }
+  .vega-grip-n::after { content: ""; position: absolute; left: 50%; top: 6px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--muted); opacity: 0.5; }
   .vega-form textarea { font-size: 16px; } /* évite le zoom automatique sur iPhone */
 }

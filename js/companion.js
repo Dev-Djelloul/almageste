@@ -44,7 +44,7 @@ export function setupCompanion(hero, api) {
   panel.className = "vega";
   panel.setAttribute("aria-label", "Véga, guide IA");
   panel.innerHTML =
-    '<div class="vega-head"><span class="vega-star" aria-hidden="true">✦</span>' +
+    '<div class="vega-head"><span class="vega-dots" aria-hidden="true">⠿</span><span class="vega-star" aria-hidden="true">✦</span>' +
       '<div class="vega-id"><strong>Véga</strong><small>Guide IA du ciel · Claude</small></div>' +
       '<button type="button" class="vega-icon vega-new" title="Nouvelle conversation" aria-label="Nouvelle conversation">↺</button>' +
       '<button type="button" class="vega-icon vega-close" title="Réduire en bouton" aria-label="Fermer">✕</button></div>' +
@@ -237,6 +237,7 @@ export function setupCompanion(hero, api) {
 
   /* ---- Ouverture, fermeture, déplacement ---- */
   function open() {
+    refit();
     panel.classList.add("is-open");
     hero.classList.add("vega-open");
     if (!log.childElementCount) {
@@ -269,27 +270,81 @@ export function setupCompanion(hero, api) {
     const q = input.value; input.value = ""; fit(); ask(q);
   });
 
-  /* La fenêtre se déplace par son en-tête (ordinateur) ; double-clic : retour dans le coin. */
+  /* La fenêtre se déplace par son en-tête et se redimensionne par ses quatre bords et ses coins (ordinateur) ;
+     sur téléphone, seul le bord du haut règle la hauteur. Taille et place sont retenues ; double-clic sur l'en-tête : retour au réglage d'origine. */
+  const BOX_KEY = "almageste-vega-box", MIN_W = 280, MIN_H = 240, GAP = 6;
+  const phone = () => hero.clientWidth <= 640;
   const head = $(".vega-head");
-  head.addEventListener("pointerdown", e => {
-    if (e.button || e.target.closest("button") || hero.clientWidth <= 640) return;
-    const box = panel.getBoundingClientRect(), frame = hero.getBoundingClientRect();
-    const dx = e.clientX - box.left, dy = e.clientY - box.top;
-    const move = ev => {
-      const clamp = (v, max) => Math.min(Math.max(v, 6), Math.max(max, 6));
-      panel.style.height = box.height + "px";
-      panel.style.left = clamp(ev.clientX - frame.left - dx, frame.width - box.width - 6) + "px";
-      panel.style.top = clamp(ev.clientY - frame.top - dy, frame.height - box.height - 6) + "px";
-      panel.style.right = panel.style.bottom = "auto";
-    };
-    const end = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); };
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", end);
-    addEventListener("pointercancel", end);
+  head.title = "Glisser pour déplacer · tirer les bords pour redimensionner · double-clic : taille d’origine";
+  ["n", "s", "e", "w", "ne", "nw", "se", "sw"].forEach(d => {
+    const h = document.createElement("div");
+    h.className = "vega-grip vega-grip-" + d;
+    h.dataset.dir = d;
+    h.setAttribute("aria-hidden", "true");
+    panel.appendChild(h);
   });
-  const reset = () => { panel.style.left = panel.style.top = panel.style.right = panel.style.bottom = panel.style.height = ""; };
-  head.addEventListener("dblclick", reset);
-  addEventListener("resize", reset);
+  const clampTo = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(hi, lo));
+  const frameOf = () => hero.getBoundingClientRect();
+  const boxOf = () => { const b = panel.getBoundingClientRect(), f = frameOf(); return { l: b.left - f.left, t: b.top - f.top, w: b.width, h: b.height }; };
+  function place(b) {
+    const W = hero.clientWidth, H = hero.clientHeight;
+    const w = clampTo(b.w, MIN_W, W - 2 * GAP), h = clampTo(b.h, MIN_H, H - 2 * GAP);
+    const l = clampTo(b.l, GAP, W - w - GAP), t = clampTo(b.t, GAP, H - h - GAP);
+    Object.assign(panel.style, { left: l + "px", top: t + "px", width: w + "px", height: h + "px", right: "auto", bottom: "auto" });
+    return { l, t, w, h };
+  }
+  const forget = () => { ["left", "top", "width", "height", "right", "bottom"].forEach(k => { panel.style[k] = ""; }); try { localStorage.removeItem(BOX_KEY); } catch (e) { /* stockage indisponible */ } };
+  const saveBox = b => { try { localStorage.setItem(BOX_KEY, JSON.stringify(b)); } catch (e) { /* stockage indisponible */ } };
+  function refit() {
+    if (phone()) { ["left", "top", "width", "right", "bottom"].forEach(k => { panel.style[k] = ""; }); if (panel.style.height) panel.style.height = clampTo(parseFloat(panel.style.height), MIN_H, hero.clientHeight - 16) + "px"; return; }
+    let b = null;
+    try { b = JSON.parse(localStorage.getItem(BOX_KEY) || "null"); } catch (e) { /* valeur illisible */ }
+    if (b && [b.l, b.t, b.w, b.h].every(Number.isFinite)) place(b);
+    else if (panel.style.width) place(boxOf());
+  }
+  function startDrag(e, mode) {
+    const start = boxOf(), x0 = e.clientX, y0 = e.clientY, W = hero.clientWidth, H = hero.clientHeight;
+    const target = e.currentTarget;
+    let cur = start;
+    try { target.setPointerCapture(e.pointerId); } catch (err) { /* capture indisponible */ }
+    const move = ev => {
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (phone()) {
+        cur = { ...start, h: clampTo(start.h - dy, MIN_H, H - 16) };
+        panel.style.height = cur.h + "px";
+        return;
+      }
+      let { l, t, w, h } = start;
+      if (mode === "move") { l = start.l + dx; t = start.t + dy; }
+      else {
+        if (mode.includes("e")) w = clampTo(start.w + dx, MIN_W, W - GAP - start.l);
+        if (mode.includes("w")) { const r = start.l + start.w; l = clampTo(start.l + dx, GAP, r - MIN_W); w = r - l; }
+        if (mode.includes("s")) h = clampTo(start.h + dy, MIN_H, H - GAP - start.t);
+        if (mode.includes("n")) { const b = start.t + start.h; t = clampTo(start.t + dy, GAP, b - MIN_H); h = b - t; }
+      }
+      cur = place({ l, t, w, h });
+    };
+    const end = () => {
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", end);
+      target.removeEventListener("pointercancel", end);
+      if (!phone() && panel.style.width) saveBox(cur);
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", end);
+    target.addEventListener("pointercancel", end);
+    e.preventDefault();
+  }
+  head.addEventListener("pointerdown", e => {
+    if (e.button || e.target.closest("button") || phone()) return;
+    startDrag(e, "move");
+  });
+  panel.querySelectorAll(".vega-grip").forEach(g => g.addEventListener("pointerdown", e => {
+    if (e.button || (phone() && g.dataset.dir !== "n")) return;
+    startDrag(e, g.dataset.dir);
+  }));
+  head.addEventListener("dblclick", e => { if (!e.target.closest("button")) forget(); });
+  addEventListener("resize", refit);
 
   /* Le bouton n'apparaît que si un relais répond (ou avec ?vega=1 pour voir l'interface avant activation). */
   (async () => {
