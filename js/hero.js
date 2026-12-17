@@ -25,7 +25,7 @@
     const { missionHtml } = await import("./missions.js?v=2");
     const { BUILDERS, stripFrames } = await import("./craftmodels.js?v=1");
     const { createMenu } = await import("./menu.js?v=1");
-    const { setupCompanion } = await import("./companion.js?v=13");
+    const { setupCompanion } = await import("./companion.js?v=14");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
