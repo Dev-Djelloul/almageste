@@ -211,7 +211,7 @@ export async function onRequestPost({ request, env }) {
         const code = err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError || err?.status === 402 ||
           /credit balance/i.test(err?.message || "") ? "config"
           : err instanceof Anthropic.RateLimitError || err?.status === 529 ? "busy" : "server";
-        try { send({ t: "error", code }); } catch { /* lecteur parti */ }
+        try { send({ t: "error", code, why: String(err?.status || "") + " " + String(err?.message || "").replace(/\s+/g, " ").slice(0, 260) }); } catch { /* lecteur parti */ }
       }
       try { controller.close(); } catch { /* déjà fermé */ }
     },

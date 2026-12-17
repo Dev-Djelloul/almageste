@@ -32964,7 +32964,7 @@ async function onRequestPost({ request, env }) {
         console.error("vega", err?.status, err?.message);
         const code = err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError || err?.status === 402 || /credit balance/i.test(err?.message || "") ? "config" : err instanceof Anthropic.RateLimitError || err?.status === 529 ? "busy" : "server";
         try {
-          send({ t: "error", code });
+          send({ t: "error", code, why: String(err?.status || "") + " " + String(err?.message || "").replace(/\s+/g, " ").slice(0, 260) });
         } catch {
         }
       }
