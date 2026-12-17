@@ -110,7 +110,7 @@ export function setupCompanion(hero, api) {
   document.body.appendChild(peek);
   let peekTimer = 0, peekOn = null, peekLeave = 0;
   function hidePeek() { clearTimeout(peekTimer); clearTimeout(peekLeave); peekOn = null; peek.hidden = true; peek.innerHTML = ""; }
-  const hidePeekSoon = () => { clearTimeout(peekLeave); peekLeave = setTimeout(hidePeek, 450); }; // laisse le temps de bouger la souris
+  const hidePeekSoon = () => { clearTimeout(peekLeave); peekLeave = setTimeout(hidePeek, 1000); }; // laisse le temps de bouger la souris
   function placePeek(a) {
     const r = a.getBoundingClientRect(), w = peek.offsetWidth, h = peek.offsetHeight;
     const x = Math.min(Math.max(r.left + r.width / 2 - w / 2, 8), Math.max(innerWidth - w - 8, 8));
