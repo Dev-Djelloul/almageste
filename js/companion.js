@@ -108,8 +108,9 @@ export function setupCompanion(hero, api) {
   peek.className = "vega-peek";
   peek.hidden = true;
   document.body.appendChild(peek);
-  let peekTimer = 0, peekOn = null;
-  function hidePeek() { clearTimeout(peekTimer); peekOn = null; peek.hidden = true; peek.innerHTML = ""; }
+  let peekTimer = 0, peekOn = null, peekLeave = 0;
+  function hidePeek() { clearTimeout(peekTimer); clearTimeout(peekLeave); peekOn = null; peek.hidden = true; peek.innerHTML = ""; }
+  const hidePeekSoon = () => { clearTimeout(peekLeave); peekLeave = setTimeout(hidePeek, 450); }; // laisse le temps de bouger la souris
   function placePeek(a) {
     const r = a.getBoundingClientRect(), w = peek.offsetWidth, h = peek.offsetHeight;
     const x = Math.min(Math.max(r.left + r.width / 2 - w / 2, 8), Math.max(innerWidth - w - 8, 8));
@@ -117,7 +118,8 @@ export function setupCompanion(hero, api) {
     peek.style.left = x + "px"; peek.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + "px";
   }
   function showPeek(a) {
-    clearTimeout(peekTimer);
+    clearTimeout(peekTimer); clearTimeout(peekLeave);
+    if (peekOn === a && !peek.hidden) return;
     peekOn = a;
     peekTimer = setTimeout(() => {
       const thumb = a.querySelector("img");
@@ -138,8 +140,8 @@ export function setupCompanion(hero, api) {
     }, 200);
   }
   const PIC = ".vega-pics a";
-  log.addEventListener("mouseover", e => { const a = e.target.closest && e.target.closest(PIC); if (a && a !== peekOn) showPeek(a); });
-  log.addEventListener("mouseout", e => { const a = e.target.closest && e.target.closest(PIC); if (a && !a.contains(e.relatedTarget)) hidePeek(); });
+  log.addEventListener("mouseover", e => { const a = e.target.closest && e.target.closest(PIC); if (a) showPeek(a); });
+  log.addEventListener("mouseout", e => { const a = e.target.closest && e.target.closest(PIC); if (a && !a.contains(e.relatedTarget)) hidePeekSoon(); });
   log.addEventListener("focusin", e => { const a = e.target.closest && e.target.closest(PIC); if (a) showPeek(a); });
   log.addEventListener("focusout", hidePeek);
   log.addEventListener("scroll", hidePeek);
@@ -153,7 +155,7 @@ export function setupCompanion(hero, api) {
     pics.forEach(p => {
       const a = document.createElement("a");
       a.href = p.page; a.target = "_blank"; a.rel = "noopener noreferrer";
-      a.title = (p.title || new URL(p.page).hostname) + " — ouvrir la page";
+      a.setAttribute("aria-label", (p.title || new URL(p.page).hostname) + " — ouvrir la page");
       const img = document.createElement("img");
       img.src = p.src; img.alt = p.title || ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
       img.addEventListener("error", () => { a.remove(); if (!box.childElementCount) box.remove(); });
