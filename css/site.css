@@ -716,3 +716,26 @@ td.num { text-align: right; }
   .vega-grip-n::after { content: ""; position: absolute; left: 50%; top: 6px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--muted); opacity: 0.5; }
   .vega-form textarea { font-size: 16px; } /* évite le zoom automatique sur iPhone */
 }
+
+/* Visite guidée composée par Véga */
+.vega-tour { position: absolute; z-index: 8; top: 14px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 560px)); min-width: 420px;
+  padding: 12px 14px 10px; font-family: var(--ui); color: var(--text); background: rgba(14,21,40,0.95); border: 1px solid var(--line); border-radius: 16px;
+  backdrop-filter: blur(8px); box-shadow: 0 18px 50px rgba(0,0,0,0.55); }
+.vega-tour[hidden] { display: none; }
+.vega-tour-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vega-tour-kicker { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.vega-tour h4 { margin: 4px 0 2px; font: 400 20px var(--display); color: var(--text); }
+.vega-tour p { margin: 0 0 6px; max-width: none; font-size: 13.5px; line-height: 1.5; color: var(--text); max-height: 22vh; overflow-y: auto; }
+.vega-tour .vega-tour-warn { color: var(--muted); font-style: italic; font-size: 12px; }
+.vega-tour-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.vega-tour-count { font-size: 11.5px; color: var(--muted); }
+.vega-tour-dots { display: flex; gap: 4px; margin-right: auto; }
+.vega-tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.18); }
+.vega-tour-dots i.is-done { background: rgba(215,178,116,0.55); }
+.vega-tour-dots i.is-now { background: var(--gold); box-shadow: 0 0 6px rgba(215,178,116,0.7); }
+.vega-tour-btn { font: 12.5px var(--ui); color: var(--text); background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.vega-tour-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+.vega-tour-btn:disabled { opacity: 0.35; cursor: default; }
+.vega-tour-btn.is-main { background: var(--gold); color: var(--bg); border-color: var(--gold); font-weight: 600; }
+.vega-tour-btn.is-main:hover { color: var(--bg); filter: brightness(1.08); }
+@media (max-width: 900px) { .vega-tour { top: 62px; left: 12px; right: 12px; width: auto; min-width: 0; transform: none; } .vega-tour p { max-height: 18vh; } }

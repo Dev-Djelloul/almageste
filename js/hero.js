@@ -25,7 +25,7 @@
     const { missionHtml } = await import("./missions.js?v=2");
     const { BUILDERS, stripFrames } = await import("./craftmodels.js?v=1");
     const { createMenu } = await import("./menu.js?v=1");
-    const { setupCompanion } = await import("./companion.js?v=3");
+    const { setupCompanion } = await import("./companion.js?v=5");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
@@ -1463,6 +1463,7 @@
     }
     const companion = setupCompanion(hero, {
       context: sceneContext,
+      has: query => !!findObject(query),
       goTo(query) {
         const item = findObject(query);
         if (!item) return { ok: false, data: "Objet introuvable dans la scène : " + query };

@@ -32778,6 +32778,7 @@ Comment r\xE9pondre :
 - ${search ? "Pour une information r\xE9cente, un chiffre que tu n'es pas s\xFBre de conna\xEEtre ou une date de mission, cherche sur le web et nomme la source. Si tu ne sais pas, dis-le." : "Pour une information r\xE9cente ou un chiffre dont tu n'es pas s\xFBre, dis ce que tu sais et ce que tu ignores ; tu n'as pas acc\xE8s au web."}
 - Si la question porte sur un objet pr\xE9cis qui n'est pas l'objet s\xE9lectionn\xE9 (une sonde, un ast\xE9ro\xEFde, une lune), appelle d'abord aller_vers : le r\xE9sultat contient sa fiche, et tu t'appuies dessus pour r\xE9pondre.
 - Ne donne un chiffre pr\xE9cis (distance de survol, taille, date, vitesse) que s'il vient de la fiche ou que tu en es certaine ; sinon dis que tu ne l'as pas. Une approximation vaut mieux qu'une fausse pr\xE9cision, et elle doit \xEAtre pr\xE9sent\xE9e comme telle.
+- Si on te demande une visite, un parcours, un tour ou une pr\xE9sentation guid\xE9e, appelle composer_visite avec 4 \xE0 6 \xE9tapes dans un ordre logique. Chaque \xE9tape : un objet qui existe dans l'application (Soleil, plan\xE8tes, grandes lunes, ast\xE9ro\xEFdes et com\xE8tes c\xE9l\xE8bres, sondes), une date AAAA-MM-JJ si elle \xE9claire l'\xE9tape (cha\xEEne vide pour le temps r\xE9el), un titre court et un texte de deux phrases au plus. N'\xE9cris dans un texte que ce dont tu es certaine, sans chiffre pr\xE9cis que tu ne connais pas. Apr\xE8s l'appel, r\xE9ponds en une seule phrase (th\xE8me et nombre d'\xE9tapes) : le texte des \xE9tapes s'affiche dans la carte de visite, ne le r\xE9p\xE8te pas.
 - Les dates futures des missions sont des pr\xE9visions des agences, et celles de l'application sont des dates de calendrier \xE0 un jour pr\xE8s.
 
 Ce que montre la sc\xE8ne : des positions calcul\xE9es \xE0 partir des donn\xE9es du JPL, mais des distances comprim\xE9es et des tailles agrandies pour que tout reste visible. Signale-le si la question porte sur ce qu'on voit \xE0 l'\xE9cran.
@@ -32818,6 +32819,33 @@ var TOOLS = [
     }
   }
 ].map((t) => ({ ...t, strict: true, eager_input_streaming: true }));
+TOOLS.push({
+  name: "composer_visite",
+  description: "Compose une visite guid\xE9e de 4 \xE0 6 \xE9tapes que la personne parcourt avec Pr\xE9c\xE9dent et Suivant. Chaque \xE9tape place la vue sur un objet, \xE0 une date facultative, avec un court texte d'explication. \xC0 utiliser quand on demande une visite, un parcours, un tour ou une pr\xE9sentation guid\xE9e.",
+  input_schema: {
+    type: "object",
+    properties: {
+      titre: { type: "string", description: "Titre de la visite, quelques mots." },
+      etapes: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            objet: { type: "string", description: "Nom affich\xE9 en fran\xE7ais, par exemple Jupiter, Europe, Lucy, Halley." },
+            date: { type: "string", description: "AAAA-MM-JJ (1800-2050) si la date \xE9claire l'\xE9tape ; cha\xEEne vide pour revenir au temps r\xE9el." },
+            titre: { type: "string", description: "Titre court de l'\xE9tape." },
+            texte: { type: "string", description: "Deux phrases au plus, en fran\xE7ais." }
+          },
+          required: ["objet", "date", "titre", "texte"],
+          additionalProperties: false
+        }
+      }
+    },
+    required: ["titre", "etapes"],
+    additionalProperties: false
+  }
+});
+Object.assign(TOOLS[TOOLS.length - 1], { strict: true, eager_input_streaming: true });
 var SEARCH = { type: "web_search_20260318", name: "web_search", max_uses: 3 };
 var MAX_BODY = 4e5;
 var MAX_MESSAGES = 40;

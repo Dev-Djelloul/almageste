@@ -115,8 +115,65 @@ export function setupCompanion(hero, api) {
     $(".vega-context").textContent = "Vous regardez : " + (c.name || "le système solaire") + " · " + c.sceneDate;
     const list = history.length || busy ? [] : c.name ?
       ["Que faut-il savoir sur " + c.name + " ?", "Quelle sonde s'y intéresse ?", "Pourquoi cet objet est-il remarquable ?"] :
-      ["Montre-moi Saturne et ses anneaux", "Quelle est la prochaine grande étape d'une sonde ?", "Astéroïde ou comète : quelle différence ?"];
+      ["Fais-moi une visite guidée des lunes de Jupiter", "Montre-moi Saturne et ses anneaux", "Quelle est la prochaine grande étape d'une sonde ?", "Astéroïde ou comète : quelle différence ?"];
     ideas.innerHTML = list.map(q => '<button type="button">' + esc(q) + "</button>").join("");
+  }
+
+  /* ---- Visites guidées composées par Véga ---- */
+  const tourCard = document.createElement("section");
+  tourCard.className = "vega-tour";
+  tourCard.hidden = true;
+  tourCard.setAttribute("aria-label", "Visite guidée");
+  hero.append(tourCard);
+  let tour = null;
+  const cut = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+  function stepView(i) {
+    const st = tour.steps[i];
+    tour.i = i;
+    speechSynthesis?.cancel();
+    const went = api.goTo(st.objet);
+    if (st.date) tour.dated = true;
+    const dated = st.date ? api.setDate(st.date) : tour.dated ? api.setDate("maintenant") : null; // sans date : retour au temps réel
+    tourCard.innerHTML =
+      '<div class="vega-tour-head"><span class="vega-tour-kicker">✦ ' + esc(tour.title) + '</span><button type="button" class="vega-icon vega-tour-x" title="Quitter la visite" aria-label="Quitter la visite">✕</button></div>' +
+      '<h4>' + esc(st.titre) + '</h4><p>' + esc(st.texte) + '</p>' +
+      (went.ok ? "" : '<p class="vega-tour-warn">Cet objet n’a pas pu être affiché.</p>') +
+      (dated && !dated.ok ? '<p class="vega-tour-warn">Date non appliquée.</p>' : "") +
+      '<div class="vega-tour-foot"><span class="vega-tour-count">Étape ' + (i + 1) + " / " + tour.steps.length + "</span>" +
+        '<span class="vega-tour-dots">' + tour.steps.map((_, k) => '<i class="' + (k === i ? "is-now" : k < i ? "is-done" : "") + '"></i>').join("") + "</span>" +
+        '<button type="button" class="vega-tour-btn vega-tour-ask" title="Poser une question à Véga">✦ Question</button>' +
+        '<button type="button" class="vega-tour-btn vega-tour-say" title="Écouter">▶ Écouter</button>' +
+        '<button type="button" class="vega-tour-btn vega-tour-prev"' + (i ? "" : " disabled") + ">◀</button>" +
+        '<button type="button" class="vega-tour-btn is-main vega-tour-next">' + (i === tour.steps.length - 1 ? "Terminer" : "Suivant ▶") + "</button></div>";
+    tourCard.hidden = false;
+  }
+  function endTour() { tour = null; speechSynthesis?.cancel(); tourCard.hidden = true; tourCard.innerHTML = ""; }
+  tourCard.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || !tour) return;
+    if (b.classList.contains("vega-tour-x")) endTour();
+    else if (b.classList.contains("vega-tour-prev") && tour.i > 0) stepView(tour.i - 1);
+    else if (b.classList.contains("vega-tour-next")) { if (tour.i >= tour.steps.length - 1) endTour(); else stepView(tour.i + 1); }
+    else if (b.classList.contains("vega-tour-ask")) open();
+    else if (b.classList.contains("vega-tour-say") && "speechSynthesis" in window) {
+      if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+      const st = tour.steps[tour.i], u = new SpeechSynthesisUtterance(st.titre + ". " + st.texte);
+      u.lang = "fr-FR"; speechSynthesis.speak(u);
+    }
+  });
+  function startTour(args) {
+    const list = Array.isArray(args.etapes) ? args.etapes.slice(0, 7) : [];
+    const steps = [], skipped = [];
+    list.forEach(s => {
+      const objet = cut(s && s.objet, 80);
+      if (!objet || !api.has(objet)) { skipped.push(objet || "?"); return; }
+      steps.push({ objet, date: cut(s.date, 12), titre: cut(s.titre, 80) || objet, texte: cut(s.texte, 420) });
+    });
+    if (steps.length < 2) return { ok: false, data: "Visite non lancée : il faut au moins deux étapes sur des objets connus de l'application." + (skipped.length ? " Introuvables : " + skipped.join(", ") + "." : "") };
+    tour = { title: cut(args.titre, 70) || "Visite guidée", steps, i: 0 };
+    stepView(0);
+    close();
+    return { ok: true, data: "Visite « " + tour.title + " » lancée : " + steps.length + " étapes, la première est affichée." + (skipped.length ? " Étapes ignorées (objets introuvables) : " + skipped.join(", ") + "." : "") };
   }
 
   /* ---- Outils de la scène ---- */
@@ -125,6 +182,7 @@ export function setupCompanion(hero, api) {
     if (name === "aller_vers" && typeof args.objet === "string") r = api.goTo(args.objet);
     else if (name === "changer_date" && typeof args.date === "string") r = api.setDate(args.date);
     else if (name === "afficher_calque" && LAYERS[args.calque] && typeof args.visible === "boolean") r = api.setLayer(LAYERS[args.calque], args.visible);
+    else if (name === "composer_visite") r = startTour(args);
     else r = { ok: false, data: "Arguments invalides." };
     if (r.ok && r.note) { const n = document.createElement("div"); n.className = "vega-action"; n.textContent = r.note; log.appendChild(n); scrollDown(); refresh(); }
     return r;
@@ -189,7 +247,10 @@ export function setupCompanion(hero, api) {
     const res = await sampler(messages, { signal, modelTier: "complex", onText: ({ text }) => ui.text(text), tools: [
       tool("aller_vers", "Centre la vue sur un objet (planète, lune, astéroïde, comète, sonde) et renvoie sa fiche.", { objet: { type: "string" } }),
       tool("changer_date", "Place la scène à une date AAAA-MM-JJ (1800-2050), ou « maintenant ».", { date: { type: "string" } }),
-      tool("afficher_calque", "Affiche ou masque un calque.", { calque: { type: "string", enum: Object.keys(LAYERS) }, visible: { type: "boolean" } })
+      tool("afficher_calque", "Affiche ou masque un calque.", { calque: { type: "string", enum: Object.keys(LAYERS) }, visible: { type: "boolean" } }),
+      { name: "composer_visite", description: "Compose une visite guidée de 4 à 6 étapes (objet, date AAAA-MM-JJ ou chaîne vide, titre court, texte de deux phrases au plus), parcourue avec Précédent et Suivant. Après l'appel, réponds en une phrase.",
+        inputSchema: { type: "object", properties: { titre: { type: "string" }, etapes: { type: "array", items: { type: "object", properties: { objet: { type: "string" }, date: { type: "string" }, titre: { type: "string" }, texte: { type: "string" } }, required: ["objet", "date", "titre", "texte"] } } }, required: ["titre", "etapes"] },
+        execute: input => ({ resultat: runTool("composer_visite", input).data.slice(0, 1500) }) }
     ] });
     return { text: res.text, sources: [] };
   }

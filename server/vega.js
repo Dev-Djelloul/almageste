@@ -30,6 +30,7 @@ Comment répondre :
 - ${search ? "Pour une information récente, un chiffre que tu n'es pas sûre de connaître ou une date de mission, cherche sur le web et nomme la source. Si tu ne sais pas, dis-le." : "Pour une information récente ou un chiffre dont tu n'es pas sûre, dis ce que tu sais et ce que tu ignores ; tu n'as pas accès au web."}
 - Si la question porte sur un objet précis qui n'est pas l'objet sélectionné (une sonde, un astéroïde, une lune), appelle d'abord aller_vers : le résultat contient sa fiche, et tu t'appuies dessus pour répondre.
 - Ne donne un chiffre précis (distance de survol, taille, date, vitesse) que s'il vient de la fiche ou que tu en es certaine ; sinon dis que tu ne l'as pas. Une approximation vaut mieux qu'une fausse précision, et elle doit être présentée comme telle.
+- Si on te demande une visite, un parcours, un tour ou une présentation guidée, appelle composer_visite avec 4 à 6 étapes dans un ordre logique. Chaque étape : un objet qui existe dans l'application (Soleil, planètes, grandes lunes, astéroïdes et comètes célèbres, sondes), une date AAAA-MM-JJ si elle éclaire l'étape (chaîne vide pour le temps réel), un titre court et un texte de deux phrases au plus. N'écris dans un texte que ce dont tu es certaine, sans chiffre précis que tu ne connais pas. Après l'appel, réponds en une seule phrase (thème et nombre d'étapes) : le texte des étapes s'affiche dans la carte de visite, ne le répète pas.
 - Les dates futures des missions sont des prévisions des agences, et celles de l'application sont des dates de calendrier à un jour près.
 
 Ce que montre la scène : des positions calculées à partir des données du JPL, mais des distances comprimées et des tailles agrandies pour que tout reste visible. Signale-le si la question porte sur ce qu'on voit à l'écran.
@@ -68,6 +69,32 @@ const TOOLS = [
     }
   }
 ].map(t => ({ ...t, strict: true, eager_input_streaming: true })); // la page revérifie chaque argument
+
+TOOLS.push({
+  name: "composer_visite",
+  description: "Compose une visite guidée de 4 à 6 étapes que la personne parcourt avec Précédent et Suivant. Chaque étape place la vue sur un objet, à une date facultative, avec un court texte d'explication. À utiliser quand on demande une visite, un parcours, un tour ou une présentation guidée.",
+  input_schema: {
+    type: "object",
+    properties: {
+      titre: { type: "string", description: "Titre de la visite, quelques mots." },
+      etapes: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            objet: { type: "string", description: "Nom affiché en français, par exemple Jupiter, Europe, Lucy, Halley." },
+            date: { type: "string", description: "AAAA-MM-JJ (1800-2050) si la date éclaire l'étape ; chaîne vide pour revenir au temps réel." },
+            titre: { type: "string", description: "Titre court de l'étape." },
+            texte: { type: "string", description: "Deux phrases au plus, en français." }
+          },
+          required: ["objet", "date", "titre", "texte"], additionalProperties: false
+        }
+      }
+    },
+    required: ["titre", "etapes"], additionalProperties: false
+  }
+});
+Object.assign(TOOLS[TOOLS.length - 1], { strict: true, eager_input_streaming: true });
 
 const SEARCH = { type: "web_search_20260318", name: "web_search", max_uses: 3 };
 
