@@ -10,7 +10,11 @@ const DEFAULT_MODEL = "claude-opus-5-5";
 const DEFAULT_MODEL_OPENROUTER = "anthropic/claude-opus-5.5";
 /* OpenRouter : même format de requête que l'API Anthropic, adresse et authentification différentes.
    La recherche web d'Anthropic n'y est pas garantie : elle reste réservée à l'accès direct. */
-const viaOpenRouter = env => !env.ANTHROPIC_API_KEY && !!env.OPENROUTER_API_KEY;
+/* Une clé OpenRouter commence par « sk-or- » : elle est reconnue même si elle a été rangée sous le nom ANTHROPIC_API_KEY. */
+function keys(env) {
+  const misplaced = /^sk-or-/.test(env.ANTHROPIC_API_KEY || "");
+  return { anthropic: misplaced ? "" : env.ANTHROPIC_API_KEY || "", openrouter: env.OPENROUTER_API_KEY || (misplaced ? env.ANTHROPIC_API_KEY : "") };
+}
 
 /* Consignes fixes : rien de variable ici (le cache des requêtes en dépend). La date et l'objet regardé
    arrivent avec chaque question, dans un bloc <scene>. */
@@ -98,13 +102,15 @@ function validMessages(list) {
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 export async function onRequestGet({ env }) {
-  return json({ ready: !!(env.ANTHROPIC_API_KEY || env.OPENROUTER_API_KEY) });
+  const k = keys(env);
+  return json({ ready: !!(k.anthropic || k.openrouter) });
 }
 
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("Origin");
   if (!origin || new URL(origin).host !== new URL(request.url).host) return json({ code: "origin" }, 403);
-  if (!env.ANTHROPIC_API_KEY && !env.OPENROUTER_API_KEY) return json({ code: "config" }, 503);
+  const k = keys(env);
+  if (!k.anthropic && !k.openrouter) return json({ code: "config" }, 503);
   if (tooMany(request.headers.get("CF-Connecting-IP") || "local")) return json({ code: "limit" }, 429);
 
   let body;
@@ -115,12 +121,12 @@ export async function onRequestPost({ request, env }) {
   } catch { return json({ code: "bad" }, 400); }
   if (!validMessages(body.messages)) return json({ code: "bad" }, 400);
 
-  const router = viaOpenRouter(env);
+  const router = !k.anthropic;
   const model = env.VEGA_MODEL || (router ? DEFAULT_MODEL_OPENROUTER : DEFAULT_MODEL);
   const client = router
-    ? new Anthropic({ baseURL: env.OPENROUTER_BASE_URL || "https://openrouter.ai/api", apiKey: null, authToken: env.OPENROUTER_API_KEY,
+    ? new Anthropic({ baseURL: env.OPENROUTER_BASE_URL || "https://openrouter.ai/api", apiKey: null, authToken: k.openrouter,
         defaultHeaders: { "HTTP-Referer": new URL(request.url).origin, "X-Title": "Almageste" } })
-    : new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined });
+    : new Anthropic({ apiKey: k.anthropic, baseURL: env.ANTHROPIC_BASE_URL || undefined });
   const params = {
     model,
     max_tokens: 6000,
