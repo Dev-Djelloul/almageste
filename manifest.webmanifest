@@ -20,6 +20,6 @@
   ],
   "shortcuts": [
     { "name": "Univers 3D", "url": "/index.html?source=shortcut", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Astrologie : thème natal", "url": "/atelier.html?source=shortcut", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Astrologie : thème natal", "url": "/tetrabible.html?source=shortcut", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

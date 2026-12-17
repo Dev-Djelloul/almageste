@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tétrabible · Almageste</title>
+<meta name="theme-color" content="#0c1224">
+<meta name="description" content="La Tétrabible, l'astrologie d'Almageste : thème natal, transits, progressions, retour solaire, synastrie et composite, calculés avec les éphémérides de la NASA.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Almageste">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Literata:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tetrabible.css?v=1">
+</head>
+<body class="tb">
+
+<header class="tb-top">
+  <a class="tb-brand" href="index.html" title="Revenir à l'univers 3D" aria-label="Almageste, revenir à l'accueil">
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="32" cy="32" rx="24" ry="11" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55" transform="rotate(-20 32 32)"/><path d="M58 32H53M50.38 50.38L46.85 46.85M32 58V53M13.62 50.38L17.15 46.85M6 32H11M13.62 13.62L17.15 17.15M32 6V11M50.38 13.62L46.85 17.15" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="32" cy="32" r="1.8" fill="currentColor"/><circle cx="49" cy="22.5" r="2.4" fill="currentColor"/></svg>
+    <span class="tb-brand-word">Almageste</span>
+  </a>
+  <span class="tb-crumb" aria-hidden="true">›</span>
+  <h1 class="tb-title">Tétrabible</h1>
+  <nav class="tb-links" aria-label="Autres espaces">
+    <a href="index.html">Univers 3D</a>
+    <a href="atelier.html" title="Atlas, astronomie, histoire et quiz">Bibliothèque</a>
+  </nav>
+  <div class="tb-actions">
+    <button type="button" class="tb-btn" id="btn-side" aria-controls="side" aria-expanded="false">Profils</button>
+    <button type="button" class="tb-btn" id="btn-settings">Réglages</button>
+    <button type="button" class="tb-btn" id="btn-print" title="Imprimer ou enregistrer en PDF">PDF</button>
+  </div>
+</header>
+
+<div class="tb-app">
+  <aside class="tb-side" id="side" aria-label="Profils">
+    <div class="tb-side-head"><h2>Profils</h2><button type="button" class="tb-btn tb-btn-gold" id="btn-new">+ Nouveau</button></div>
+    <ul class="tb-profiles" id="profiles"></ul>
+    <p class="tb-side-note">Vos profils restent sur cet appareil (stockage du navigateur). Rien n'est envoyé à un serveur, hormis le nom de ville tapé pour trouver ses coordonnées.</p>
+  </aside>
+
+  <main class="tb-main" id="main">
+    <div class="tb-modes" id="modes" role="tablist" aria-label="Type de lecture"></div>
+    <div class="tb-context" id="context"></div>
+    <div class="tb-stage" id="stage">
+      <figure class="tb-wheel" id="wheel" aria-live="polite"></figure>
+      <section class="tb-panel" id="panel"></section>
+    </div>
+    <p class="tb-foot">L'astrologie est un langage symbolique, sans valeur prédictive démontrée : la Tétrabible sert à le lire et à le comprendre. Les positions sont calculées à partir des éphémérides publiques de la NASA (VSOP87 et séries de Meeus, comparées à JPL Horizons : écarts de quelques secondes d'arc). Le nom vient du traité d'astrologie de Ptolémée, auteur de l'<em>Almageste</em>.</p>
+  </main>
+</div>
+
+<dialog id="dlg-profile" class="tb-dlg">
+  <form method="dialog" id="form-profile" autocomplete="off">
+    <h2 id="dlg-profile-title">Nouveau profil</h2>
+    <label>Nom ou prénom<input type="text" id="p-name" required maxlength="40" placeholder="Prénom, surnom…"></label>
+    <div class="row">
+      <label>Date de naissance<input type="date" id="p-date" required min="1885-01-01" max="2099-12-31"></label>
+      <label>Heure locale<input type="time" id="p-time" value="12:00"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="p-unknown"> Heure inconnue <small>(thème calculé à midi, sans maisons ni angles)</small></label>
+    <label id="p-source-wrap">Source de l'heure
+      <select id="p-source">
+        <option value="AA">Acte de naissance ou état civil (la plus fiable)</option>
+        <option value="A">Document familial (carnet de santé, faire-part)</option>
+        <option value="B">Souvenir de la personne ou de ses proches</option>
+        <option value="C">Incertaine, à environ une heure près</option>
+      </select>
+    </label>
+    <label>Lieu de naissance
+      <div class="city">
+        <input type="text" id="p-city" role="combobox" aria-expanded="false" aria-controls="p-city-list" placeholder="Tapez une ville…">
+        <ul id="p-city-list" class="city-list" role="listbox"></ul>
+      </div>
+    </label>
+    <p class="hint" id="p-zone"></p>
+    <details class="manual">
+      <summary>Coordonnées et fuseau à la main</summary>
+      <div class="row">
+        <label>Latitude<input type="number" id="p-lat" step="0.0001" min="-90" max="90"></label>
+        <label>Longitude<input type="number" id="p-lon" step="0.0001" min="-180" max="180"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="p-manual-tz"> Régler le décalage horaire moi-même</label>
+      <label>Décalage avec le temps universel (en heures, Est positif)<input type="number" id="p-off" step="0.25" min="-12" max="14" value="0"></label>
+    </details>
+    <p class="err" id="p-err" role="alert"></p>
+    <div class="dlg-actions">
+      <button type="button" class="tb-btn tb-btn-danger" id="p-delete" hidden>Supprimer</button>
+      <span class="grow"></span>
+      <button type="button" class="tb-btn" id="p-cancel">Annuler</button>
+      <button type="submit" class="tb-btn tb-btn-gold" id="p-save">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-settings" class="tb-dlg">
+  <form method="dialog" id="form-settings">
+    <h2>Réglages</h2>
+    <label>Système de maisons<select id="s-houses"></select></label>
+    <fieldset><legend>Orbes des aspects</legend>
+      <label class="check"><input type="radio" name="s-orb" value="serre"> Serrés</label>
+      <label class="check"><input type="radio" name="s-orb" value="classique"> Classiques</label>
+      <label class="check"><input type="radio" name="s-orb" value="large"> Larges</label>
+    </fieldset>
+    <label class="check"><input type="checkbox" id="s-minor"> Afficher les aspects mineurs (quinconce, semi-sextile, semi-carré, sesqui-carré)</label>
+    <div class="dlg-actions"><span class="grow"></span><button type="submit" class="tb-btn tb-btn-gold">Fermer</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="js/tetrabible.js?v=1"></script>
+<script type="module" src="js/pwa.js?v=1"></script>
+</body>
+</html>

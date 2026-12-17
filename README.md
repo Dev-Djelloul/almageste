@@ -1,6 +1,6 @@
 # Almageste
 
-Un atelier web en français pour calculer un thème natal, le lire pas à pas, suivre les transits du jour, et remonter à l'histoire de l'astrologie.
+Un site en français : un univers 3D du système solaire, la **Tétrabible** (astrologie calculée avec des éphémérides de précision) et une bibliothèque (atlas, astronomie, histoire, quiz).
 
 ## Sections
 
@@ -14,7 +14,13 @@ Un atelier web en français pour calculer un thème natal, le lire pas à pas, s
 - **Histoire** — frise chronologique, de la Mésopotamie à aujourd'hui.
 - **Quiz** — cinq questions pour vérifier ce qui est retenu.
 
-## Calculs
+## Tétrabible (`tetrabible.html`)
+
+Thème natal, transits (avec dates exactes sur 90 jours), progressions secondaires, révolution solaire, synastrie, thème composite et ciel du moment. Profils enregistrés dans le navigateur (aucun compte), heure de naissance avec sa source (état civil, souvenir…) ou inconnue (thème sans maisons), export PDF par impression, lien « Voir ce ciel dans le système solaire » (`index.html?date=AAAA-MM-JJThh:mm`).
+
+Moteur (`js/ephemeris.js`, `js/astro-core.js`) : VSOP87D tronqué à 2·10⁻⁷ pour le Soleil et les planètes, séries de Meeus pour la Lune, le nœud et Lilith (Pluton : série de Meeus), Chiron interpolé d'une table JPL Horizons 1900–2100 (`server/build-chiron.mjs`), nutation, aberration, ΔT. Vérifié contre JPL Horizons (longitudes apparentes, 7 dates de 1925 à 2040) : écart maximal 6″ (Lune), Chiron 0,2″, planètes ≤ 2″, Pluton 4,5″. Maisons : Placidus, Regiomontanus, Porphyre, égales, signes entiers (vérifiées pour leur cohérence interne, pas contre une référence externe ; Koch et Campanus ne sont pas proposés). Fuseaux : base IANA du navigateur, avec saisie manuelle du décalage pour les dates anciennes. Recherche de ville : `functions/api/geo.js` (relais Open-Meteo), liste locale de secours. Sans licence Swiss Ephemeris.
+
+## Calculs de la bibliothèque
 
 Les positions planétaires utilisent les éléments orbitaux képlériens approchés du JPL (valables entre 1800 et 2050). La Lune utilise une série simplifiée de Meeus. Les maisons sont des maisons égales à partir de l'Ascendant (pas de système Placidus).
 

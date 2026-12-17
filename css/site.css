@@ -917,3 +917,7 @@ td.num { text-align: right; }
 body.iss-open .pwa-install, .hero-cmp ~ .pwa-install { display: none; }
 @media (max-width: 820px) { .pwa-install { bottom: 78px; } }
 @media (display-mode: standalone) { .pwa-install { display: none; } }
+
+/* Bandeau de la bibliothèque : renvoie vers la Tétrabible */
+.tb-banner { max-width: 1120px; margin: 0 auto; padding: 12px 16px; font: 14px/1.55 var(--ui); color: var(--muted); border-bottom: 1px solid var(--line); background: rgba(215,178,116,0.07); }
+.tb-banner strong { color: var(--gold); } .tb-banner a { color: var(--gold); }

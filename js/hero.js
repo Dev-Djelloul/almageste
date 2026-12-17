@@ -1805,6 +1805,12 @@
       if (!compare.isOpen() && !document.body.classList.contains("iss-open")) composer.render(); // la scène, cachée, n'est pas redessinée
     }
     requestAnimationFrame(animate);
+    /* Lien depuis la Tétrabible : ?date=AAAA-MM-JJThh:mm montre le ciel de cet instant (1800–2050), en pause. */
+    const wanted = Date.parse(new URLSearchParams(location.search).get("date") || "");
+    if (isFinite(wanted) && wanted > Date.UTC(1800, 0, 1) && wanted < Date.UTC(2050, 11, 31)) {
+      hero.classList.add("revealed");
+      goToDate(wanted / 86400000 + 2440587.5);
+    }
   } catch (err) {
     hero.classList.add("no-3d");
     document.getElementById("hero-enter")?.remove();
