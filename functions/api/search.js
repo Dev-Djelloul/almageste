@@ -52,7 +52,7 @@ export async function onRequestPost({ request, env }) {
       const u = a?.url_citation;
       if (a?.type === "url_citation" && u && /^https?:\/\//.test(u.url || "") && !seen.has(u.url) && sources.length < 5) { seen.add(u.url); sources.push({ url: u.url, title: String(u.title || "").slice(0, 120) }); }
     });
-    if (!text) return json({ code: "empty" }, 424);
+    if (!text) return json({ code: "empty", why: JSON.stringify(data).slice(0, 700) }, 424);
     return json({ text, sources });
   } catch (e) { return json({ code: "server", why: String(e && e.message || e).slice(0, 160) }, 424); }
 }
