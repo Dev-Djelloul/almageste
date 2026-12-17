@@ -32,7 +32,8 @@ export async function onRequestPost({ request, env }) {
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, "HTTP-Referer": new URL(request.url).origin, "X-Title": "Almageste" },
       body: JSON.stringify({
         model: env.SEARCH_MODEL || "anthropic/claude-haiku-5.5",
-        max_tokens: 700,
+        max_tokens: 2500,
+        reasoning: { effort: "low" },
         plugins: [{ id: "web", max_results: 5 }],
         messages: [
           { role: "system", content: "Tu réponds à une recherche web sur l'astronomie, l'exploration spatiale ou l'histoire du ciel. Résume en français, en six phrases au plus, les faits trouvés avec leurs dates et le nom de la source (agence, site). N'invente rien : si les résultats ne tranchent pas, dis-le." },
