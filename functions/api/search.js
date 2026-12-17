@@ -40,7 +40,10 @@ export async function onRequestPost({ request, env }) {
         ]
       })
     });
-    if (!res.ok) return json({ code: res.status === 401 || res.status === 402 ? "config" : "server" }, 502);
+    if (!res.ok) {
+      const why = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 240); // message d'OpenRouter : ne contient jamais la clé
+      return json({ code: res.status === 401 || res.status === 402 ? "config" : "server", upstream: res.status, why }, 424);
+    }
     const data = await res.json();
     const msg = data.choices?.[0]?.message || {};
     const text = String(msg.content || "").trim().slice(0, 1800);
@@ -49,7 +52,7 @@ export async function onRequestPost({ request, env }) {
       const u = a?.url_citation;
       if (a?.type === "url_citation" && u && /^https?:\/\//.test(u.url || "") && !seen.has(u.url) && sources.length < 5) { seen.add(u.url); sources.push({ url: u.url, title: String(u.title || "").slice(0, 120) }); }
     });
-    if (!text) return json({ code: "empty" }, 502);
+    if (!text) return json({ code: "empty" }, 424);
     return json({ text, sources });
-  } catch { return json({ code: "server" }, 502); }
+  } catch (e) { return json({ code: "server", why: String(e && e.message || e).slice(0, 160) }, 424); }
 }
