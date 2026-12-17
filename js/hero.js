@@ -25,7 +25,7 @@
     const { missionHtml } = await import("./missions.js?v=2");
     const { BUILDERS, stripFrames } = await import("./craftmodels.js?v=1");
     const { createMenu } = await import("./menu.js?v=1");
-    const { setupCompanion } = await import("./companion.js?v=9");
+    const { setupCompanion } = await import("./companion.js?v=10");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
@@ -1464,6 +1464,15 @@
     }
     const companion = setupCompanion(hero, {
       context: sceneContext,
+      /* Capture de la vue 3D (sans les étiquettes HTML), réduite pour l'envoi à Véga. */
+      snapshot(maxSide = 1400, quality = 0.85) {
+        composer.render(); // le tampon n'est valide que dans la tâche qui vient de dessiner
+        const s = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(canvas.width * s)); cv.height = Math.max(1, Math.round(canvas.height * s));
+        cv.getContext("2d").drawImage(canvas, 0, 0, cv.width, cv.height);
+        return cv.toDataURL("image/jpeg", quality);
+      },
       has: query => !!findObject(query),
       goTo(query) {
         const item = findObject(query);
