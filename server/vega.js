@@ -105,7 +105,10 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 
 export async function onRequestGet({ env }) {
   const k = keys(env);
-  return json({ ready: !!(k.anthropic || k.openrouter) });
+  const ready = !!(k.anthropic || k.openrouter);
+  /* Sans clé, on dit seulement pourquoi (jamais la valeur) : aide à régler la configuration. */
+  const names = ["ANTHROPIC_API_KEY", "OPENROUTER_API_KEY"].filter(n => n in env);
+  return json(ready ? { ready } : { ready, why: names.length ? "clé présente mais vide : " + names.join(", ") : "aucune clé reçue" });
 }
 
 export async function onRequestPost({ request, env }) {
