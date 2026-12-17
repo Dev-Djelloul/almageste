@@ -19,11 +19,11 @@
     const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
     const { mergeVertices } = await import("three/addons/utils/BufferGeometryUtils.js");
     const { EPHEM } = await import("./ephem.js?v=1");
-    const { createCompare } = await import("./compare.js?v=2");
+    const { createCompare } = await import("./compare.js?v=3");
     const { createExtras } = await import("./extras.js?v=8");
     const { setupTimeDock } = await import("./timedock.js?v=1");
     const { missionHtml } = await import("./missions.js?v=2");
-    const { BUILDERS, stripFrames } = await import("./craftmodels.js?v=1");
+    const { BUILDERS, stripFrames, NASA_CRAFT } = await import("./craftmodels.js?v=1");
     const { createMenu } = await import("./menu.js?v=1");
     const { setupCompanion } = await import("./companion.js?v=17");
 
@@ -1367,6 +1367,7 @@
     const AU_KM = 1.495978707e8;
     COMPARE_ITEMS.push(...extras.compareItems);
     function positionAU(key) {
+      if (key === "sc~iss") key = "Terre"; // la station orbite autour de la Terre : on la place à la Terre
       if (extras.has(key)) return extras.positionAU(key, positionAU) || [0, 0, 0];
       const base = key.split(":")[0];
       if (base === "Soleil") return [0, 0, 0];
@@ -1376,6 +1377,7 @@
       return sample(base, simJD);
     }
     function distanceBetween(ka, kb) {
+      if ([ka, kb].sort().join("+") === "Terre+sc~iss") return { text: () => "≈ 420 km (altitude de l'orbite)", note: "La station tourne autour de la Terre, à 400–420 km d'altitude" };
       const [pa, ia] = ka.split(":"), [pb, ib] = kb.split(":");
       if (extras.has(ka) || extras.has(kb)) {
         const a = positionAU(ka), c = positionAU(kb);
@@ -1406,6 +1408,19 @@
       COMPARE_ITEMS.push({ key: s.key, label: s.name, group: "Sondes", sizeM: s.realLengthM, type: "Sonde spatiale", model: holder });
       compare.refresh();
     }
+
+    /* La Station spatiale internationale (modèle officiel de la NASA) rejoint le comparateur : 109 m d'envergure. */
+    gltfLoader.load(NASA_CRAFT.iss, gltf => {
+      const model = gltf.scene;
+      stripFrames(model);
+      const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
+      model.position.sub(box.getCenter(new THREE.Vector3()));
+      const scaled = new THREE.Group(); scaled.add(model);
+      scaled.scale.setScalar(109 / Math.max(size.x, size.y, size.z)); // le modèle est ramené à l'envergure réelle : 109 m
+      const holder = new THREE.Group(); holder.add(scaled);
+      COMPARE_ITEMS.push({ key: "sc~iss", label: "Station spatiale internationale", group: "Satellites et stations", sizeM: 109, statLabel: "Envergure", type: "Station spatiale habitée", model: holder });
+      compare.refresh();
+    }, undefined, () => { /* échec silencieux : la station reste absente du comparateur */ });
 
     /* Place la scène à une date, en pause (événements de mission, actualités). */
     function goToDate(jd) {
@@ -1668,12 +1683,12 @@
       menu.close(); compare.close();
       const btn = toolbar.querySelector("#tool-iss");
       btn.classList.add("is-active");
-      try { const m = await import("./iss.js?v=10"); return await m.openISS(hero, view); }
+      try { const m = await import("./iss.js?v=11"); return await m.openISS(hero, view); }
       finally { btn.classList.remove("is-active"); }
     };
     toolbar.querySelector("#tool-iss").addEventListener("click", () => { showISS("orbite").catch(() => {}); });
     let issWarm = false;
-    const warmISS = () => { if (issWarm) return; issWarm = true; import("./iss.js?v=10").then(m => m.preloadISS()).catch(() => { issWarm = false; }); };
+    const warmISS = () => { if (issWarm) return; issWarm = true; import("./iss.js?v=11").then(m => m.preloadISS()).catch(() => { issWarm = false; }); };
     ["pointerenter", "focus", "touchstart"].forEach(ev => toolbar.querySelector("#tool-iss").addEventListener(ev, warmISS, { passive: true }));
     /* ISS en 3D autour de la Terre : maquette (échelle volontairement agrandie, ~2500×) sur son orbite réelle
        (inclinaison 51,6°, période 92,9 min, rythmée par l'horloge de la scène). Position schématique :

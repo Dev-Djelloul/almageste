@@ -98,8 +98,8 @@ export function createCompare({ THREE, hero, items, loadTex, moonColor, distance
   function facts() {
     const [a, b] = sides.map(s => s.item);
     sides.forEach((s, i) => {
-      const it = s.item, probe = it.group === "Sondes";
-      const size = probe ? "Longueur <strong>" + fmtKm(it.sizeM / 1000) + "</strong>" : "Rayon <strong>" + fmtKm(radiusKm(it)) + "</strong>";
+      const it = s.item, probe = !!it.model;
+      const size = probe ? (it.statLabel === "Envergure" ? "Envergure" : "Longueur") + " <strong>" + fmtKm(it.sizeM / 1000) + "</strong>" : "Rayon <strong>" + fmtKm(radiusKm(it)) + "</strong>";
       const k = b.sizeM / a.sizeM, big = n => "<strong>" + Math.round(Number(n.toPrecision(2))).toLocaleString("fr-FR") + " fois</strong> ";
       const compared = k < 0.01 ? big(1 / k) + "plus petit que " + a.label : k > 100 ? big(k) + "plus grand que " + a.label : "<strong>" + fmt(k, 2) + " ×</strong> " + a.label;
       const rel = i ? "<br><span class=\"cmp-rel\">" + compared + "</span>" : "";
