@@ -22,10 +22,10 @@ const nf1 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFr
 const nf2 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const VIEWS = {
-  terre: { label: "Terre", hint: "Globe entier : faites-le tourner à la souris ou au doigt." },
-  orbite: { label: "Orbite", hint: "La caméra suit la station. Glisser : tourner · molette ou pincement : zoomer." },
-  station: { label: "Station", hint: "Maquette simplifiée vue de près. Glisser : tourner · molette : zoomer." },
-  cupola: { label: "Cupola", hint: "Le point de vue des astronautes. Glisser : regarder autour · molette : champ de vision." }
+  terre: { label: "Terre", hint: "Le globe entier, avec la trajectoire de la station." },
+  orbite: { label: "Orbite", hint: "La caméra suit la station sur son orbite." },
+  station: { label: "Station", hint: "La station vue de près (maquette simplifiée)." },
+  cupola: { label: "Cupola", hint: "Le point de vue des astronautes depuis la Cupola." }
 };
 
 const scripts = new Map();
@@ -164,7 +164,6 @@ function buildDom(hero) {
       '<form class="iss-pass-form" id="iss-pass-form"><input id="iss-pass-in" inputmode="decimal" placeholder="ou latitude, longitude (48.85, 2.35)" aria-label="Latitude et longitude"><button type="submit">OK</button></form>' +
       '<div class="iss-pass-out" id="iss-pass-out"></div>' +
     '</aside>' +
-    '<div class="iss-hint" id="iss-hint"></div>' +
     '<footer class="iss-foot">' +
       '<div class="iss-time">' +
         '<button type="button" data-rate="1" class="is-on" title="Temps réel">Direct</button>' +
@@ -184,7 +183,7 @@ function buildDom(hero) {
   const tabs = root.querySelector(".iss-views");
   Object.entries(VIEWS).forEach(([k, v]) => {
     const b = document.createElement("button");
-    b.type = "button"; b.dataset.view = k; b.setAttribute("role", "tab"); b.textContent = v.label;
+    b.type = "button"; b.dataset.view = k; b.setAttribute("role", "tab"); b.textContent = v.label; b.title = v.hint;
     tabs.appendChild(b);
   });
   return root;
@@ -361,7 +360,6 @@ function setView(name) {
   state.ctx.issEntity.label.show = name !== "station";
   state.root.querySelector(".iss-cupola").hidden = name !== "cupola";
   state.root.querySelectorAll(".iss-views button").forEach(b => { const on = b.dataset.view === name; b.classList.toggle("is-on", on); b.setAttribute("aria-selected", on); });
-  $("iss-hint").textContent = VIEWS[name].hint;
   if (name === "terre") {
     const p = state.ctx.cur;
     v.camera.flyTo({ destination: C.Cartesian3.fromDegrees(p ? p.lon : 0, p ? p.lat : 20, 2.6e7), duration: prev ? 1.4 : 0 });
@@ -441,14 +439,26 @@ function showPasses(lat, lon, label) {
     "<li><b>" + fmt(p.visStart) + "</b><span>De " + compass(p.visStartAz) + " à " + compass(p.visEndAz) + " · hauteur max " + Math.round(p.max) + "° · " + fmtDur(p.visEnd - p.visStart + 20000) + "</span></li>").join("") + "</ol>" +
     "<p class='iss-small'>Calcul d'après les éléments orbitaux ; fiable pour quelques jours.</p>";
 }
+async function approxLocate(why) {
+  const out = $("iss-pass-out");
+  try {
+    const r = await fetch("/api/where"); if (!r.ok) throw 0;
+    const d = await r.json(); if (!isFinite(d.lat)) throw 0;
+    showPasses(d.lat, d.lon, "près de " + (d.city || "chez vous") + " (position approximative)");
+  } catch {
+    out.innerHTML = "<p>" + why + " Saisissez latitude et longitude ci-dessus (par exemple 48.85, 2.35).</p>";
+  }
+}
 function locate() {
   const out = $("iss-pass-out");
-  if (!navigator.geolocation) { out.innerHTML = "<p>La localisation n'est pas disponible ici : saisissez latitude et longitude.</p>"; return; }
-  out.innerHTML = "<p>Localisation en cours… le navigateur va vous demander l'autorisation. La position reste dans votre navigateur.</p>";
+  if (!navigator.geolocation) { approxLocate("La localisation précise n'est pas disponible ici."); return; }
+  out.innerHTML = "<p>Localisation en cours… le navigateur peut vous demander l'autorisation. La position reste dans votre navigateur.</p>";
   navigator.geolocation.getCurrentPosition(
     pos => showPasses(pos.coords.latitude, pos.coords.longitude, "chez vous"),
-    () => { out.innerHTML = "<p>Localisation refusée ou indisponible : saisissez latitude et longitude ci-dessus.</p>"; },
-    { timeout: 12000, maximumAge: 600000 });
+    err => approxLocate(err && err.code === 1
+      ? "La localisation précise est bloquée (autorisation du site, ou service de localisation du système)."
+      : "Votre appareil n'a pas pu donner sa position précise."),
+    { timeout: 20000, maximumAge: 600000 });
 }
 
 /* ---- Ouverture / fermeture ---- */

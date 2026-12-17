@@ -1664,7 +1664,7 @@
     const showISS = async (view) => {
       const btn = toolbar.querySelector("#tool-iss");
       btn.classList.add("is-active");
-      try { const m = await import("./iss.js?v=6"); return await m.openISS(hero, view); }
+      try { const m = await import("./iss.js?v=7"); return await m.openISS(hero, view); }
       finally { btn.classList.remove("is-active"); }
     };
     toolbar.querySelector("#tool-iss").addEventListener("click", () => { showISS("orbite").catch(() => {}); });
