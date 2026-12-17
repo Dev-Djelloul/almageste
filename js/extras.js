@@ -4,7 +4,7 @@ import { SMALL, MOONS_ALL, CRAFT, CRAFT_EPHEM } from "./catalog.js?v=2";
 import { createShapes, NASA_SHAPES } from "./shapes.js?v=5";
 import { SB } from "./smallbodies.js?v=1";
 import { NASA_CRAFT, BUILDERS, stripFrames } from "./craftmodels.js?v=1";
-import { missionHtml } from "./missions.js?v=1";
+import { missionHtml } from "./missions.js?v=2";
 import { SMALL_DESC, RELATED_CRAFT, FAMILY, ORBIT_CLASS } from "./smallfacts.js?v=2";
 
 const D = Math.PI / 180;
@@ -148,21 +148,27 @@ export function createExtras(ctx) {
     lines.push(line);
     return line;
   }
-  function smallOrbit(el, color) {
+  function orbitPoints(el, count) {
     const [e, q, i, Om, w] = el, pts = [];
     const at = (x, y) => eclToScene(toEcliptic(x, y, i, Om, w));
     if (e < 0.97) {
       const a = q / (1 - e), b = a * Math.sqrt(1 - e * e);
-      for (let n = 0; n < 361; n++) { const E = n / 360 * 2 * Math.PI; pts.push(at(a * (Math.cos(E) - e), b * Math.sin(E))); }
+      for (let n = 0; n <= count; n++) { const E = n / count * 2 * Math.PI; pts.push(at(a * (Math.cos(E) - e), b * Math.sin(E))); }
     } else { // orbite très allongée ou ouverte : on s'arrête à 190 UA
       const p = q * (1 + e), c = (p / 190 - 1) / e;
       const nuMax = Math.acos(Math.max(-1, Math.min(1, c)));
-      for (let n = 0; n <= 360; n++) {
-        const nu = -nuMax + n / 360 * 2 * nuMax, r = p / (1 + e * Math.cos(nu));
+      for (let n = 0; n <= count; n++) {
+        const nu = -nuMax + n / count * 2 * nuMax, r = p / (1 + e * Math.cos(nu));
         pts.push(at(r * Math.cos(nu), r * Math.sin(nu)));
       }
     }
-    return loop(pts, color, 0.45, false);
+    return pts;
+  }
+  /* Orbite de l'objet consulté, plus vive que celles du calque. */
+  function smallOrbit(el, color) {
+    const line = loop(orbitPoints(el, 360), color, 0.65, false);
+    line.userData.small = true;
+    return line;
   }
 
   const worldOf = key => { const b = allBodies[key] || ensure(key); return b.mesh.getWorldPosition(new THREE.Vector3()); };
@@ -309,9 +315,10 @@ export function createExtras(ctx) {
   function setShown(b, on) {
     b.shown = on;
     b.mesh.visible = on;
-    b.parts.forEach(p => { p.userData.shown = on; p.visible = on && orbitsOn; });
+    b.parts.forEach(p => { p.userData.shown = on; p.visible = on && lineOn(p); });
   }
-  let orbitsOn = true;
+  let orbitsOn = true, smallOrbitsOn = true;
+  const lineOn = l => l.userData.small ? smallOrbitsOn : orbitsOn;
 
   /* À la sélection : montre l'objet choisi, ses lunes ou son hôte ; masque les autres. */
   function focus(key) {
@@ -331,10 +338,23 @@ export function createExtras(ctx) {
   /* Nuage discret : tous les petits corps à leur place à la date affichée. */
   const cloudGeo = new THREE.BufferGeometry();
   cloudGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(SMALL.length * 3), 3));
-  const cloud = new THREE.Points(cloudGeo, new THREE.PointsMaterial({ color: 0x9a927f, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0.7 }));
+  const cloud = new THREE.Points(cloudGeo, new THREE.PointsMaterial({ color: 0xc9bfa6, size: 3.2, sizeAttenuation: false, transparent: true, opacity: 0.9 }));
   cloud.frustumCulled = false;
   scene.add(cloud);
   let cloudJD = -1e9;
+
+  /* Calque des orbites : toutes les courbes en un seul objet, discrètes. */
+  const orbitPos = [], orbitCol = [];
+  SMALL.forEach(s => {
+    const c = new THREE.Color(s.t === "comet" ? 0x8fefff : s.t === "dwarf" ? 0xd9c7a8 : 0x9c8a6c), pts = orbitPoints(s.el, 240);
+    for (let n = 1; n < pts.length; n++) [pts[n - 1], pts[n]].forEach(v => { orbitPos.push(v.x, v.y, v.z); orbitCol.push(c.r, c.g, c.b); });
+  });
+  const orbitGeo = new THREE.BufferGeometry();
+  orbitGeo.setAttribute("position", new THREE.Float32BufferAttribute(orbitPos, 3));
+  orbitGeo.setAttribute("color", new THREE.Float32BufferAttribute(orbitCol, 3));
+  const allOrbits = new THREE.LineSegments(orbitGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false }));
+  allOrbits.frustumCulled = false;
+  scene.add(allOrbits);
 
   function update(jd) {
     if (cloud.visible && Math.abs(jd - cloudJD) > 0.2) {
@@ -445,7 +465,8 @@ export function createExtras(ctx) {
   return {
     items, stories: STORIES, compareItems, lines, cloud,
     has: key => !!entries[key], ensure, focus, update, info, positionAU,
-    setOrbits(on) { orbitsOn = on; lines.forEach(l => { l.visible = on && !!l.userData.shown; }); },
+    setOrbits(on) { orbitsOn = on; lines.forEach(l => { l.visible = lineOn(l) && !!l.userData.shown; }); },
+    setSmallOrbits(on) { smallOrbitsOn = on; allOrbits.visible = on; lines.forEach(l => { l.visible = lineOn(l) && !!l.userData.shown; }); },
     refreshCloud() { cloudJD = -1e9; }
   };
 }

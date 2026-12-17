@@ -1,5 +1,6 @@
 /* Grandes étapes des missions, façon « Events » de NASA Eyes.
-   Chaque étape : [date ISO (jour, mois ou année), intitulé, clé de la cible dans la scène, nom affiché]. */
+   Chaque étape : [date ISO (jour, mois ou année), intitulé, clé de la cible dans la scène, nom affiché].
+   Dates recoupées en ligne le 17 déc. 2026 (NASA, ESA, JAXA, SwRI) ; les étapes à venir restent prévisionnelles. */
 
 const T = ["Terre", "Terre"], J = ["Jupiter", "Jupiter"], S = ["Saturne", "Saturne"], V = ["Venus", "Vénus"], M = ["Mercure", "Mercure"], MA = ["Mars", "Mars"];
 const sb = (id, name) => ["sb~" + id, name];
@@ -10,7 +11,7 @@ export const MISSIONS = {
   Voyager1: [
     step("1977-09-05", "Lancement", T), step("1979-03-05", "Survol de Jupiter", J), step("1980-11-12", "Survol de Saturne et de Titan", S),
     step("1990-02-14", "Portrait de famille et « point bleu pâle »"), step("2012-08-25", "Entrée dans l'espace interstellaire"),
-    step("2026-11", "À un jour-lumière de la Terre")
+    step("2026-11-18", "À un jour-lumière de la Terre")
   ],
   Voyager2: [
     step("1977-08-20", "Lancement", T), step("1979-07-09", "Survol de Jupiter", J), step("1981-08-25", "Survol de Saturne", S),
@@ -29,7 +30,7 @@ export const MISSIONS = {
   BepiColombo: [
     step("2018-10-20", "Lancement", T), step("2020-04-10", "Survol de la Terre", T), step("2020-10-15", "Premier survol de Vénus", V),
     step("2021-08-10", "Second survol de Vénus", V), step("2021-10-01", "Premier des six survols de Mercure", M),
-    step("2025-01-08", "Sixième survol de Mercure", M), step("2026-11-21", "Arrivée en orbite de Mercure", M), step("2027", "Début de la campagne scientifique", M)
+    step("2025-01-08", "Sixième survol de Mercure", M), step("2026-11-21", "Arrivée en orbite de Mercure", M), step("2026-12-09", "Séparation des deux orbiteurs", M), step("2027-04", "Début de la campagne scientifique", M)
   ],
   EuropaClipper: [
     step("2024-10-14", "Lancement", T), step("2025-03-01", "Survol de Mars", MA), step("2026-12-03", "Survol de la Terre", T),
@@ -43,16 +44,16 @@ export const MISSIONS = {
   Lucy: [
     step("2021-10-16", "Lancement", T), step("2022-10-16", "Survol de la Terre", T), step("2023-11-01", "Survol de Dinkinesh", sb("152830_dinkinesh", "Dinkinesh")),
     step("2024-12-13", "Survol de la Terre", T), step("2025-04-20", "Survol de Donaldjohanson", sb("52246_donaldjohanson", "Donaldjohanson")),
-    step("2027-08-12", "Survol d'Eurybate", sb("3548_eurybates", "Eurybates")), step("2027-09-15", "Survol de Polymèle", sb("15094_polymele", "Polymele")),
+    step("2027-08-11", "Survol d'Eurybate", sb("3548_eurybates", "Eurybates")), step("2027-09-15", "Survol de Polymèle", sb("15094_polymele", "Polymele")),
     step("2028-04-18", "Survol de Leucus", sb("11351_leucus", "Leucus")), step("2028-11-11", "Survol d'Orus", sb("21900_orus", "Orus")),
-    step("2030-12-26", "Survol de la Terre", T), step("2033-03-02", "Survol de Patrocle et Ménétios", sb("617_patroclus", "Patroclus"))
+    step("2030-12-25", "Survol de la Terre", T), step("2033-03-03", "Survol de Patrocle et Ménétios", sb("617_patroclus", "Patroclus"))
   ],
   "sc~psyche": [
-    step("2023-10-13", "Lancement", T), step("2026-05", "Survol de Mars", MA), step("2029-08", "Arrivée autour de Psyché", sb("16_psyche", "16 Psyche"))
+    step("2023-10-13", "Lancement", T), step("2026-05-15", "Survol de Mars", MA), step("2029-08", "Arrivée autour de Psyché", sb("16_psyche", "16 Psyche"))
   ],
   "sc~juice": [
     step("2023-04-14", "Lancement", T), step("2024-08-20", "Survol de la Lune et de la Terre", T), step("2025-08-31", "Survol de Vénus", V),
-    step("2026-09", "Survol de la Terre", T), step("2029-01", "Dernier survol de la Terre", T), step("2031-07", "Arrivée autour de Jupiter", J),
+    step("2026-09-28", "Survol de la Terre", T), step("2029-01", "Dernier survol de la Terre", T), step("2031-07", "Arrivée autour de Jupiter", J),
     step("2034-12", "Mise en orbite de Ganymède", ["Jupiter:Ganymède", "Ganymède"])
   ],
   "sc~hayabusa_2": [

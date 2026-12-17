@@ -20,9 +20,9 @@
     const { mergeVertices } = await import("three/addons/utils/BufferGeometryUtils.js");
     const { EPHEM } = await import("./ephem.js?v=1");
     const { createCompare } = await import("./compare.js?v=2");
-    const { createExtras } = await import("./extras.js?v=5");
+    const { createExtras } = await import("./extras.js?v=6");
     const { setupTimeDock } = await import("./timedock.js?v=1");
-    const { missionHtml } = await import("./missions.js?v=1");
+    const { missionHtml } = await import("./missions.js?v=2");
     const { BUILDERS, stripFrames } = await import("./craftmodels.js?v=1");
     const { createMenu } = await import("./menu.js?v=1");
 
@@ -320,7 +320,7 @@
       { key: "Parker", name: "Parker Solar Probe", launch: "12 août 2018", periodDays: 88.42, color: 0xd87a7a,
         desc: "L'objet qui s'est approché le plus près du Soleil (environ 6,1 millions de km de sa surface). Son orbite très allongée l'y ramène tous les 88 jours et l'éloigne jusque vers l'orbite de Vénus." },
       { key: "BepiColombo", name: "BepiColombo", launch: "20 oct. 2018", color: 0xc9a6e8,
-        desc: "Mission conjointe ESA/JAXA, en orbite autour de Mercure depuis le 21 novembre 2026. L'orbite scientifique est prévue pour 2027." },
+        desc: "Mission conjointe ESA/JAXA, en orbite autour de Mercure depuis le 21 novembre 2026. Ses deux orbiteurs se sont séparés les 9 et 10 décembre ; la campagne scientifique doit débuter en avril 2027." },
       { key: "EuropaClipper", name: "Europa Clipper", launch: "14 oct. 2024", color: 0x7ac9e8,
         desc: "En route vers Jupiter pour étudier l'océan sous la glace d'Europe. Survols de Mars (mars 2025) et de la Terre (déc. 2026) effectués ; arrivée prévue en 2030." },
       { key: "Lucy", name: "Lucy", launch: "16 oct. 2021", color: 0xe8d27a,
@@ -943,7 +943,7 @@
         <ul class="hero-about-legend">
           <li><span class="hero-about-swatch" style="color:var(--gold)"></span>Planètes et lunes</li>
           <li><span class="hero-about-swatch" style="color:var(--amber)"></span>Sondes spatiales</li>
-          <li><span class="hero-about-swatch line" style="color:var(--line)"></span>Orbites des planètes et des lunes</li>
+          <li><span class="hero-about-swatch line" style="color:var(--line)"></span>Orbites des planètes, des lunes, des astéroïdes et des comètes</li>
           <li><span class="hero-about-swatch line" style="color:var(--amber)"></span>Trajectoires des sondes (JPL Horizons)</li>
           <li><span class="hero-about-swatch line" style="color:#5b7bb0"></span>Constellations (88 figures de l'Union astronomique internationale)</li>
         </ul>
@@ -1482,6 +1482,7 @@
       '<label><input type="checkbox" id="layer-moon-orbits" checked> Orbites des lunes</label>' +
       '<label><input type="checkbox" id="layer-spacecraft-trails" checked> Trajectoires des sondes</label>' +
       '<label><input type="checkbox" id="layer-small" checked> Astéroïdes et comètes</label>' +
+      '<label><input type="checkbox" id="layer-small-orbits" checked> Orbites des astéroïdes et comètes</label>' +
       '<label><input type="checkbox" id="layer-constellations" checked> Constellations</label>';
     hero.appendChild(layersPanel);
     const layerGroups = {
@@ -1496,6 +1497,9 @@
     });
     layersPanel.querySelector("#layer-small").addEventListener("change", (e) => {
       extras.cloud.visible = e.target.checked; extras.refreshCloud();
+    });
+    layersPanel.querySelector("#layer-small-orbits").addEventListener("change", (e) => {
+      extras.setSmallOrbits(e.target.checked);
     });
     ["layer-planet-orbits", "layer-spacecraft-trails"].forEach(id => layersPanel.querySelector("#" + id).addEventListener("change", () => {
       extras.setOrbits(layersPanel.querySelector("#layer-planet-orbits").checked);
