@@ -236,13 +236,42 @@ export function setupCompanion(hero, api) {
     try { localStorage.removeItem(TOUR_POS); } catch (err) { /* stockage indisponible */ }
   });
   const cut = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
-  function stepView(i) {
+  /* Lecture à voix haute : ▶ Écouter / ⏸ Pause / ▶ Reprendre, visible aussi dans le lecteur réduit. */
+  const canSpeak = "speechSynthesis" in window;
+  const sayLabel = () => {
+    const live = canSpeak && speechSynthesis.speaking;
+    return live && !speechSynthesis.paused ? ["⏸", "Pause"] : [ "▶", live ? "Reprendre" : "Écouter"];
+  };
+  function refreshSay() {
+    const b = tourCard.querySelector(".vega-tour-say");
+    if (!b) return;
+    const [ico, txt] = sayLabel();
+    b.innerHTML = '<span aria-hidden="true">' + ico + '</span><span class="vega-tour-lbl"> ' + txt + "</span>";
+    b.title = txt; b.setAttribute("aria-label", txt);
+  }
+  function speakStep() {
+    if (!canSpeak || !tour) return;
+    const st = tour.steps[tour.i], u = new SpeechSynthesisUtterance(st.titre + ". " + st.texte);
+    u.lang = "fr-FR";
+    u.onend = u.onerror = () => setTimeout(refreshSay, 60);
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    setTimeout(refreshSay, 60);
+  }
+  /* again : simple réaffichage (réduire, agrandir) — la scène et la voix ne bougent pas. */
+  function stepView(i, again) {
     const st = tour.steps[i];
     tour.i = i;
-    speechSynthesis?.cancel();
-    const went = api.goTo(st.objet);
-    if (st.date) tour.dated = true;
-    const dated = st.date ? api.setDate(st.date) : tour.dated ? api.setDate("maintenant") : null; // sans date : retour au temps réel
+    let wasReading = false;
+    if (!again) {
+      wasReading = canSpeak && speechSynthesis.speaking;
+      speechSynthesis?.cancel();
+      const went0 = api.goTo(st.objet);
+      if (st.date) tour.dated = true;
+      const dated0 = st.date ? api.setDate(st.date) : tour.dated ? api.setDate("maintenant") : null; // sans date : retour au temps réel
+      tour.last = { went: went0, dated: dated0 };
+    }
+    const { went, dated } = tour.last;
     tourCard.innerHTML =
       '<div class="vega-tour-head"><span class="vega-tour-kicker">✦ ' + esc(tour.title) + '</span><span class="vega-tour-tools"><button type="button" class="vega-icon vega-tour-min" title="Réduire en lecteur" aria-label="Réduire ou agrandir">' + (tourCard.classList.contains("is-mini") ? "▢" : "—") + '</button><button type="button" class="vega-icon vega-tour-x" title="Quitter la visite" aria-label="Quitter la visite">✕</button></span></div>' +
       '<h4>' + esc(st.titre) + '</h4><p>' + esc(st.texte) + '</p>' +
@@ -251,25 +280,26 @@ export function setupCompanion(hero, api) {
       '<div class="vega-tour-foot"><span class="vega-tour-count">Étape ' + (i + 1) + " / " + tour.steps.length + "</span>" +
         '<span class="vega-tour-dots">' + tour.steps.map((_, k) => '<i class="' + (k === i ? "is-now" : k < i ? "is-done" : "") + '"></i>').join("") + "</span>" +
         '<button type="button" class="vega-tour-btn vega-tour-ask" title="Poser une question à Véga">✦ Question</button>' +
-        '<button type="button" class="vega-tour-btn vega-tour-say" title="Écouter">▶ Écouter</button>' +
+        '<button type="button" class="vega-tour-btn vega-tour-say"></button>' +
         '<button type="button" class="vega-tour-btn vega-tour-prev"' + (i ? "" : " disabled") + ">◀</button>" +
         '<button type="button" class="vega-tour-btn is-main vega-tour-next">' + (i === tour.steps.length - 1 ? "Terminer" : "Suivant ▶") + "</button></div>";
     tourCard.hidden = false;
+    refreshSay();
     fitTour();
+    if (wasReading) speakStep(); // la lecture continue d'étape en étape
   }
   function endTour() { tour = null; speechSynthesis?.cancel(); tourCard.hidden = true; tourCard.innerHTML = ""; }
   tourCard.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (!b || !tour) return;
     if (b.classList.contains("vega-tour-x")) endTour();
-    else if (b.classList.contains("vega-tour-min")) { tourCard.classList.toggle("is-mini"); try { localStorage.setItem(TOUR_MINI, tourCard.classList.contains("is-mini") ? "1" : "0"); } catch (err) { /* stockage indisponible */ } stepView(tour.i); }
+    else if (b.classList.contains("vega-tour-min")) { tourCard.classList.toggle("is-mini"); try { localStorage.setItem(TOUR_MINI, tourCard.classList.contains("is-mini") ? "1" : "0"); } catch (err) { /* stockage indisponible */ } stepView(tour.i, true); }
     else if (b.classList.contains("vega-tour-prev") && tour.i > 0) stepView(tour.i - 1);
     else if (b.classList.contains("vega-tour-next")) { if (tour.i >= tour.steps.length - 1) endTour(); else stepView(tour.i + 1); }
     else if (b.classList.contains("vega-tour-ask")) open();
-    else if (b.classList.contains("vega-tour-say") && "speechSynthesis" in window) {
-      if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
-      const st = tour.steps[tour.i], u = new SpeechSynthesisUtterance(st.titre + ". " + st.texte);
-      u.lang = "fr-FR"; speechSynthesis.speak(u);
+    else if (b.classList.contains("vega-tour-say") && canSpeak) {
+      if (speechSynthesis.speaking) { if (speechSynthesis.paused) speechSynthesis.resume(); else speechSynthesis.pause(); refreshSay(); }
+      else speakStep();
     }
   });
   function startTour(args) {
@@ -389,7 +419,7 @@ export function setupCompanion(hero, api) {
 
   /* ---- Pièces jointes : images (réduites) et fichiers texte ---- */
   const plus = $(".vega-plus"), menu = $(".vega-menu"), fileIn = $(".vega-file"), atts = $(".vega-atts");
-  const MAX_ATT = 3, TEXT_EXT = /\.(txt|md|csv|tsv|json|log)$/i, IMG_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+  const MAX_ATT = 10, MAX_TOTAL = 6500000, TEXT_EXT = /\.(txt|md|csv|tsv|json|log)$/i, IMG_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
   let pending = [], noteTimer = 0;
   if (sampler) plus.hidden = true; // la version d'artefact n'accepte pas les pièces jointes
   const renderAtts = () => {
@@ -425,9 +455,11 @@ export function setupCompanion(hero, api) {
       return { kind: "image", name: file.name || "image", media: "image/jpeg", data: data.split(",")[1], thumb: data };
     } finally { URL.revokeObjectURL(url); }
   }
+  const weight = () => pending.reduce((n, a) => n + (a.data ? a.data.length : a.text.length), 0);
   async function addFiles(files) {
     for (const f of [...files]) {
-      if (pending.length >= MAX_ATT) { attNote("Trois pièces jointes au plus."); break; }
+      if (weight() > MAX_TOTAL - 100000) { attNote("Pièces jointes trop lourdes au total : retirez-en une."); break; }
+      if (pending.length >= MAX_ATT) { attNote("Dix pièces jointes au plus."); break; }
       try {
         if (IMG_TYPES.includes(f.type)) {
           if (f.size > 20e6) { attNote("Image trop lourde (20 Mo au plus)."); continue; }
@@ -445,6 +477,7 @@ export function setupCompanion(hero, api) {
         } else attNote("Formats acceptés : images, PDF, .txt, .md, .csv, .json.");
       } catch { attNote("Impossible de lire « " + (f.name || "ce fichier") + " »."); }
     }
+    if (weight() > MAX_TOTAL) { pending.pop(); attNote("Pièces jointes trop lourdes au total : la dernière a été retirée."); }
     renderAtts();
   }
   const toggleMenu = on => { menu.hidden = !on; plus.setAttribute("aria-expanded", String(on)); };
@@ -456,7 +489,7 @@ export function setupCompanion(hero, api) {
     else { fileIn.value = ""; fileIn.click(); }
   });
   function attachView() {
-    if (pending.length >= MAX_ATT) { attNote("Trois pièces jointes au plus."); return; }
+    if (pending.length >= MAX_ATT) { attNote("Dix pièces jointes au plus."); return; }
     try {
       let shot = "";
       for (const [side, q] of [[1400, 0.85], [1100, 0.8], [800, 0.75]]) { shot = api.snapshot(side, q); if (shot.length <= 600000) break; }

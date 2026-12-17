@@ -114,7 +114,7 @@ const WEB = {
 const SEARCH = { type: "web_search_20260318", name: "web_search", max_uses: 3 };
 
 /* ---- Garde-fous : le site est public et chaque question est facturée au propriétaire. ---- */
-const MAX_BODY = 2800000, MAX_PDF = 2100000, MAX_MESSAGES = 40, MAX_QUESTION = 30000, MAX_IMAGE = 650000, IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const MAX_BODY = 8000000, MAX_PDF = 2100000, MAX_MESSAGES = 40, MAX_QUESTION = 30000, MAX_IMAGE = 650000, IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const hits = new Map(); // limite « au mieux » : propre à chaque instance du serveur
 function tooMany(ip) {
   const now = Date.now();

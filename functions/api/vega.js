@@ -32861,7 +32861,7 @@ var WEB = {
   strict: true
 };
 var SEARCH = { type: "web_search_20260318", name: "web_search", max_uses: 3 };
-var MAX_BODY = 28e5;
+var MAX_BODY = 8e6;
 var MAX_PDF = 21e5;
 var MAX_MESSAGES = 40;
 var MAX_QUESTION = 3e4;
