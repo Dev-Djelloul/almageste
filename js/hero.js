@@ -1257,6 +1257,7 @@
       const w = Math.max(36, (nameLen + distLen) * 5.6 + 18);
       return { w, h: 15 };
     }
+    let updateIssPin = () => {};
     function updateLabels() {
       const w = hero.clientWidth, h = hero.clientHeight;
       const visible = [];
@@ -1667,6 +1668,29 @@
       finally { btn.classList.remove("is-active"); }
     };
     toolbar.querySelector("#tool-iss").addEventListener("click", () => { showISS("orbite").catch(() => {}); });
+    /* Repère « ISS » près de la Terre, visible quand on s'en approche : ouvre la vue en direct. */
+    const issPin = document.createElement("button");
+    issPin.type = "button"; issPin.className = "iss-pin"; issPin.hidden = true;
+    issPin.title = "Station spatiale internationale : vue en direct";
+    issPin.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 7v10M3 9h6v6H3zM15 9h6v6h-6zM9 12h6"/></svg><span>ISS</span>';
+    issPin.addEventListener("click", () => { showISS("orbite").catch(() => {}); });
+    hero.appendChild(issPin);
+    const pinA = new THREE.Vector3(), pinB = new THREE.Vector3(), pinR = new THREE.Vector3();
+    updateIssPin = () => {
+      const earth = allBodies.Terre;
+      if (!earth || !hero.classList.contains("revealed") || document.body.classList.contains("iss-open") || compare.isOpen()) { issPin.hidden = true; return; }
+      earth.mesh.getWorldPosition(pinA);
+      pinR.setFromMatrixColumn(camera.matrixWorld, 0);
+      pinB.copy(pinA).addScaledVector(pinR, 1.5);
+      pinA.project(camera); pinB.project(camera);
+      if (pinA.z > 1 || pinA.z < -1) { issPin.hidden = true; return; }
+      const w = hero.clientWidth, hh = hero.clientHeight;
+      const rpx = Math.hypot((pinB.x - pinA.x) * w / 2, (pinB.y - pinA.y) * hh / 2);
+      const x = (pinA.x * 0.5 + 0.5) * w + rpx * 0.78, y = (1 - (pinA.y * 0.5 + 0.5)) * hh - rpx * 0.78;
+      if (rpx < 44 || x < 20 || x > w - 60 || y < 20 || y > hh - 20) { issPin.hidden = true; return; }
+      issPin.hidden = false;
+      issPin.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) translate(-50%, -50%)";
+    };
     toolbar.querySelector("#tool-brightness").addEventListener("click", (e) => {
       toggleBrightMode();
       e.currentTarget.classList.toggle("is-active", brightMode);
@@ -1713,6 +1737,7 @@
       updatePositions();
       updateCamera();
       updateLabels();
+      updateIssPin();
       updateConstellationLabels();
       if (now - lastUiRefresh > 1000) { refreshTimebar(); lastUiRefresh = now; }
       if (!compare.isOpen() && !document.body.classList.contains("iss-open")) composer.render(); // la scène, cachée, n'est pas redessinée

@@ -877,3 +877,8 @@ td.num { text-align: right; }
   .iss-foot { padding: 8px 10px; gap: 6px 12px; }
   .iss-credit { display: none; }
 }
+
+.iss-pin { position: absolute; left: 0; top: 0; z-index: 3; display: flex; align-items: center; gap: 5px; padding: 5px 10px 5px 8px; border-radius: 999px; border: 1px solid rgba(215,178,116,0.7); background: rgba(14,21,40,0.88); color: var(--gold); font: 600 12px var(--ui); cursor: pointer; backdrop-filter: blur(4px); box-shadow: 0 0 14px rgba(215,178,116,0.3); }
+.iss-pin[hidden] { display: none; }
+.iss-pin:hover { background: var(--gold); color: var(--bg); }
+.hero-3d.iss-open .iss-pin { display: none; }
