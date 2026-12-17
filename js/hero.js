@@ -20,12 +20,12 @@
     const { mergeVertices } = await import("three/addons/utils/BufferGeometryUtils.js");
     const { EPHEM } = await import("./ephem.js?v=1");
     const { createCompare } = await import("./compare.js?v=2");
-    const { createExtras } = await import("./extras.js?v=6");
+    const { createExtras } = await import("./extras.js?v=8");
     const { setupTimeDock } = await import("./timedock.js?v=1");
     const { missionHtml } = await import("./missions.js?v=2");
     const { BUILDERS, stripFrames } = await import("./craftmodels.js?v=1");
     const { createMenu } = await import("./menu.js?v=1");
-    const { setupCompanion } = await import("./companion.js?v=2");
+    const { setupCompanion } = await import("./companion.js?v=3");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;

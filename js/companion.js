@@ -52,6 +52,8 @@ export function setupCompanion(hero, api) {
     '<div class="vega-log" aria-live="polite"></div>' +
     '<div class="vega-ideas"></div>' +
     '<form class="vega-form"><textarea rows="1" maxlength="1500" placeholder="Votre question…" aria-label="Votre question"></textarea>' +
+      '<button type="button" class="vega-mic" title="Poser la question à voix haute" aria-label="Poser la question à voix haute" aria-pressed="false">' +
+        '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H9.5a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H13v-2.6a6 6 0 0 0 5-5.9Z"/></svg></button>' +
       '<button type="submit" class="vega-send" title="Envoyer" aria-label="Envoyer">↑</button></form>' +
     '<p class="vega-legal">Réponses d’une IA, à vérifier. Vos questions sont envoyées à Claude (Anthropic) : n’y mettez rien de personnel.</p>';
   hero.append(orb, panel);
@@ -249,13 +251,14 @@ export function setupCompanion(hero, api) {
     if (matchMedia("(pointer: fine)").matches) input.focus();
   }
   function close() {
+    stopListening();
     panel.classList.remove("is-open");
     hero.classList.remove("vega-open");
     speechSynthesis?.cancel();
   }
   orb.addEventListener("click", open);
   $(".vega-close").addEventListener("click", close);
-  $(".vega-new").addEventListener("click", () => { busy?.abort(); speechSynthesis?.cancel(); history = []; save(); log.innerHTML = ""; welcome(); refresh(); });
+  $(".vega-new").addEventListener("click", () => { stopListening(); busy?.abort(); speechSynthesis?.cancel(); history = []; save(); log.innerHTML = ""; welcome(); refresh(); });
   ideas.addEventListener("click", e => { const b = e.target.closest("button"); if (b) ask(b.textContent); });
   const fit = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 96) + "px"; };
   input.addEventListener("input", fit);
@@ -264,6 +267,44 @@ export function setupCompanion(hero, api) {
     if (e.key === "Escape") close();
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); }
   });
+  /* Recherche vocale : la dictée est assurée par le navigateur (Chrome, Edge, Safari) ; la question part dès que la phrase est finie. */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = $(".vega-mic");
+  let listening = null, micTimer = 0;
+  const hint = t => { input.placeholder = t; clearTimeout(micTimer); micTimer = setTimeout(() => { input.placeholder = "Votre question…"; }, 4500); };
+  function stopListening() { try { listening?.stop(); } catch { /* déjà arrêtée */ } }
+  if (!SR) mic.hidden = true;
+  else {
+    mic.addEventListener("click", () => {
+      if (listening) { stopListening(); return; }
+      if (busy) return;
+      speechSynthesis?.cancel();
+      const rec = new SR();
+      rec.lang = "fr-FR";
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      let said = "", failed = false;
+      rec.onstart = () => { listening = rec; mic.classList.add("is-on"); mic.setAttribute("aria-pressed", "true"); input.value = ""; fit(); input.placeholder = "Je vous écoute…"; };
+      rec.onresult = ev => {
+        said = Array.from(ev.results).map(r => r[0].transcript).join(" ").trim();
+        input.value = said; fit();
+      };
+      rec.onerror = ev => {
+        failed = true;
+        const why = { "not-allowed": "Micro refusé : autorisez-le dans votre navigateur.", "service-not-allowed": "Micro refusé : autorisez-le dans votre navigateur.", "no-speech": "Je n’ai rien entendu. Réessayez.", "audio-capture": "Aucun micro détecté.", network: "La dictée a besoin de la connexion internet." }[ev.error];
+        if (ev.error !== "aborted") hint(why || "La dictée n’a pas abouti.");
+      };
+      rec.onend = () => {
+        listening = null;
+        mic.classList.remove("is-on"); mic.setAttribute("aria-pressed", "false");
+        if (!failed) input.placeholder = "Votre question…";
+        if (said && !failed) { input.value = ""; fit(); ask(said); }
+      };
+      try { rec.start(); } catch { hint("La dictée n’a pas pu démarrer."); }
+    });
+    $(".vega-legal").textContent += " La dictée vocale est assurée par votre navigateur.";
+  }
   $("form").addEventListener("submit", e => {
     e.preventDefault();
     if (busy) { busy.abort(); return; }

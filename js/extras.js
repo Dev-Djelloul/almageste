@@ -4,7 +4,7 @@ import { SMALL, MOONS_ALL, CRAFT, CRAFT_EPHEM } from "./catalog.js?v=2";
 import { createShapes, NASA_SHAPES } from "./shapes.js?v=5";
 import { SB } from "./smallbodies.js?v=1";
 import { NASA_CRAFT, BUILDERS, stripFrames } from "./craftmodels.js?v=1";
-import { missionHtml } from "./missions.js?v=2";
+import { missionHtml, MISSIONS, toJD } from "./missions.js?v=2";
 import { SMALL_DESC, RELATED_CRAFT, FAMILY, ORBIT_CLASS } from "./smallfacts.js?v=2";
 
 const D = Math.PI / 180;
@@ -135,6 +135,15 @@ export function createExtras(ctx) {
   const lines = []; // orbites des objets du catalogue
   const persistent = new Set(["sb~1_ceres", "sb~134340_pluto"]);
 
+  /* Survols : à la date d'une rencontre, la sonde et son astéroïde sont au même point de la scène (distances compressées).
+     La cible est alors affichée avec la sonde et écartée d'elle, pour que les deux restent visibles. */
+  const ENC = {}; // clé de la cible -> [{ craft, jd }]
+  Object.keys(MISSIONS).forEach(craft => MISSIONS[craft].forEach(st => {
+    if (st[2] && st[2].startsWith("sb~")) (ENC[st[2]] = ENC[st[2]] || []).push({ craft, jd: toJD(st[0]) });
+  }));
+  const ENC_DAYS = 12;
+  let focusKey = null, partners = new Set(), partnerJD = -1e9;
+
   function marker(key, name, geo, color, radius) {
     const hit = new THREE.Mesh(new THREE.SphereGeometry(Math.max(radius, 0.5), 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
     if (geo) hit.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.2, emissive: color, emissiveIntensity: 0.25 })));
@@ -194,6 +203,17 @@ export function createExtras(ctx) {
       b.place = jd => {
         const at = kepler(s.el, jd);
         b.mesh.position.copy(keepOutsidePlanets(eclToScene(at)));
+        b.viewRadius = size * 6;
+        (ENC[key] || []).forEach(e => {
+          if (Math.abs(jd - e.jd) > ENC_DAYS) return;
+          const probe = allBodies[e.craft];
+          if (!probe || !probe.mesh) return;
+          const gap = size * 3 + 1.6, d = b.mesh.position.clone().sub(probe.mesh.getWorldPosition(new THREE.Vector3()));
+          b.viewRadius = Math.max(b.viewRadius, gap * 2.3); // cadrage assez large pour voir aussi la sonde
+          if (d.length() >= gap) return;
+          if (d.length() < 1e-3) d.set(-b.mesh.position.z, 0, b.mesh.position.x);
+          b.mesh.position.copy(b.mesh.position).sub(d).add(d.setLength(gap));
+        });
         b.offset.copy(b.mesh.position).negate();
         look.animate(jd, b.mesh.position, Math.hypot(...at));
       };
@@ -321,7 +341,19 @@ export function createExtras(ctx) {
   const lineOn = l => l.userData.small ? smallOrbitsOn : orbitsOn;
 
   /* À la sélection : montre l'objet choisi, ses lunes ou son hôte ; masque les autres. */
+  function syncPartners() {
+    partnerJD = getJD();
+    const next = new Set();
+    if (focusKey && !focusKey.startsWith("sb~")) {
+      Object.keys(ENC).forEach(t => { if (entries[t] && ENC[t].some(e => e.craft === focusKey && Math.abs(partnerJD - e.jd) <= ENC_DAYS)) next.add(t); });
+    }
+    next.forEach(t => { ensure(t); const b = built[t]; if (b && !b.shown) { setShown(b, true); b.place(partnerJD); b.mesh.updateMatrixWorld(); } });
+    partners.forEach(t => { if (!next.has(t) && built[t] && t !== focusKey && !persistent.has(t)) setShown(built[t], false); });
+    partners = next;
+  }
   function focus(key) {
+    focusKey = key || null;
+    partners = new Set();
     if (entries[key]) ensure(key);
     if (key && key.startsWith("sb~")) {
       Object.keys(entries).forEach(k => { if (entries[k].type === "moon" && entries[k].host === key) ensure(k); });
@@ -333,6 +365,7 @@ export function createExtras(ctx) {
       setShown(b, k === key || persistent.has(k) || (!!key && b.extra.type === "moon" && b.host === key) || k === host);
     });
     if (key && built[key]) { built[key].place(getJD()); built[key].mesh.updateMatrixWorld(); }
+    syncPartners();
   }
 
   /* Nuage discret : tous les petits corps à leur place à la date affichée. */
@@ -357,6 +390,7 @@ export function createExtras(ctx) {
   scene.add(allOrbits);
 
   function update(jd) {
+    if (focusKey && Math.abs(jd - partnerJD) > 0.5) syncPartners();
     if (cloud.visible && Math.abs(jd - cloudJD) > 0.2) {
       const a = cloudGeo.attributes.position;
       SMALL.forEach((s, i) => { const v = eclToScene(kepler(s.el, jd)); a.setXYZ(i, v.x, v.y, v.z); });

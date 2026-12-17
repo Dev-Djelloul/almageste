@@ -697,6 +697,12 @@ td.num { text-align: right; }
 .vega-form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 6px; }
 .vega-form textarea { flex: 1; min-width: 0; resize: none; font: 14px/1.4 var(--ui); color: var(--text); background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 12px; padding: 8px 11px; }
 .vega-form textarea:focus { outline: none; border-color: var(--gold); }
+.vega-mic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: rgba(255,255,255,0.05); color: var(--muted); cursor: pointer; }
+.vega-mic[hidden] { display: none; }
+.vega-mic:hover { color: var(--gold); border-color: var(--gold); }
+.vega-mic.is-on { color: #fff; background: #c4483f; border-color: #c4483f; animation: vega-rec 1.2s ease-in-out infinite; }
+@keyframes vega-rec { 50% { box-shadow: 0 0 0 7px rgba(196,72,63,0.22); } }
+@media (prefers-reduced-motion: reduce) { .vega-mic.is-on { animation: none; } }
 .vega-send { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--gold); color: var(--bg); font-size: 16px; font-weight: 700; cursor: pointer; }
 .vega-legal { margin: 0; padding: 0 12px 8px; font-size: 10.5px; color: var(--muted); text-align: center; max-width: none; }
 @media (max-width: 640px) {
