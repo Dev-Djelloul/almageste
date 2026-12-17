@@ -646,6 +646,7 @@ td.num { text-align: right; }
   border-radius: 999px; border: 1px solid rgba(215,178,116,0.55); background: rgba(19,28,51,0.9); color: var(--text);
   font: 600 13.5px var(--ui); cursor: pointer; backdrop-filter: blur(6px); box-shadow: 0 0 22px rgba(215,178,116,0.22);
 }
+.vega-orb { touch-action: none; user-select: none; -webkit-user-select: none; }
 .vega-orb:hover { border-color: var(--gold); box-shadow: 0 0 28px rgba(215,178,116,0.4); }
 .vega-star { color: var(--gold); font-size: 17px; line-height: 1; }
 .hero-3d.revealed.vega-ready .vega-orb { display: flex; }
@@ -739,3 +740,23 @@ td.num { text-align: right; }
 .vega-tour-btn.is-main { background: var(--gold); color: var(--bg); border-color: var(--gold); font-weight: 600; }
 .vega-tour-btn.is-main:hover { color: var(--bg); filter: brightness(1.08); }
 @media (max-width: 900px) { .vega-tour { top: 62px; left: 12px; right: 12px; width: auto; min-width: 0; transform: none; } .vega-tour p { max-height: 18vh; } }
+
+/* Horloge modifiable */
+.tb-date.is-editable { cursor: pointer; border-bottom: 1px dotted transparent; }
+.tb-date.is-editable:hover { border-bottom-color: var(--gold); color: var(--gold); }
+.tb-date-input { color-scheme: dark; font: 13px var(--ui); color: var(--text); background: rgba(255,255,255,0.07); border: 1px solid var(--gold); border-radius: 8px; padding: 3px 6px; max-width: 210px; }
+.tb-date-input:focus { outline: none; }
+
+/* Visite : déplaçable et réductible en mini-lecteur */
+.vega-tour-head { cursor: grab; touch-action: none; }
+.vega-tour-tools { display: flex; gap: 4px; }
+.vega-tour.is-mini { display: flex; align-items: center; gap: 10px; width: auto; min-width: 0; max-width: min(460px, calc(100% - 24px)); padding: 6px 8px 6px 14px; border-radius: 999px; cursor: grab; touch-action: none; }
+.vega-tour.is-mini[hidden] { display: none; }
+.vega-tour.is-mini > :not(h4):not(.vega-tour-foot):not(.vega-tour-head) { display: none; }
+.vega-tour.is-mini h4 { order: 1; margin: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.vega-tour.is-mini .vega-tour-foot { order: 2; margin: 0; flex-wrap: nowrap; flex: none; }
+.vega-tour.is-mini .vega-tour-head { order: 3; flex: none; cursor: inherit; }
+.vega-tour.is-mini .vega-tour-kicker, .vega-tour.is-mini .vega-tour-dots, .vega-tour.is-mini .vega-tour-ask, .vega-tour.is-mini .vega-tour-say { display: none; }
+.vega-tour.is-mini .vega-tour-count { white-space: nowrap; }
+.vega-tour.is-mini .vega-tour-btn { padding: 4px 10px; }
+@media (max-width: 900px) { .vega-tour.is-mini { right: auto; } }

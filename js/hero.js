@@ -25,7 +25,7 @@
     const { missionHtml } = await import("./missions.js?v=2");
     const { BUILDERS, stripFrames } = await import("./craftmodels.js?v=1");
     const { createMenu } = await import("./menu.js?v=1");
-    const { setupCompanion } = await import("./companion.js?v=5");
+    const { setupCompanion } = await import("./companion.js?v=7");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
@@ -1123,6 +1123,7 @@
       }
       const previousKey = focusKey;
       focusKey = key;
+      if (key) infoPanel.classList.remove("is-collapsed"); // toute sélection (même répétée) rouvre la fiche
       renderInfo(key);
       updateMenuSelection(key);
       companion?.refresh();
@@ -1527,6 +1528,40 @@
     timebar.querySelector("#tb-ff").addEventListener("click", () => { rateIdx = Math.min(rateIdx + 1, RATE_LADDER.length - 1); simRunning = true; followsNow = false; refreshTimebar(); });
     timebar.querySelector("#tb-now").addEventListener("click", () => { simJD = nowJD(); rateIdx = RATE_LADDER.indexOf(REAL_RATE); simRunning = true; followsNow = true; refreshTimebar(); });
     refreshTimebar();
+
+    /* La date et l'heure se choisissent directement : un clic sur l'horloge ouvre un sélecteur (heure locale). */
+    tbDate.classList.add("is-editable");
+    tbDate.title = "Cliquer pour choisir une date et une heure";
+    const pad2 = n => String(n).padStart(2, "0");
+    const localValue = d => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+    tbDate.addEventListener("click", () => {
+      if (timebar.querySelector(".tb-date-input")) return;
+      const input = document.createElement("input");
+      input.type = "datetime-local";
+      input.className = "tb-date-input";
+      input.step = 1;
+      input.min = "1800-01-01T00:00:00"; input.max = "2050-12-31T23:59:59";
+      input.value = localValue(new Date((simJD - 2440587.5) * 86400000));
+      input.setAttribute("aria-label", "Date et heure de la scène");
+      tbDate.hidden = true;
+      tbDate.after(input);
+      let finished = false;
+      const finish = apply => {
+        if (finished) return;
+        finished = true;
+        const ms = new Date(input.value).getTime();
+        input.remove(); tbDate.hidden = false;
+        if (apply && isFinite(ms)) {
+          const y = new Date(ms).getFullYear();
+          if (y >= 1800 && y <= 2050) { goToDate(ms / 86400000 + 2440587.5); if (focusKey) renderInfo(focusKey); }
+        }
+      };
+      input.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") finish(true); else if (e.key === "Escape") finish(false); });
+      input.addEventListener("change", () => { if (input.value) finish(true); });
+      input.addEventListener("blur", () => setTimeout(() => finish(false), 150));
+      input.focus();
+      try { input.showPicker?.(); } catch { /* sélecteur indisponible : la saisie au clavier reste possible */ }
+    });
 
     /* ===== Barre d'outils latérale façon Eyes on the Solar System ===== */
     const toolbar = document.createElement("div");
