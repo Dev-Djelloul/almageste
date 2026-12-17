@@ -33,3 +33,15 @@ Les textures planétaires (`textures/`) proviennent de [Solar System Scope](http
 ```bash
 wrangler pages deploy . --project-name=almageste
 ```
+
+## Véga, la guide IA
+
+Un bouton dans l'univers 3D ouvre une conversation (Claude Opus 5.5) qui connaît l'objet et la date affichés, pilote la scène et cherche sur le web. Le relais est `functions/api/vega.js` ; la clé n'est jamais dans le dépôt.
+
+Activation (une fois) :
+
+1. Créer une clé d'API dans la [Console Claude](https://platform.claude.com/) et y fixer une limite de dépense mensuelle (la clé est facturée à l'usage).
+2. Cloudflare → Workers & Pages → `almageste` → Settings → Variables and Secrets : ajouter le secret `ANTHROPIC_API_KEY` (environnement Production).
+3. Redéployer (Deployments → dernier déploiement → Retry deployment).
+
+Le bouton apparaît alors tout seul. `?vega=1` montre l'interface avant activation. La variable facultative `VEGA_MODEL` choisit un autre modèle (par exemple `claude-haiku-5-5`, bien moins cher).

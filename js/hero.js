@@ -25,6 +25,7 @@
     const { missionHtml } = await import("./missions.js?v=2");
     const { BUILDERS, stripFrames } = await import("./craftmodels.js?v=1");
     const { createMenu } = await import("./menu.js?v=1");
+    const { setupCompanion } = await import("./companion.js?v=1");
 
     /* ===== Copie locale du moteur d'éphémérides (mêmes données/formule que le thème natal, isolées ici) ===== */
     const D = Math.PI / 180;
@@ -1022,6 +1023,7 @@
         html += "<h4>" + c.name + "</h4><p class=\"hero-info-sub\">🛰 Sonde · Lancement : " + c.launch + "</p><p>" + c.desc + "</p>" + modelLine + posNote + missionHtml(c.key, range, nowJD());
       }
       if (COMPARE_ITEMS.some(it => it.key === key)) html += '<button type="button" class="hero-info-chip hero-info-compare">⇄ Comparer sa taille</button>';
+      html += '<button type="button" class="hero-info-chip hero-info-vega">✦ Demander à Véga</button>';
       infoPanel.innerHTML = html;
       // Le nom prend place dans l'en-tête, les modes de caméra sur leur propre ligne dessous.
       const head = infoPanel.querySelector(".hero-info-head");
@@ -1037,6 +1039,7 @@
       });
       infoPanel.querySelectorAll(".cam-btn").forEach(btn => btn.addEventListener("click", () => setCameraMode(btn.dataset.cam)));
       infoPanel.querySelector(".hero-info-compare")?.addEventListener("click", () => compare.open(key));
+      infoPanel.querySelector(".hero-info-vega").addEventListener("click", () => companion.open());
       infoPanel.querySelectorAll(".ev-go").forEach(btn => btn.addEventListener("click", () => goToDate(+btn.dataset.jd)));
       infoPanel.querySelectorAll(".hero-info-chip[data-goto]").forEach(btn => btn.addEventListener("click", () => selectBody(btn.dataset.goto)));
     }
@@ -1122,6 +1125,7 @@
       focusKey = key;
       renderInfo(key);
       updateMenuSelection(key);
+      companion?.refresh();
       if (key === null) { cameraMode = "nearby"; radius = 95; return; }
       const b = allBodies[key];
       if (key !== "Soleil" && b) {
@@ -1423,6 +1427,72 @@
       }
     });
     function updateMenuSelection(key) { menu.setActive(key); }
+
+    /* ===== Véga, la compagne IA : ce qu'elle voit de la scène et ce qu'elle peut y faire ===== */
+    const frDate = jd => new Date((jd - 2440587.5) * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    function findObject(query) {
+      const q = foldAccents(query).trim().replace(/^(la |le |les |l['’])/, "");
+      if (!q) return null;
+      const list = extras.items.map(it => [foldAccents(it.name), it]);
+      const word = text => new RegExp("(^|[^a-z0-9])" + text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^a-z0-9]|$)");
+      const find = test => list.find(([name]) => test(name))?.[1];
+      let hit = find(n => n === q) || find(n => word(q).test(n)) || find(n => n.startsWith(q));
+      /* « la comète de Halley » : on retient le mot qui désigne l'objet. */
+      q.split(/[^a-z0-9]+/).filter(w => w.length > 3 && !/^(comete|asteroide|sonde|planete|telescope|satellite|station|spatiale?|lune|naine|mission|rover)$/.test(w))
+        .forEach(w => { hit = hit || find(n => word(w).test(n)); });
+      return hit || null;
+    }
+    function sheetText() {
+      return [...infoPanel.querySelectorAll("p, li, .ev-row")]
+        .map(el => [...el.childNodes].map(n => n.textContent.trim()).filter(Boolean).join(" "))
+        .join("\n").slice(0, 2500);
+    }
+    function sceneContext() {
+      const b = focusKey && allBodies[focusKey];
+      const c = { today: frDate(nowJD()), sceneDate: frDate(simJD), live: followsNow, name: "", sheet: "", distance: "" };
+      if (!b) return c;
+      c.name = infoPanel.querySelector("h4")?.textContent || "";
+      c.sheet = sheetText();
+      if (focusKey !== "Terre" && !focusKey.startsWith("sc~")) {
+        const at = focusKey === "BepiColombo" && simJD >= BEPI_MOI_JD ? "Mercure" : focusKey;
+        const p = positionAU(at), e = positionAU("Terre");
+        const km = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) * AU_KM;
+        if (km > 1e6) c.distance = "environ " + fmtNum(km / 1e6) + " millions de km";
+      }
+      return c;
+    }
+    const companion = setupCompanion(hero, {
+      context: sceneContext,
+      goTo(query) {
+        const item = findObject(query);
+        if (!item) return { ok: false, data: "Objet introuvable dans la scène : " + query };
+        hero.classList.add("revealed");
+        menu.close(); compare.close(); aboutPanel.classList.remove("visible");
+        selectBody(item.key);
+        if (focusKey !== item.key) return { ok: false, data: "Impossible d'afficher " + item.name + "." };
+        return { ok: true, note: "↗ Vue centrée sur " + item.name, data: "Vue centrée sur " + item.name + ".\n" + sheetText() };
+      },
+      setDate(value) {
+        if (/maintenant|aujourd/i.test(value)) {
+          timebar.querySelector("#tb-now").click();
+          return { ok: true, note: "⦿ Retour au temps réel", data: "La scène est revenue au temps réel." };
+        }
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+        const t = m ? Date.UTC(+m[1], m[2] - 1, +m[3], 12) : NaN;
+        if (!m || new Date(t).getUTCDate() !== +m[3] || +m[1] < 1800 || +m[1] > 2050) return { ok: false, data: "Date invalide : attendu AAAA-MM-JJ entre 1800 et 2050." };
+        const jd = t / 86400000 + 2440587.5;
+        hero.classList.add("revealed");
+        goToDate(jd);
+        if (focusKey) renderInfo(focusKey);
+        return { ok: true, note: "◷ Scène placée au " + frDate(jd), data: "La scène montre le " + frDate(jd) + ", en pause. La position des sondes n'est connue que sur leur période de données." };
+      },
+      setLayer(id, visible) {
+        const box = layersPanel.querySelector("#" + id);
+        if (box.checked !== visible) box.click();
+        const label = box.parentElement.textContent.trim();
+        return { ok: true, note: (visible ? "◉ Calque affiché : " : "○ Calque masqué : ") + label, data: label + (visible ? " : affiché." : " : masqué.") };
+      }
+    });
     menuToggle.addEventListener("click", () => menu.toggle());
 
     /* ===== Lecteur temporel façon Eyes on the Solar System ===== */

@@ -637,3 +637,62 @@ td.num { text-align: right; }
 .synastry-forms > * { min-width: 0; }
 @media (max-width: 860px) { .synastry-forms { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Véga, la compagne IA : un bouton en bas à droite, une fenêtre de conversation déplaçable. */
+.vega-orb, .hero-info-vega { display: none; }
+.hero-3d.vega-ready .hero-info-vega { display: inline-block; margin: 10px 0 0 6px; }
+.vega-orb {
+  position: absolute; right: 16px; bottom: 20px; z-index: 5; align-items: center; gap: 8px; padding: 10px 16px;
+  border-radius: 999px; border: 1px solid rgba(215,178,116,0.55); background: rgba(19,28,51,0.9); color: var(--text);
+  font: 600 13.5px var(--ui); cursor: pointer; backdrop-filter: blur(6px); box-shadow: 0 0 22px rgba(215,178,116,0.22);
+}
+.vega-orb:hover { border-color: var(--gold); box-shadow: 0 0 28px rgba(215,178,116,0.4); }
+.vega-star { color: var(--gold); font-size: 17px; line-height: 1; }
+.hero-3d.revealed.vega-ready .vega-orb { display: flex; }
+.hero-3d.revealed.vega-open .vega-orb { display: none; }
+.vega {
+  position: absolute; right: 70px; bottom: 20px; z-index: 7; width: 360px; height: min(540px, calc(100% - 100px));
+  display: none; flex-direction: column; overflow: hidden; font-family: var(--ui); color: var(--text);
+  background: rgba(14,21,40,0.95); border: 1px solid var(--line); border-radius: 16px;
+  backdrop-filter: blur(8px); box-shadow: 0 18px 50px rgba(0,0,0,0.55);
+}
+.hero-3d:not(.timebar-mini) .vega { bottom: 86px; height: min(540px, calc(100% - 166px)); }
+.hero-3d.revealed .vega.is-open { display: flex; }
+.vega-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vega-id { flex: 1; min-width: 0; line-height: 1.2; }
+.vega-id strong { display: block; font: 400 18px var(--display); color: var(--gold); }
+.vega-id small { font-size: 11px; color: var(--muted); }
+.vega-icon { width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 14px; cursor: pointer; }
+.vega-icon:hover { color: var(--gold); background: rgba(255,255,255,0.07); }
+.vega-context { margin: 0; padding: 6px 12px; font-size: 11.5px; color: var(--teal); border-bottom: 1px solid rgba(42,54,88,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vega-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.vega-msg { font-size: 13.5px; line-height: 1.5; max-width: 92%; overflow-wrap: anywhere; }
+.vega-msg p { margin: 0 0 6px; max-width: none; color: inherit; font-size: inherit; }
+.vega-msg p:last-child { margin-bottom: 0; }
+.vega-msg ul { margin: 4px 0 6px; padding-left: 18px; }
+.vega-msg a { color: var(--sky); }
+.vega-msg.is-you { align-self: flex-end; background: rgba(215,178,116,0.16); border: 1px solid rgba(215,178,116,0.3); border-radius: 12px 12px 3px 12px; padding: 7px 11px; }
+.vega-msg.is-vega { align-self: flex-start; }
+.vega-status { color: var(--muted); font-style: italic; }
+.vega-msg.is-waiting .vega-status { animation: vega-pulse 1.4s ease-in-out infinite; }
+@keyframes vega-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .vega-msg.is-waiting .vega-status { animation: none; } }
+.vega-action { align-self: flex-start; font-size: 11.5px; color: var(--teal); border: 1px solid rgba(134,196,188,0.35); border-radius: 999px; padding: 3px 10px; }
+.vega-listen { margin-top: 6px; font-size: 11px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; cursor: pointer; }
+.vega-listen:hover, .vega-listen.is-on { color: var(--gold); border-color: var(--gold); }
+.vega-sources { margin-top: 6px; font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.vega-ideas { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px; }
+.vega-ideas button { font-size: 12px; text-align: left; color: var(--text); background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.vega-ideas button:hover { border-color: var(--gold); color: var(--gold); }
+.vega-form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 6px; }
+.vega-form textarea { flex: 1; min-width: 0; resize: none; font: 14px/1.4 var(--ui); color: var(--text); background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 12px; padding: 8px 11px; }
+.vega-form textarea:focus { outline: none; border-color: var(--gold); }
+.vega-send { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--gold); color: var(--bg); font-size: 16px; font-weight: 700; cursor: pointer; }
+.vega-legal { margin: 0; padding: 0 12px 8px; font-size: 10.5px; color: var(--muted); text-align: center; max-width: none; }
+@media (max-width: 640px) {
+  .vega-orb { right: 8px; bottom: 66px; padding: 10px 12px; } /* au-dessus du bouton du temps */
+  .vega-orb-name { display: none; }
+  .vega, .hero-3d:not(.timebar-mini) .vega { left: 8px; right: 8px; bottom: 8px; width: auto; height: min(62%, 520px); }
+  .vega-head { cursor: default; }
+  .vega-form textarea { font-size: 16px; } /* évite le zoom automatique sur iPhone */
+}

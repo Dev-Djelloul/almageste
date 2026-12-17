@@ -1,0 +1,308 @@
+/* Véga, la compagne IA de l'univers 3D : un bouton en bas à droite ouvre une conversation qui sait
+   ce qu'on regarde (objet, date) et peut piloter la scène (aller vers un astre, changer la date, calques).
+   Deux relais possibles : /api/vega sur le site, ou Claude directement quand la page est un artefact. */
+
+const STORE = "almageste-vega";
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const inline = s => s.replace(/^#+\s*/, "")
+  .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+  .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+  .replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?!\*)/g, "$1<em>$2</em>");
+
+/* Mise en forme minimale (paragraphes, listes, gras) sur un texte d'abord échappé. */
+function format(text) {
+  let out = "", list = false;
+  for (const line of esc(text).split("\n")) {
+    const item = /^\s*(?:[-•*]|\d+\.)\s+(.*)/.exec(line);
+    if (item) { if (!list) { out += "<ul>"; list = true; } out += "<li>" + inline(item[1]) + "</li>"; continue; }
+    if (list) { out += "</ul>"; list = false; }
+    if (line.trim()) out += "<p>" + inline(line) + "</p>";
+  }
+  return out + (list ? "</ul>" : "");
+}
+
+const ERRORS = {
+  config: "Véga n'est pas encore activée sur ce site.",
+  limit: "Beaucoup de questions d'un coup : réessayez dans une minute.",
+  busy: "Le service est très sollicité : réessayez dans un instant.",
+  consent: "Pour discuter avec Véga, autorisez cette page à interroger Claude.",
+  refusal: "Je ne peux pas répondre à cette demande.",
+  server: "La réponse n'a pas abouti. Réessayez."
+};
+
+/* Arguments vérifiés ici avant de toucher à la scène. */
+const LAYERS = { noms: "layer-labels", orbites_planetes: "layer-planet-orbits", orbites_lunes: "layer-moon-orbits", trajectoires_sondes: "layer-spacecraft-trails", asteroides_cometes: "layer-small", orbites_asteroides_cometes: "layer-small-orbits", constellations: "layer-constellations" };
+
+export function setupCompanion(hero, api) {
+  const orb = document.createElement("button");
+  orb.type = "button";
+  orb.className = "vega-orb";
+  orb.setAttribute("aria-label", "Demander à Véga, la guide IA");
+  orb.innerHTML = '<span class="vega-star" aria-hidden="true">✦</span><span class="vega-orb-name">Véga</span>';
+
+  const panel = document.createElement("section");
+  panel.className = "vega";
+  panel.setAttribute("aria-label", "Véga, guide IA");
+  panel.innerHTML =
+    '<div class="vega-head"><span class="vega-star" aria-hidden="true">✦</span>' +
+      '<div class="vega-id"><strong>Véga</strong><small>Guide IA du ciel · Claude</small></div>' +
+      '<button type="button" class="vega-icon vega-new" title="Nouvelle conversation" aria-label="Nouvelle conversation">↺</button>' +
+      '<button type="button" class="vega-icon vega-close" title="Réduire en bouton" aria-label="Fermer">✕</button></div>' +
+    '<p class="vega-context"></p>' +
+    '<div class="vega-log" aria-live="polite"></div>' +
+    '<div class="vega-ideas"></div>' +
+    '<form class="vega-form"><textarea rows="1" maxlength="1500" placeholder="Votre question…" aria-label="Votre question"></textarea>' +
+      '<button type="submit" class="vega-send" title="Envoyer" aria-label="Envoyer">↑</button></form>' +
+    '<p class="vega-legal">Réponses d’une IA, à vérifier. Vos questions sont envoyées à Claude (Anthropic) : n’y mettez rien de personnel.</p>';
+  hero.append(orb, panel);
+
+  const $ = s => panel.querySelector(s);
+  const log = $(".vega-log"), ideas = $(".vega-ideas"), input = $("textarea"), sendBtn = $(".vega-send");
+  let history = [], busy = null, sampler = null, ready = false;
+  try { history = JSON.parse(sessionStorage.getItem(STORE)) || []; } catch { history = []; }
+  const save = () => { try { sessionStorage.setItem(STORE, JSON.stringify(history)); } catch { /* navigation privée */ } };
+
+  /* ---- Affichage ---- */
+  const scrollDown = () => { log.scrollTop = log.scrollHeight; };
+  function bubble(cls, html) {
+    const el = document.createElement("div");
+    el.className = "vega-msg " + cls;
+    el.innerHTML = html || "";
+    log.appendChild(el);
+    scrollDown();
+    return el;
+  }
+  function welcome() {
+    bubble("is-vega is-welcome", "<p>Bonjour, je suis <strong>Véga</strong>. Posez-moi vos questions sur ce que vous voyez, ou demandez-moi de vous y emmener.</p>");
+  }
+  function listen(el, text) {
+    if (!("speechSynthesis" in window)) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "vega-listen";
+    b.textContent = "▶ Écouter";
+    b.addEventListener("click", () => {
+      const speaking = b.classList.contains("is-on");
+      speechSynthesis.cancel();
+      if (speaking) return;
+      const u = new SpeechSynthesisUtterance(text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*#✦]/g, ""));
+      u.lang = "fr-FR";
+      const off = () => { b.classList.remove("is-on"); b.textContent = "▶ Écouter"; };
+      u.onend = u.onerror = off;
+      b.classList.add("is-on"); b.textContent = "■ Arrêter";
+      speechSynthesis.speak(u);
+    });
+    el.appendChild(b);
+  }
+  function sources(el, list) {
+    if (!list.length) return;
+    const box = document.createElement("div");
+    box.className = "vega-sources";
+    box.textContent = "Sources : ";
+    list.slice(0, 4).forEach(s => {
+      const a = document.createElement("a");
+      a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = s.title || new URL(s.url).hostname;
+      box.appendChild(a);
+    });
+    el.appendChild(box);
+  }
+  function refresh() {
+    if (!panel.classList.contains("is-open")) return;
+    const c = api.context();
+    $(".vega-context").textContent = "Vous regardez : " + (c.name || "le système solaire") + " · " + c.sceneDate;
+    const list = history.length || busy ? [] : c.name ?
+      ["Que faut-il savoir sur " + c.name + " ?", "Quelle sonde s'y intéresse ?", "Pourquoi cet objet est-il remarquable ?"] :
+      ["Montre-moi Saturne et ses anneaux", "Quelle est la prochaine grande étape d'une sonde ?", "Astéroïde ou comète : quelle différence ?"];
+    ideas.innerHTML = list.map(q => '<button type="button">' + esc(q) + "</button>").join("");
+  }
+
+  /* ---- Outils de la scène ---- */
+  function runTool(name, args = {}) {
+    let r;
+    if (name === "aller_vers" && typeof args.objet === "string") r = api.goTo(args.objet);
+    else if (name === "changer_date" && typeof args.date === "string") r = api.setDate(args.date);
+    else if (name === "afficher_calque" && LAYERS[args.calque] && typeof args.visible === "boolean") r = api.setLayer(LAYERS[args.calque], args.visible);
+    else r = { ok: false, data: "Arguments invalides." };
+    if (r.ok && r.note) { const n = document.createElement("div"); n.className = "vega-action"; n.textContent = r.note; log.appendChild(n); scrollDown(); refresh(); }
+    return r;
+  }
+
+  const sceneBlock = c => "<scene>\nAujourd'hui : " + c.today + "\nDate affichée : " + c.sceneDate + (c.live ? " (temps réel)" : "") +
+    "\nObjet sélectionné : " + (c.name || "aucun") + (c.distance ? "\nDistance à la Terre à la date affichée : " + c.distance : "") +
+    (c.sheet ? "\nFiche :\n" + c.sheet : "") + "\n</scene>";
+
+  /* ---- Relais 1 : le serveur du site ---- */
+  async function viaServer(turn, ui, signal) {
+    let container, text = "";
+    const cited = new Map();
+    for (let step = 0; step < 6; step++) {
+      const res = await fetch("/api/vega", { method: "POST", headers: { "Content-Type": "application/json" }, signal,
+        body: JSON.stringify({ messages: [...history.slice(-12), ...turn], container }) });
+      if (!res.ok) throw { code: (await res.json().catch(() => ({}))).code || "server" };
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "", done = null;
+      const before = text ? text + "\n\n" : "";
+      let part = "";
+      for (;;) {
+        const { value, done: end } = await reader.read();
+        if (end) break;
+        buffer += value;
+        const lines = buffer.split("\n");
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (!line) continue;
+          const ev = JSON.parse(line);
+          if (ev.t === "text") { part += ev.d; ui.text(before + part); }
+          else if (ev.t === "search") ui.status("Recherche en cours…");
+          else if (ev.t === "error") throw { code: ev.code };
+          else if (ev.t === "done") done = ev;
+        }
+      }
+      if (!done) throw { code: "server" };
+      if (part) text = before + part;
+      container = done.container || container;
+      done.content.forEach(b => (b.citations || []).forEach(c => { if (/^https?:\/\//.test(c.url || "")) cited.set(c.url, { url: c.url, title: c.title }); }));
+      if (done.stop_reason === "refusal") throw { code: "refusal" };
+      if (done.stop_reason === "pause_turn") { turn.push({ role: "assistant", content: done.content }); continue; }
+      if (done.stop_reason !== "tool_use") break;
+      turn.push({ role: "assistant", content: done.content });
+      turn.push({ role: "user", content: done.content.filter(b => b.type === "tool_use").map(b => {
+        const r = runTool(b.name, b.input);
+        return { type: "tool_result", tool_use_id: b.id, content: r.data, is_error: !r.ok };
+      }) });
+    }
+    return { text, sources: [...cited.values()] };
+  }
+
+  /* ---- Relais 2 : Claude fourni par la page d'artefact ---- */
+  const INSTRUCTIONS = "Tu es Véga, la guide IA d'Almageste, un système solaire en 3D. Réponds en français (ou dans la langue de la question), brièvement et avec pédagogie, sans titres ni tableaux. « Ça » ou « cet objet » désigne l'objet sélectionné. Pilote la scène avec les outils quand on veut voir quelque chose. Positions d'après le JPL, mais distances comprimées et tailles agrandies. Les dates futures de missions sont des prévisions. Si tu ne sais pas, dis-le. Reste sur l'astronomie, l'espace, l'astrologie comme langage symbolique (sans valeur prédictive) et l'usage du site.";
+  async function viaArtifact(question, ui, signal) {
+    const past = history.slice(-12).map(m => ({ role: m.role, content: typeof m.content === "string" ? m.content : m.content.map(b => b.text).join("\n") }));
+    const messages = [...past, { role: "user", content: question }];
+    messages[0] = { role: "user", content: INSTRUCTIONS + "\n\n" + messages[0].content };
+    const tool = (name, description, properties) => ({ name, description,
+      inputSchema: { type: "object", properties, required: Object.keys(properties) },
+      execute: input => ({ resultat: runTool(name, input).data.slice(0, 1500) }) });
+    const res = await sampler(messages, { signal, modelTier: "complex", onText: ({ text }) => ui.text(text), tools: [
+      tool("aller_vers", "Centre la vue sur un objet (planète, lune, astéroïde, comète, sonde) et renvoie sa fiche.", { objet: { type: "string" } }),
+      tool("changer_date", "Place la scène à une date AAAA-MM-JJ (1800-2050), ou « maintenant ».", { date: { type: "string" } }),
+      tool("afficher_calque", "Affiche ou masque un calque.", { calque: { type: "string", enum: Object.keys(LAYERS) }, visible: { type: "boolean" } })
+    ] });
+    return { text: res.text, sources: [] };
+  }
+
+  /* ---- Une question ---- */
+  async function ask(question) {
+    question = question.trim();
+    if (!question || busy) return;
+    log.querySelector(".is-welcome")?.remove();
+    ideas.innerHTML = "";
+    speechSynthesis?.cancel();
+    bubble("is-you", "<p>" + esc(question) + "</p>");
+    const reply = bubble("is-vega is-waiting", '<p class="vega-status">Véga observe le ciel…</p>');
+    busy = new AbortController();
+    sendBtn.textContent = "■"; sendBtn.title = "Arrêter";
+    let shown = "";
+    const ui = {
+      text(t) { shown = t; reply.classList.remove("is-waiting"); reply.innerHTML = format(t); log.appendChild(reply); scrollDown(); },
+      status(t) { if (!shown) reply.innerHTML = '<p class="vega-status">' + esc(t) + "</p>"; }
+    };
+    const c = api.context();
+    const asked = sceneBlock(c) + "\n" + question;
+    const short = "[Vue : " + (c.name || "système solaire") + ", " + c.sceneDate + "]\n" + question;
+    try {
+      if (!ready) throw { code: "config" };
+      const out = sampler ? await viaArtifact(asked, ui, busy.signal)
+        : await viaServer([{ role: "user", content: [{ type: "text", text: sceneBlock(c) }, { type: "text", text: question }] }], ui, busy.signal);
+      const text = out.text.trim();
+      if (text) { ui.text(text); listen(reply, text); sources(reply, out.sources); }
+      else if (log.lastElementChild !== reply) reply.remove();
+      else ui.text("C'est affiché dans la scène.");
+      history.push({ role: "user", content: short }, { role: "assistant", content: text || "(action effectuée dans la scène)" });
+      history = history.slice(-12);
+      save();
+    } catch (err) {
+      const stopped = err?.name === "AbortError" || err?.code === "cancelled" || busy.signal.aborted;
+      const code = err?.code === "rate_limited" ? "limit" : /not_granted|consent|denied/.test(err?.code || "") ? "consent" : err?.code;
+      reply.classList.remove("is-waiting");
+      if (stopped) reply.innerHTML = (shown ? format(shown) : "") + '<p class="vega-status">Réponse interrompue.</p>';
+      else { reply.innerHTML = '<p class="vega-status">' + esc(ERRORS[code] || ERRORS.server) + "</p>"; input.value = question; }
+    }
+    busy = null;
+    sendBtn.textContent = "↑"; sendBtn.title = "Envoyer";
+    refresh();
+    scrollDown();
+  }
+
+  /* ---- Ouverture, fermeture, déplacement ---- */
+  function open() {
+    panel.classList.add("is-open");
+    hero.classList.add("vega-open");
+    if (!log.childElementCount) {
+      history.forEach(m => bubble(m.role === "user" ? "is-you" : "is-vega", format(m.role === "user" ? m.content.replace(/^\[Vue[^\]]*\]\n/, "") : m.content)));
+      if (!history.length) welcome();
+    }
+    refresh();
+    scrollDown();
+    if (matchMedia("(pointer: fine)").matches) input.focus();
+  }
+  function close() {
+    panel.classList.remove("is-open");
+    hero.classList.remove("vega-open");
+    speechSynthesis?.cancel();
+  }
+  orb.addEventListener("click", open);
+  $(".vega-close").addEventListener("click", close);
+  $(".vega-new").addEventListener("click", () => { busy?.abort(); speechSynthesis?.cancel(); history = []; save(); log.innerHTML = ""; welcome(); refresh(); });
+  ideas.addEventListener("click", e => { const b = e.target.closest("button"); if (b) ask(b.textContent); });
+  const fit = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 96) + "px"; };
+  input.addEventListener("input", fit);
+  input.addEventListener("keydown", e => {
+    e.stopPropagation();
+    if (e.key === "Escape") close();
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); }
+  });
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    if (busy) { busy.abort(); return; }
+    const q = input.value; input.value = ""; fit(); ask(q);
+  });
+
+  /* La fenêtre se déplace par son en-tête (ordinateur) ; double-clic : retour dans le coin. */
+  const head = $(".vega-head");
+  head.addEventListener("pointerdown", e => {
+    if (e.button || e.target.closest("button") || hero.clientWidth <= 640) return;
+    const box = panel.getBoundingClientRect(), frame = hero.getBoundingClientRect();
+    const dx = e.clientX - box.left, dy = e.clientY - box.top;
+    const move = ev => {
+      const clamp = (v, max) => Math.min(Math.max(v, 6), Math.max(max, 6));
+      panel.style.height = box.height + "px";
+      panel.style.left = clamp(ev.clientX - frame.left - dx, frame.width - box.width - 6) + "px";
+      panel.style.top = clamp(ev.clientY - frame.top - dy, frame.height - box.height - 6) + "px";
+      panel.style.right = panel.style.bottom = "auto";
+    };
+    const end = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", end);
+    addEventListener("pointercancel", end);
+  });
+  const reset = () => { panel.style.left = panel.style.top = panel.style.right = panel.style.bottom = panel.style.height = ""; };
+  head.addEventListener("dblclick", reset);
+  addEventListener("resize", reset);
+
+  /* Le bouton n'apparaît que si un relais répond (ou avec ?vega=1 pour voir l'interface avant activation). */
+  (async () => {
+    try {
+      if (window.claude?.use) sampler = await window.claude.use("sample");
+      if (sampler) ready = true;
+      else {
+        const res = await fetch("/api/vega", { cache: "no-store" });
+        ready = res.ok && (await res.json()).ready === true;
+      }
+    } catch { ready = false; }
+    if (ready || new URLSearchParams(location.search).has("vega")) hero.classList.add("vega-ready");
+  })();
+
+  return { open, refresh };
+}
